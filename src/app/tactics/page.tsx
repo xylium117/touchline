@@ -23,6 +23,7 @@ import {
   Check,
   Download,
   Upload,
+  Eye,
 } from 'lucide-react';
 
 import { useGameStore } from '@/store';
@@ -654,12 +655,12 @@ export default function TacticsPage() {
         {/* ── Center: Interactive Pitch Area ── */}
         <main className="flex-1 flex flex-col min-w-0 bg-[hsl(222_47%_3%)]">
           {/* Phase Control Bar */}
-          <div className="flex items-center justify-between px-6 py-2 border-b border-white/8 bg-black/20 shrink-0">
+          <div className="flex items-center justify-between px-6 py-2 border-b border-white/8 bg-black/20 shrink-0 gap-3 overflow-x-auto">
             {/* Phase Selector Segmented Control */}
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/10 shadow-inner">
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/10 shadow-inner shrink-0">
               {[
-                { id: 'ip' as const, label: 'In Possession (IP)', icon: Zap, color: '#4ade80' },
-                { id: 'oop' as const, label: 'Out of Possession (OOP)', icon: Shield, color: '#60a5fa' },
+                { id: 'ip' as const, label: 'In Possession', icon: Zap, color: '#4ade80' },
+                { id: 'oop' as const, label: 'Out of Possession', icon: Shield, color: '#60a5fa' },
                 { id: 'transition' as const, label: 'Transitions', icon: ArrowLeftRight, color: '#fbbf24' },
               ].map(({ id, label, icon: Icon, color }) => {
                 const isActive = activePhase === id;
@@ -669,45 +670,64 @@ export default function TacticsPage() {
                     type="button"
                     onClick={() => setActivePhase(id)}
                     className={cn(
-                      'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-200',
-                      isActive ? 'text-black shadow-md font-extrabold' : 'text-white/50 hover:text-white/80 hover:bg-white/[0.04]'
+                      'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 whitespace-nowrap select-none shrink-0',
+                      isActive ? 'text-black shadow-md font-extrabold' : 'text-white/60 hover:text-white hover:bg-white/[0.04]'
                     )}
                     style={isActive ? { backgroundColor: color } : undefined}
                   >
-                    <Icon className="h-3.5 w-3.5" />
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
                     <span>{label}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Overlays / Visualization Modes */}
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-medium text-white/40">Overlay:</span>
-              <div className="flex gap-1 p-0.5 rounded-lg bg-black/40 border border-white/8">
+            {/* Overlays Dropdown Menu (Space-Saving) */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs border-white/15 bg-white/[0.03] text-white/80 hover:text-white gap-1.5 px-3 shrink-0"
+                >
+                  <Eye className="h-3.5 w-3.5 text-primary shrink-0" />
+                  <span className="font-semibold whitespace-nowrap">
+                    Overlay: {
+                      visualMode === 'passing_lanes' ? 'Passing' :
+                      visualMode === 'pressing_zones' ? 'Press' :
+                      visualMode === 'movement' ? 'Runs' :
+                      visualMode === 'coverage' ? 'Zones' : 'Off'
+                    }
+                  </span>
+                  <ChevronDown className="h-3 w-3 opacity-50 shrink-0" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 bg-[hsl(222_47%_8%)] border-white/15">
+                <DropdownMenuLabel className="text-[10px] text-white/40 uppercase font-semibold">
+                  Tactical Overlays
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-white/10" />
                 {[
-                  { id: 'formation' as const, label: 'Off' },
-                  { id: 'passing_lanes' as const, label: 'Lanes' },
-                  { id: 'pressing_zones' as const, label: 'Press' },
-                  { id: 'movement' as const, label: 'Runs' },
-                  { id: 'coverage' as const, label: 'Zones' },
-                ].map(({ id, label }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setVisualMode(id)}
-                    className={cn(
-                      'px-2 py-1 rounded text-[10px] font-semibold transition-all',
-                      visualMode === id
-                        ? 'bg-white/15 text-white shadow-sm'
-                        : 'text-white/40 hover:text-white/70'
-                    )}
+                  { id: 'formation' as const, label: 'Off', desc: 'Standard player view' },
+                  { id: 'passing_lanes' as const, label: 'Passing Lanes', desc: 'Proximity passing network' },
+                  { id: 'pressing_zones' as const, label: 'Pressing Zones', desc: 'Defensive pressure radii' },
+                  { id: 'movement' as const, label: 'Attacking Runs', desc: 'Offensive trajectory curves' },
+                  { id: 'coverage' as const, label: 'Coverage Zones', desc: 'Zonal spatial occupation' },
+                ].map(opt => (
+                  <DropdownMenuItem
+                    key={opt.id}
+                    onClick={() => setVisualMode(opt.id)}
+                    className="text-xs flex items-center justify-between cursor-pointer py-1.5"
                   >
-                    {label}
-                  </button>
+                    <div>
+                      <div className="font-medium text-white">{opt.label}</div>
+                      <div className="text-[10px] text-white/40">{opt.desc}</div>
+                    </div>
+                    {visualMode === opt.id && <Check className="h-3.5 w-3.5 text-primary shrink-0 ml-2" />}
+                  </DropdownMenuItem>
                 ))}
-              </div>
-            </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           {/* Interactive Tactical Pitch */}

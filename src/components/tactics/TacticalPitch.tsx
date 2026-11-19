@@ -169,9 +169,9 @@ function PlayerMarker({
 
   return (
     <motion.g
-      layoutId={`slot-${slot.id}`}
-      animate={{ x, y, scale: selected ? 1.08 : 1 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+      initial={{ x, y }}
+      animate={{ x, y }}
+      transition={{ type: 'spring', stiffness: 300, damping: 28 }}
       className="cursor-pointer select-none"
       onClick={onSelect}
     >
