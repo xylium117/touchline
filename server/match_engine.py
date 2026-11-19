@@ -465,15 +465,56 @@ def _split_player_name(full_name: str) -> tuple:
     return " ".join(parts[:-1]), parts[-1]
 
 
-def _value_from_overall(overall: int) -> int:
-    """Transfer value decided by overall rating alone."""
+def _value_from_overall(overall: int, age: int = 25, position: str = "CM") -> int:
+    """Transfer value calculated using realistic age curves, positions, and overall rating."""
     base = 10 ** (0.0593 * max(1, overall) + 2.742)
-    return max(50000, int(round(base / 10000.0)) * 10000)
+
+    # Age multiplier (Wonderkid / Peak / Veteran curve)
+    if age <= 18:
+        age_mult = 1.62
+    elif age <= 20:
+        age_mult = 1.48
+    elif age <= 22:
+        age_mult = 1.32
+    elif age <= 24:
+        age_mult = 1.18
+    elif age <= 28:
+        age_mult = 1.05
+    elif age <= 30:
+        age_mult = 0.88
+    elif age <= 32:
+        age_mult = 0.62
+    elif age <= 34:
+        age_mult = 0.38
+    else:
+        age_mult = 0.22
+
+    pos = position.upper()
+    if pos in ["ST", "CF", "LW", "RW"]:
+        pos_mult = 1.08
+    elif pos in ["CAM", "CM"]:
+        pos_mult = 1.03
+    elif pos in ["CDM", "CB", "LB", "RB", "LWB", "RWB"]:
+        pos_mult = 0.94
+    elif pos == "GK":
+        pos_mult = 0.78
+    else:
+        pos_mult = 1.00
+
+    val = base * age_mult * pos_mult
+    if val >= 50_000_000:
+        return int(round(val / 1_000_000.0) * 1_000_000)
+    elif val >= 10_000_000:
+        return int(round(val / 500_000.0) * 500_000)
+    elif val >= 1_000_000:
+        return int(round(val / 100_000.0) * 100_000)
+    return max(100_000, int(round(val / 25_000.0) * 25_000))
 
 
-def _wage_from_overall(overall: int) -> int:
-    """Weekly wage decided by overall rating alone."""
-    return max(2000, int(round(_value_from_overall(overall) / 300.0 / 1000.0)) * 1000)
+def _wage_from_overall(overall: int, age: int = 25, position: str = "CM") -> int:
+    """Weekly wage derived from realistic value tier."""
+    val = _value_from_overall(overall, age, position)
+    return max(2000, int(round(val / 320.0 / 1000.0)) * 1000)
 
 
 def _squad_from_database(rows: List[Dict[str, str]], club_id: str) -> List[Dict[str, Any]]:
@@ -628,8 +669,8 @@ def _squad_from_database(rows: List[Dict[str, str]], club_id: str) -> List[Dict[
             "accelerateType": (row.get("accelerate_type") or "").strip() or None,
             "bodyType": (row.get("body_type") or "").strip() or None,
             "gender": (row.get("gender") or "").strip() or "Male",
-            "value": _value_from_overall(overall),
-            "wage": _wage_from_overall(overall),
+            "value": _value_from_overall(overall, age, position),
+            "wage": _wage_from_overall(overall, age, position),
             # Contract length is random: 1-5 years from this summer
             "contractUntil": f"{current_year + random.randint(1, 5)}-06-30",
             "morale": random.randint(55, 95),
@@ -676,8 +717,8 @@ def get_club_squad(club_name: str) -> Dict[str, Any]:
                     "physical": int(getattr(p, "face_physicality", overall) or overall),
                     "goalkeeping": overall if position == "GK" else None,
                 },
-                "value": _value_from_overall(overall),
-                "wage": _wage_from_overall(overall),
+                "value": _value_from_overall(overall, age, position),
+                "wage": _wage_from_overall(overall, age, position),
                 "contractUntil": f"{datetime.now().year + random.randint(1, 5)}-06-30",
                 "morale": random.randint(40, 90),
                 "condition": random.randint(70, 100),

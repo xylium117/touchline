@@ -33,7 +33,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import { Separator } from '@/components/ui/Separator';
 import { Progress } from '@/components/ui/Progress';
-import { formatCurrency, formatWage, getAge, getPositionBadgeClass, getAttributeColor, getAttributeHex, getAttributeBgClass, getCountryFlagUrl } from '@/lib/formatters';
+import { formatCurrency, formatWage, getAge, getPositionBadgeClass, getAttributeColor, getAttributeHex, getAttributeBgClass, getCountryFlagUrl, calculatePlayerMarketValue, getPlayerMarketValueDetails } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api';
 
@@ -1021,14 +1021,14 @@ export function PlayerProfileModal({ player, club, isOpen, onClose }: PlayerProf
   const clubRep = club?.reputation || 70;
   const clubFinances = club?.finances || { balance: 50000000, wageBudget: 100000000, transferBudget: 30000000 };
   
-  // Real market value formula (guaranteed to match squad page list)
-  const baseValue = Math.round(10 ** (0.0593 * ovr + 2.742));
-  const marketValue = player.value > 0 ? player.value : baseValue;
+  // Dynamic market value formula (form, age, position, performance stats, guaranteed to match squad page list)
+  const marketDetails = getPlayerMarketValueDetails(player);
+  const marketValue = marketDetails.value;
   
   // Trend
-  const isRising = age < 28 && (seed % 3 !== 0);
-  const isDeclining = age >= 31 || (seed % 5 === 0);
-  const trendPercent = ((seed % 85) / 10 + 1.2).toFixed(1);
+  const isRising = marketDetails.trend === 'rising';
+  const isDeclining = marketDetails.trend === 'declining';
+  const trendPercent = marketDetails.trendPercent;
 
   // Release clause
   const releaseClause = Math.round(marketValue * (clubRep > 80 ? 2.5 : 1.8));

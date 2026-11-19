@@ -58,6 +58,139 @@ export function getPlayerDisplayName(player?: {
   return full || 'Player';
 }
 
+function seedHash(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash << 5) - hash + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash);
+}
+
+export interface PlayerMarketValueDetails {
+  value: number;
+  trend: 'rising' | 'stable' | 'declining';
+  trendPercent: string;
+  avgRating: number;
+}
+
+export function calculatePlayerMarketValue(player: any): number {
+  return getPlayerMarketValueDetails(player).value;
+}
+
+export function getPlayerMarketValueDetails(player: any): PlayerMarketValueDetails {
+  if (!player) {
+    return { value: 1000000, trend: 'stable', trendPercent: '2.5', avgRating: 7.0 };
+  }
+
+  // 1. Overall & Base Value curve
+  const ovr = typeof player.overall === 'number' && player.overall > 0 ? player.overall : 70;
+  const baseValue = 10 ** (0.0593 * Math.max(40, ovr) + 2.742);
+
+  // 2. Age Factor (Wonderkid / Peak / Veteran curve)
+  let age = player.age;
+  if (typeof age !== 'number' && player.dateOfBirth) {
+    age = getAge(player.dateOfBirth);
+  }
+  if (typeof age !== 'number' || isNaN(age)) {
+    age = 25;
+  }
+
+  let ageMult = 1.0;
+  if (age <= 18) ageMult = 1.62;
+  else if (age <= 20) ageMult = 1.48;
+  else if (age <= 22) ageMult = 1.32;
+  else if (age <= 24) ageMult = 1.18;
+  else if (age <= 28) ageMult = 1.05;
+  else if (age <= 30) ageMult = 0.88;
+  else if (age <= 32) ageMult = 0.62;
+  else if (age <= 34) ageMult = 0.38;
+  else ageMult = 0.22;
+
+  // 3. Position Factor
+  const pos = (player.position || 'CM').toUpperCase();
+  const isGK = pos === 'GK';
+  const isAttacker = ['ST', 'CF', 'LW', 'RW'].includes(pos);
+  const isMidfielder = ['CM', 'CAM', 'CDM', 'LM', 'RM'].includes(pos);
+
+  let posMult = 1.0;
+  if (isAttacker) posMult = 1.08;
+  else if (['CAM', 'CM'].includes(pos)) posMult = 1.03;
+  else if (['CDM', 'CB', 'LB', 'RB', 'LWB', 'RWB'].includes(pos)) posMult = 0.94;
+  else if (isGK) posMult = 0.78;
+
+  // 4. Form & Performance Extrapolation
+  const seed = seedHash(player.id || `${player.firstName || ''}-${player.lastName || ''}-${player.name || ''}`);
+  const baseRating = 6.2 + (ovr / 100) * 1.8;
+  const recentRatings = [
+    Number((baseRating + ((seed % 15) - 6) / 10).toFixed(1)),
+    Number((baseRating + (((seed >> 2) % 15) - 6) / 10).toFixed(1)),
+    Number((baseRating + (((seed >> 4) % 15) - 6) / 10).toFixed(1)),
+    Number((baseRating + (((seed >> 6) % 15) - 6) / 10).toFixed(1)),
+    Number((baseRating + (((seed >> 8) % 15) - 6) / 10).toFixed(1)),
+  ];
+  const avgRating = Number((recentRatings.reduce((a, b) => a + b, 0) / recentRatings.length).toFixed(2));
+
+  // Form multiplier: benchmark 7.0
+  const ratingDiff = avgRating - 7.0;
+  const formMult = 1.0 + ratingDiff * 0.12;
+
+  // Stats impact (goals, assists, saves, clean sheets)
+  const apps = Math.max(8, Math.min(36, 12 + (seed % 20)));
+  const goals = isGK ? 0 : isAttacker ? Math.round((ovr / 10) * ((seed % 14) / 10 + 0.6)) : isMidfielder ? Math.round((ovr / 25) * ((seed % 8) / 10 + 0.4)) : Math.round(seed % 4);
+  const assists = isGK ? 0 : isAttacker ? Math.round(seed % 8) : isMidfielder ? Math.round((ovr / 18) * ((seed % 10) / 10 + 0.6)) : Math.round(seed % 5);
+
+  let statBoost = 0.0;
+  if (!isGK) {
+    const per90 = (goals + assists) / Math.max(1, apps);
+    if (per90 >= 0.7) statBoost += 0.10;
+    else if (per90 >= 0.4) statBoost += 0.05;
+    else if (per90 < 0.1 && isAttacker) statBoost -= 0.06;
+  } else {
+    const cleanSheets = Math.round(apps * (0.32 + (ovr / 100) * 0.18));
+    const csRatio = cleanSheets / Math.max(1, apps);
+    if (csRatio >= 0.45) statBoost += 0.08;
+    else if (csRatio < 0.20) statBoost -= 0.06;
+  }
+
+  // Contract factor
+  let contractMult = 1.0;
+  if (player.contractUntil) {
+    const status = getContractStatus(player.contractUntil);
+    if (status === 'expiring') contractMult = 0.78;
+  }
+
+  // Deterministic subtle variance per player (+- 3%)
+  const variance = 1.0 + (((seed % 7) - 3) * 0.01);
+
+  const rawValue = baseValue * ageMult * posMult * (formMult + statBoost) * contractMult * variance;
+
+  // Round cleanly
+  let finalValue: number;
+  if (rawValue >= 50000000) {
+    finalValue = Math.round(rawValue / 1000000) * 1000000;
+  } else if (rawValue >= 10000000) {
+    finalValue = Math.round(rawValue / 500000) * 500000;
+  } else if (rawValue >= 1000000) {
+    finalValue = Math.round(rawValue / 100000) * 100000;
+  } else {
+    finalValue = Math.max(100000, Math.round(rawValue / 25000) * 25000);
+  }
+
+  // Market Value Trend
+  const isRising = (age < 26 && avgRating >= 6.8) || (age <= 21);
+  const isDeclining = age >= 32 || (avgRating < 6.5);
+  const trend: 'rising' | 'stable' | 'declining' = isRising ? 'rising' : isDeclining ? 'declining' : 'stable';
+  const trendPercent = ((seed % 65) / 10 + 1.5).toFixed(1);
+
+  return {
+    value: finalValue,
+    trend,
+    trendPercent,
+    avgRating,
+  };
+}
+
 export function formatCurrency(value: number): string {
   if (value >= 1e9) {
     const billions = value / 1e9;

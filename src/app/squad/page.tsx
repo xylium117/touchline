@@ -4,7 +4,7 @@ import * as React from 'react';
 import { motion } from 'framer-motion';
 import { Search, Filter, ChevronDown, ChevronUp, User, Trophy, Heart, Activity } from 'lucide-react';
 import { useGameStore } from '@/store';
-import { formatCurrency, getAge, getContractStatus, getAttributeColor, getPositionBadgeClass, getCountryFlagUrl, getPlayerDisplayName } from '@/lib/formatters';
+import { formatCurrency, getAge, getContractStatus, getAttributeColor, getPositionBadgeClass, getCountryFlagUrl, getPlayerDisplayName, calculatePlayerMarketValue } from '@/lib/formatters';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -87,7 +87,10 @@ export default function SquadPage() {
       if (key === 'name') {
         aVal = getPlayerDisplayName(a).toLowerCase();
         bVal = getPlayerDisplayName(b).toLowerCase();
-      } else if (key === 'value' || key === 'wage') {
+      } else if (key === 'value') {
+        aVal = calculatePlayerMarketValue(a);
+        bVal = calculatePlayerMarketValue(b);
+      } else if (key === 'wage') {
         aVal = (a as any)[key] || 0;
         bVal = (b as any)[key] || 0;
       } else {
@@ -263,7 +266,7 @@ export default function SquadPage() {
                           <td className={cn('p-3 text-center font-bold text-base', getAttributeColor(overall))}>
                             {overall}
                           </td>
-                          <td className="p-3 text-center text-muted-foreground font-mono">{formatCurrency(player.value > 0 ? player.value : Math.round(10 ** (0.0593 * overall + 2.742)))}</td>
+                          <td className="p-3 text-center text-muted-foreground font-mono">{formatCurrency(calculatePlayerMarketValue(player))}</td>
                           <td className="p-3 text-center text-muted-foreground font-mono">{formatCurrency(player.wage)}/wk</td>
                           <td className="p-3">
                             <span className={cn('text-sm font-medium', getContractStatus(player.contractUntil).includes('Expiring') ? 'text-amber-400' : 'text-emerald-400')}>
@@ -364,7 +367,7 @@ export default function SquadPage() {
                           <td className={cn('p-3 text-center font-bold text-base', getAttributeColor(overall))}>
                             {overall}
                           </td>
-                          <td className="p-3 text-center text-muted-foreground font-mono">{formatCurrency(player.value > 0 ? player.value : Math.round(10 ** (0.0593 * overall + 2.742)))}</td>
+                          <td className="p-3 text-center text-muted-foreground font-mono">{formatCurrency(calculatePlayerMarketValue(player))}</td>
                           <td className="p-3 text-center text-muted-foreground font-mono">{formatCurrency(player.wage)}/wk</td>
                           <td className="p-3">
                             <span className={cn('text-sm font-medium', getContractStatus(player.contractUntil).includes('Expiring') ? 'text-amber-400' : 'text-emerald-400')}>
