@@ -6,19 +6,24 @@ import { cn } from '@/lib/utils';
 
 const ScrollArea = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root> & { native?: boolean }
+>(({ className, children, native, ...props }, ref) => (
   <ScrollAreaPrimitive.Root
     ref={ref}
-    className={cn('relative overflow-hidden scrollbar-thin', className)}
+    className={cn('relative flex-1 min-h-0', native ? 'overflow-auto custom-scrollbar' : 'overflow-hidden', className)}
+    style={{ overflow: native ? 'auto' : 'hidden' }}
     {...props}
   >
-    <ScrollAreaPrimitive.Viewport className="h-full w-full rounded-[inherit]">
+    <ScrollAreaPrimitive.Viewport className={cn("h-full w-full min-h-0 rounded-[inherit]", native ? 'overflow-auto custom-scrollbar' : 'overflow-hidden')}>
       {children}
     </ScrollAreaPrimitive.Viewport>
-    <ScrollAreaPrimitive.ScrollAreaScrollbar orientation="vertical" className="flex h-full w-2.5 items-center justify-center" />
-    <ScrollAreaPrimitive.ScrollAreaScrollbar orientation="horizontal" className="flex h-2.5 w-full items-center justify-center" />
-    <ScrollAreaPrimitive.Corner />
+    {!native && (
+      <>
+        <ScrollAreaPrimitive.ScrollAreaScrollbar orientation="vertical" className="flex h-full w-2.5 items-center justify-center" />
+        <ScrollAreaPrimitive.ScrollAreaScrollbar orientation="horizontal" className="flex h-2.5 w-full items-center justify-center" />
+        <ScrollAreaPrimitive.Corner />
+      </>
+    )}
   </ScrollAreaPrimitive.Root>
 ));
 ScrollArea.displayName = ScrollAreaPrimitive.Root.displayName;
@@ -38,7 +43,7 @@ const ScrollBar = React.forwardRef<
     )}
     {...props}
   >
-    <ScrollAreaPrimitive.ScrollAreaThumb className="relative flex-1 rounded-full bg-border/40 hover:bg-border/60" />
+    <ScrollAreaPrimitive.ScrollAreaThumb className="relative flex-1 rounded-full bg-gradient-to-b from-primary/85 via-primary/45 to-primary/30 hover:from-primary hover:via-primary/55 hover:to-primary/40 border-3 border-transparent bg-clip-padding" />
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
 ));
 ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName;

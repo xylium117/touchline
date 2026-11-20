@@ -62,8 +62,8 @@ export const FORMATIONS: FormationDefinition[] = [
       slot('CM_R',  'CM',  'MID', 63, 52, 'CM'),
       slot('CM_L',  'CM',  'MID', 37, 52, 'CM'),
       slot('LM',    'LM',  'MID', 18, 52, 'LM'),
-      slot('ST_R',  'ST',  'ATT', 63, 22, 'ST'),
-      slot('ST_L',  'ST',  'ATT', 37, 22, 'ST'),
+      slot('ST_R',  'ST',  'ATT', 63, 38, 'ST'),
+      slot('ST_L',  'ST',  'ATT', 37, 38, 'ST'),
     ],
   },
   {
@@ -78,9 +78,9 @@ export const FORMATIONS: FormationDefinition[] = [
       slot('CM_R',  'CM',  'MID', 68, 52, 'CM'),
       slot('CM_C',  'CM',  'MID', 50, 52, 'CM'),
       slot('CM_L',  'CM',  'MID', 32, 52, 'CM'),
-      slot('RW',    'RW',  'ATT', 82, 22, 'RW'),
-      slot('ST',    'ST',  'ATT', 50, 15, 'ST'),
-      slot('LW',    'LW',  'ATT', 18, 22, 'LW'),
+      slot('RW',    'RW',  'ATT', 82, 38, 'RW'),
+      slot('ST',    'ST',  'ATT', 50, 35, 'ST'),
+      slot('LW',    'LW',  'ATT', 18, 38, 'LW'),
     ],
   },
   {
@@ -97,7 +97,7 @@ export const FORMATIONS: FormationDefinition[] = [
       slot('RW',    'CAM', 'MID', 72, 42, 'RAM'),
       slot('CAM',   'CAM', 'MID', 50, 40, 'CAM'),
       slot('LW',    'CAM', 'MID', 28, 42, 'LAM'),
-      slot('ST',    'ST',  'ATT', 50, 18, 'ST'),
+      slot('ST',    'ST',  'ATT', 50, 35, 'ST'),
     ],
   },
   {
@@ -114,7 +114,7 @@ export const FORMATIONS: FormationDefinition[] = [
       slot('CM_R',  'CM',  'MID', 63, 48, 'CM'),
       slot('CM_L',  'CM',  'MID', 37, 48, 'CM'),
       slot('LM',    'LM',  'MID', 20, 48, 'LM'),
-      slot('ST',    'ST',  'ATT', 50, 18, 'ST'),
+      slot('ST',    'ST',  'ATT', 50, 35, 'ST'),
     ],
   },
   {
@@ -130,8 +130,8 @@ export const FORMATIONS: FormationDefinition[] = [
       slot('CM_C',  'CM',  'MID', 50, 60, 'CM'),
       slot('CM_L',  'CM',  'MID', 32, 58, 'CM'),
       slot('CAM',   'CAM', 'MID', 50, 44, 'CAM'),
-      slot('ST_R',  'ST',  'ATT', 62, 18, 'ST'),
-      slot('ST_L',  'ST',  'ATT', 38, 18, 'ST'),
+      slot('ST_R',  'ST',  'ATT', 62, 35, 'ST'),
+      slot('ST_L',  'ST',  'ATT', 38, 35, 'ST'),
     ],
   },
   {
@@ -146,9 +146,9 @@ export const FORMATIONS: FormationDefinition[] = [
       slot('CM_R',  'CM',  'MID', 65, 56, 'CM'),
       slot('CM_L',  'CM',  'MID', 35, 56, 'CM'),
       slot('LWB',   'LWB', 'MID', 12, 56, 'LWB'),
-      slot('RW',    'RW',  'ATT', 78, 22, 'RW'),
-      slot('ST',    'ST',  'ATT', 50, 15, 'ST'),
-      slot('LW',    'LW',  'ATT', 22, 22, 'LW'),
+      slot('RW',    'RW',  'ATT', 78, 38, 'RW'),
+      slot('ST',    'ST',  'ATT', 50, 35, 'ST'),
+      slot('LW',    'LW',  'ATT', 22, 38, 'LW'),
     ],
   },
   {
@@ -164,8 +164,8 @@ export const FORMATIONS: FormationDefinition[] = [
       slot('CM_C',  'CM',  'MID', 50, 52, 'CM'),
       slot('CM_L',  'CM',  'MID', 32, 52, 'CM'),
       slot('LWB',   'LWB', 'MID', 12, 56, 'LWB'),
-      slot('ST_R',  'ST',  'ATT', 62, 20, 'ST'),
-      slot('ST_L',  'ST',  'ATT', 38, 20, 'ST'),
+      slot('ST_R',  'ST',  'ATT', 62, 38, 'ST'),
+      slot('ST_L',  'ST',  'ATT', 38, 38, 'ST'),
     ],
   },
   {
@@ -180,9 +180,9 @@ export const FORMATIONS: FormationDefinition[] = [
       slot('CM_R',  'CM',  'MID', 65, 55, 'CM'),
       slot('CM_L',  'CM',  'MID', 35, 55, 'CM'),
       slot('LWB',   'LWB', 'MID', 12, 56, 'LWB'),
-      slot('CAM_R', 'CAM', 'ATT', 65, 36, 'SS'),
-      slot('CAM_L', 'CAM', 'ATT', 35, 36, 'SS'),
-      slot('ST',    'ST',  'ATT', 50, 15, 'ST'),
+      slot('CAM_R', 'CAM', 'ATT', 65, 38, 'SS'),
+      slot('CAM_L', 'CAM', 'ATT', 35, 38, 'SS'),
+      slot('ST',    'ST',  'ATT', 50, 35, 'ST'),
     ],
   },
   {
@@ -198,8 +198,8 @@ export const FORMATIONS: FormationDefinition[] = [
       slot('CM_R',  'CM',  'MID', 65, 52, 'CM'),
       slot('CM_C',  'CM',  'MID', 50, 52, 'CM'),
       slot('CM_L',  'CM',  'MID', 35, 52, 'CM'),
-      slot('ST_R',  'ST',  'ATT', 62, 22, 'ST'),
-      slot('ST_L',  'ST',  'ATT', 38, 22, 'ST'),
+      slot('ST_R',  'ST',  'ATT', 62, 38, 'ST'),
+      slot('ST_L',  'ST',  'ATT', 38, 38, 'ST'),
     ],
   },
   {
@@ -216,7 +216,7 @@ export const FORMATIONS: FormationDefinition[] = [
       slot('CM_R',  'CM',  'MID', 62, 52, 'CM'),
       slot('CM_L',  'CM',  'MID', 38, 52, 'CM'),
       slot('LM',    'LM',  'MID', 20, 50, 'LM'),
-      slot('ST',    'ST',  'ATT', 50, 18, 'ST'),
+      slot('ST',    'ST',  'ATT', 50, 35, 'ST'),
     ],
   },
   {
@@ -232,8 +232,8 @@ export const FORMATIONS: FormationDefinition[] = [
       slot('RM',    'RM',  'MID', 80, 50, 'RM'),
       slot('CM',    'CM',  'MID', 50, 50, 'CM'),
       slot('LM',    'LM',  'MID', 20, 50, 'LM'),
-      slot('ST_R',  'ST',  'ATT', 62, 20, 'ST'),
-      slot('ST_L',  'ST',  'ATT', 38, 20, 'ST'),
+      slot('ST_R',  'ST',  'ATT', 62, 38, 'ST'),
+      slot('ST_L',  'ST',  'ATT', 38, 38, 'ST'),
     ],
   },
   // ── Attacking Phase Shapes ──
@@ -289,6 +289,9 @@ export interface RoleDefinition {
   movementTendencies: string[];
   attackingResponsibilities: string[];
   defensiveResponsibilities: string[];
+  // Default instructions that are always active for this role (cannot be removed by user)
+  defaultInstructionsIP?: string[];
+  defaultInstructionsOOP?: string[];
 }
 
 export const ROLE_DEFINITIONS: RoleDefinition[] = [
@@ -303,6 +306,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Stays on line', 'Limited sweeping'],
     attackingResponsibilities: ['Short distribution', 'Safe outlets'],
     defensiveResponsibilities: ['Shot-stopping', 'Command of area', 'Cross collection'],
+    defaultInstructionsIP: ['fewer_risks', 'cross_less', 'gk_distribute_feet'],
+    defaultInstructionsOOP: ['hold_def', 'protect_centre', 'gk_claim_crosses'],
   },
   {
     id: 'sweeper_keeper',
@@ -314,6 +319,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Sweeps behind defense', 'Aggressive line'],
     attackingResponsibilities: ['Initiates build-up', 'Long distribution'],
     defensiveResponsibilities: ['Aggressive sweeping', 'Cut out through balls'],
+    defaultInstructionsIP: ['take_risks', 'cross_more', 'gk_distribute_feet', 'gk_come_crosses'],
+    defaultInstructionsOOP: ['press_more', 'gk_rush_out', 'gk_claim_crosses'],
   },
   {
     id: 'bpd',
@@ -325,6 +332,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Positions to receive back-passes', 'Distributes accurately'],
     attackingResponsibilities: ['Initiates possession', 'Precise distribution'],
     defensiveResponsibilities: ['Standard shot-stopping', 'Positional play'],
+    defaultInstructionsIP: ['take_risks', 'cross_more', 'gk_distribute_feet'],
+    defaultInstructionsOOP: ['hold_def', 'gk_claim_crosses'],
   },
 
   // ── Centre-Backs ──
@@ -338,6 +347,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Maintains defensive shape', 'Minimal forward runs'],
     attackingResponsibilities: ['Supports build-up', 'Simple distribution'],
     defensiveResponsibilities: ['Zonal marking', 'Aerial duels', 'Covering runs'],
+    defaultInstructionsIP: ['fewer_risks'],
+    defaultInstructionsOOP: ['tight_mark', 'tackle_harder', 'hold_def'],
   },
   {
     id: 'bpd_cb',
@@ -349,6 +360,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Steps forward with ball', 'Carries into midfield'],
     attackingResponsibilities: ['Initiates attacks', 'Progressive passing'],
     defensiveResponsibilities: ['Covers space behind midfield', 'Aerial duels'],
+    defaultInstructionsIP: ['take_risks', 'dribble_more'],
+    defaultInstructionsOOP: ['cover_wide'],
   },
   {
     id: 'stopper',
@@ -360,6 +373,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Steps out to press', 'Aggressive positioning'],
     attackingResponsibilities: ['Minimal', 'Simple distribution'],
     defensiveResponsibilities: ['Early pressure', 'Man-oriented', 'Aerial dominance'],
+    defaultInstructionsIP: ['fewer_risks'],
+    defaultInstructionsOOP: ['press_more', 'tackle_harder', 'tight_mark'],
   },
   {
     id: 'libero',
@@ -371,6 +386,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Roams forward', 'Supports midfield'],
     attackingResponsibilities: ['Carries into midfield', 'Progressive dribbling'],
     defensiveResponsibilities: ['Covers behind partners', 'Reads danger'],
+    defaultInstructionsIP: ['roam', 'dribble_more', 'take_risks'],
+    defaultInstructionsOOP: ['cover_wide', 'track_runners'],
   },
   {
     id: 'cover',
@@ -382,6 +399,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Drops deeper to cover', 'Rarely steps out'],
     attackingResponsibilities: ['Simple distribution'],
     defensiveResponsibilities: ['Deep cover', 'Interceptions', 'Recovery runs'],
+    defaultInstructionsIP: ['fewer_risks', 'hold_position'],
+    defaultInstructionsOOP: ['hold_def', 'protect_centre', 'track_runners'],
   },
 
   // ── Full-Backs & Wing-Backs ──
@@ -395,6 +414,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Overlaps on support/attack duty', 'Tracks wingers'],
     attackingResponsibilities: ['Overlapping runs', 'Crosses from byline'],
     defensiveResponsibilities: ['Wide area coverage', 'Tracks opposition wingers'],
+    defaultInstructionsIP: ['cross_more', 'cross_byline'],
+    defaultInstructionsOOP: ['cover_wide', 'track_runners', 'tight_mark'],
   },
   {
     id: 'wingback',
@@ -406,6 +427,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['High and wide', 'Aggressive overlaps'],
     attackingResponsibilities: ['Width provider', 'Crosses', 'Underlapping runs'],
     defensiveResponsibilities: ['Tracks back when needed', 'Wide defensive cover'],
+    defaultInstructionsIP: ['stay_wider', 'cross_more', 'get_further_fwd'],
+    defaultInstructionsOOP: ['cover_wide', 'track_runners', 'press_more'],
   },
   {
     id: 'complete_wingback',
@@ -417,6 +440,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Acts as a winger', 'Provides constant width'],
     attackingResponsibilities: ['Wide attacks', 'Cut inside', 'Crosses'],
     defensiveResponsibilities: ['Tracks back', 'Wide defensive coverage'],
+    defaultInstructionsIP: ['stay_wider', 'cross_more', 'get_further_fwd', 'dribble_more'],
+    defaultInstructionsOOP: ['cover_wide', 'track_runners', 'tackle_harder', 'press_more'],
   },
   {
     id: 'inverted_fullback',
@@ -428,6 +453,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Inverts into half-space', 'Central presence'],
     attackingResponsibilities: ['Central combinations', 'Third-man runs', 'Switching play'],
     defensiveResponsibilities: ['Wide coverage when tracking back'],
+    defaultInstructionsIP: ['sit_narrower', 'move_to_channels', 'take_risks'],
+    defaultInstructionsOOP: ['cover_wide', 'track_runners', 'protect_centre'],
   },
   {
     id: 'inverted_wingback',
@@ -439,6 +466,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Cuts inside', 'Half-space occupation'],
     attackingResponsibilities: ['Shoots from half-space', 'Central combinations'],
     defensiveResponsibilities: ['Recovery runs', 'Wide defensive duties when tracking back'],
+    defaultInstructionsIP: ['cut_inside', 'move_to_channels', 'shoot_more'],
+    defaultInstructionsOOP: ['cover_wide', 'track_runners', 'press_more'],
   },
 
   // ── Defensive Midfielders ──
@@ -452,6 +481,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Shields back four', 'Minimal forward runs'],
     attackingResponsibilities: ['Simple distribution', 'Recycling possession'],
     defensiveResponsibilities: ['Screens', 'Interceptions', 'Ball-winning'],
+    defaultInstructionsIP: ['fewer_risks', 'hold_position'],
+    defaultInstructionsOOP: ['hold_def', 'protect_centre', 'tackle_harder'],
   },
   {
     id: 'anchor',
@@ -463,6 +494,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Rarely advances', 'Positional discipline'],
     attackingResponsibilities: ['Minimal', 'Short recycling'],
     defensiveResponsibilities: ['Deep shield', 'Aerial duels', 'Positioning'],
+    defaultInstructionsIP: ['fewer_risks', 'hold_position'],
+    defaultInstructionsOOP: ['hold_def', 'protect_centre', 'tackle_harder', 'tight_mark'],
   },
   {
     id: 'half_back',
@@ -474,6 +507,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Drops into back line in possession', 'Covers wide areas'],
     attackingResponsibilities: ['Initiates from deep', 'First pass out'],
     defensiveResponsibilities: ['Deep cover', 'Links with CBs'],
+    defaultInstructionsIP: ['fewer_risks', 'hold_position'],
+    defaultInstructionsOOP: ['hold_def', 'protect_centre', 'cover_wide'],
   },
   {
     id: 'dlp_deep',
@@ -485,6 +520,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Drops for the ball', 'Central positioning'],
     attackingResponsibilities: ['Long switch', 'Progressive passing', 'Tempo control'],
     defensiveResponsibilities: ['Positional awareness', 'Ball recovery'],
+    defaultInstructionsIP: ['take_risks', 'roam', 'dribble_more'],
+    defaultInstructionsOOP: ['hold_def', 'track_runners', 'cover_wide'],
   },
   {
     id: 'regista',
@@ -496,6 +533,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Roams freely', 'Progressive carrier'],
     attackingResponsibilities: ['Ambitious passes', 'Carries forward', 'Dictates tempo'],
     defensiveResponsibilities: ['Positional rather than pressuring'],
+    defaultInstructionsIP: ['take_risks', 'roam', 'dribble_more', 'get_further_fwd'],
+    defaultInstructionsOOP: ['press_less', 'track_runners'],
   },
   {
     id: 'bwm',
@@ -507,6 +546,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Aggressive pressing', 'Chases opposition'],
     attackingResponsibilities: ['Simple distribution after winning ball'],
     defensiveResponsibilities: ['Aggressive ball-winning', 'Pressing triggers'],
+    defaultInstructionsIP: ['fewer_risks', 'hold_position'],
+    defaultInstructionsOOP: ['press_more', 'tackle_harder', 'tight_mark', 'track_runners'],
   },
 
   // ── Central Midfielders ──
@@ -520,6 +561,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Balanced', 'Duty-driven positioning'],
     attackingResponsibilities: ['Box arrivals', 'Combinations', 'Recycling'],
     defensiveResponsibilities: ['Midfield shape', 'Tracking runners'],
+    defaultInstructionsIP: ['roam', 'take_risks'],
+    defaultInstructionsOOP: ['track_runners', 'cover_wide'],
   },
   {
     id: 'box_to_box',
@@ -531,6 +574,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['High distance covered', 'Box arrivals from deep'],
     attackingResponsibilities: ['Box arrivals', 'Second ball', 'Combinations'],
     defensiveResponsibilities: ['Ball-winning', 'Tracks back', 'Recovery runs'],
+    defaultInstructionsIP: ['get_further_fwd', 'roam', 'fwd_runs', 'shoot_more'],
+    defaultInstructionsOOP: ['press_more', 'tackle_harder', 'track_runners', 'tight_mark'],
   },
   {
     id: 'mezzala',
@@ -542,6 +587,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Half-space runs', 'Third-man into the box'],
     attackingResponsibilities: ['Half-space occupation', 'Box arrivals', 'Cut inside'],
     defensiveResponsibilities: ['Tracks back to midfield', 'Covers flank when WB attacks'],
+    defaultInstructionsIP: ['move_to_channels', 'get_further_fwd', 'cut_inside', 'shoot_more'],
+    defaultInstructionsOOP: ['track_runners', 'cover_wide', 'press_more'],
   },
   {
     id: 'carrilero',
@@ -553,6 +600,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Covers wide areas', 'Covers for attacking full-back'],
     attackingResponsibilities: ['Wide combinations', 'Support forward runs'],
     defensiveResponsibilities: ['Wide defensive cover', 'Tracking runs'],
+    defaultInstructionsIP: ['stay_wider', 'hold_position', 'cross_more'],
+    defaultInstructionsOOP: ['cover_wide', 'track_runners', 'hold_def'],
   },
   {
     id: 'adv_playmaker',
@@ -564,6 +613,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Drops to receive', 'Half-space occupation'],
     attackingResponsibilities: ['Key passes', 'Through balls', 'Tempo control', 'Set up chances'],
     defensiveResponsibilities: ['Minimal pressing', 'Maintains positional shape'],
+    defaultInstructionsIP: ['take_risks', 'roam', 'move_to_channels', 'dribble_more'],
+    defaultInstructionsOOP: ['press_less', 'track_runners'],
   },
 
   // ── Attacking Midfielders ──
@@ -577,6 +628,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Deep forward runs', 'Arrives in box', 'Exploits blind side'],
     attackingResponsibilities: ['Box arrivals', 'Second striker', 'Runs in behind'],
     defensiveResponsibilities: ['Initiates press from front'],
+    defaultInstructionsIP: ['get_further_fwd', 'move_to_channels', 'shoot_more', 'roam'],
+    defaultInstructionsOOP: ['press_more', 'tackle_harder', 'track_runners'],
   },
   {
     id: 'trequartista',
@@ -588,6 +641,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Roams freely', 'No defensive responsibilities', 'Exploits pockets'],
     attackingResponsibilities: ['Creative freedom', 'Links play', 'Shoots', 'Assists'],
     defensiveResponsibilities: ['Effectively none'],
+    defaultInstructionsIP: ['roam', 'take_risks', 'dribble_more', 'shoot_more'],
+    defaultInstructionsOOP: ['press_less'],
   },
   {
     id: 'enganche',
@@ -599,6 +654,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Minimal movement', 'Holds the 10 position'],
     attackingResponsibilities: ['Key passes', 'Central orchestration'],
     defensiveResponsibilities: ['Minimal'],
+    defaultInstructionsIP: ['hold_position', 'take_risks', 'roam'],
+    defaultInstructionsOOP: ['press_less', 'hold_def'],
   },
 
   // ── Wingers ──
@@ -612,6 +669,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Hugs the touchline', 'Runs in behind'],
     attackingResponsibilities: ['Width', 'Crosses', 'Dribbles', 'Byline delivery'],
     defensiveResponsibilities: ['Tracks back', 'First line of press'],
+    defaultInstructionsIP: ['stay_wider', 'cross_more', 'cross_byline', 'dribble_more', 'get_further_fwd'],
+    defaultInstructionsOOP: ['press_more', 'track_runners', 'cover_wide'],
   },
   {
     id: 'inside_forward',
@@ -623,6 +682,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Cuts inside', 'Half-space occupation', 'Shoots on sight'],
     attackingResponsibilities: ['Goal threat', 'Combinations', 'Crosses occasionally'],
     defensiveResponsibilities: ['Sporadic pressing'],
+    defaultInstructionsIP: ['cut_inside', 'shoot_more', 'roam'],
+    defaultInstructionsOOP: ['press_more', 'track_runners'],
   },
   {
     id: 'inverted_winger',
@@ -634,6 +695,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Inverts into half-space', 'Central finishing position'],
     attackingResponsibilities: ['Shoots from half-space', 'Combines centrally'],
     defensiveResponsibilities: ['Minimal pressing'],
+    defaultInstructionsIP: ['cut_inside', 'get_further_fwd'],
+    defaultInstructionsOOP: ['press_more'],
   },
   {
     id: 'wide_playmaker',
@@ -645,6 +708,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Holds wide position', 'Links with full-back and striker'],
     attackingResponsibilities: ['Key passes', 'Crosses', 'Combinations'],
     defensiveResponsibilities: ['Tracks back', 'First press'],
+    defaultInstructionsIP: ['cross_more', 'cross_byline', 'take_risks'],
+    defaultInstructionsOOP: ['press_less', 'cover_wide'],
   },
 
   // ── Strikers ──
@@ -658,6 +723,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Runs in behind', 'Exploits defensive line', 'Stretches defense'],
     attackingResponsibilities: ['Goal threat', 'Runs behind', 'Finishing'],
     defensiveResponsibilities: ['Initiates press from front'],
+    defaultInstructionsIP: ['get_further_fwd', 'shoot_more', 'press_more'],
+    defaultInstructionsOOP: ['press_more', 'tackle_harder'],
   },
   {
     id: 'complete_forward',
@@ -669,6 +736,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Varies movement', 'Holds up and runs behind'],
     attackingResponsibilities: ['Finishing', 'Hold-up', 'Link play', 'Assists'],
     defensiveResponsibilities: ['Leads press'],
+    defaultInstructionsIP: ['roam', 'get_further_fwd', 'shoot_more', 'hold_up', 'dribble_more'],
+    defaultInstructionsOOP: ['press_more', 'tackle_harder', 'track_runners'],
   },
   {
     id: 'deep_lying_forward',
@@ -680,6 +749,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Drops deep', 'Creates space for midfield runners'],
     attackingResponsibilities: ['Link-up', 'Assists', 'Space creation'],
     defensiveResponsibilities: ['Leads press', 'Cuts passing lanes'],
+    defaultInstructionsIP: ['hold_position', 'move_to_channels', 'take_risks', 'hold_up'],
+    defaultInstructionsOOP: ['press_more', 'track_runners', 'cover_wide'],
   },
   {
     id: 'pressing_forward',
@@ -691,6 +762,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Aggressive press', 'Covers CBs and GK'],
     attackingResponsibilities: ['Disrupt build-up', 'Transition goals', 'Finishing'],
     defensiveResponsibilities: ['Leads press', 'Cover shadows', 'Cuts passing lanes'],
+    defaultInstructionsIP: ['get_further_fwd', 'press_more', 'tackle_harder', 'shoot_more'],
+    defaultInstructionsOOP: ['press_more', 'tackle_harder', 'track_runners', 'tight_mark'],
   },
   {
     id: 'target_forward',
@@ -702,6 +775,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Holds up ball', 'Aerial contests', 'Layoffs'],
     attackingResponsibilities: ['Hold-up play', 'Aerial threat', 'Target for long balls'],
     defensiveResponsibilities: ['Flick-ons at set pieces', 'Press high'],
+    defaultInstructionsIP: ['hold_up', 'shoot_more', 'cross_more', 'hold_position'],
+    defaultInstructionsOOP: ['press_more', 'tackle_harder', 'tight_mark'],
   },
   {
     id: 'poacher',
@@ -713,6 +788,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Stays in box', 'Minimal build-up'],
     attackingResponsibilities: ['Finishing', 'Positional sense', 'Quick reactions'],
     defensiveResponsibilities: ['Minimal pressing'],
+    defaultInstructionsIP: ['get_further_fwd', 'shoot_more', 'hold_position', 'shoot_less'],
+    defaultInstructionsOOP: ['press_less', 'hold_def'],
   },
   {
     id: 'false_nine',
@@ -724,6 +801,8 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     movementTendencies: ['Drops into midfield', 'Creates space for runners'],
     attackingResponsibilities: ['Deep combinations', 'Space creation', 'Assists'],
     defensiveResponsibilities: ['Initiates press', 'Tracks back to midfield'],
+    defaultInstructionsIP: ['roam', 'move_to_channels', 'take_risks', 'dribble_more', 'hold_up'],
+    defaultInstructionsOOP: ['press_more', 'track_runners', 'protect_centre'],
   },
 ];
 
@@ -768,6 +847,7 @@ export interface PlayerInstruction {
 }
 
 export const PLAYER_INSTRUCTIONS_IP: PlayerInstruction[] = [
+  // Universal
   { id: 'stay_wider',       label: 'Stay Wider',          phase: 'ip', tooltip: 'Hug the touchline in possession, maintaining width for the team.',        type: 'toggle' },
   { id: 'sit_narrower',     label: 'Sit Narrower',        phase: 'ip', tooltip: 'Move inside in possession to create central overloads.',                    type: 'toggle' },
   { id: 'get_further_fwd',  label: 'Get Further Forward', phase: 'ip', tooltip: 'Pushes higher up the pitch in possession.',                                type: 'toggle' },
@@ -787,9 +867,14 @@ export const PLAYER_INSTRUCTIONS_IP: PlayerInstruction[] = [
   { id: 'dribble_more',     label: 'Dribble More',        phase: 'ip', tooltip: 'Takes on defenders more frequently.',                                      type: 'toggle' },
   { id: 'dribble_less',     label: 'Dribble Less',        phase: 'ip', tooltip: 'Passes instead of carrying to maintain flow.',                              type: 'toggle' },
   { id: 'hold_up',          label: 'Hold Up Ball',        phase: 'ip', positions: ['ST', 'CF', 'CAM'], tooltip: 'Shields the ball to allow teammates to join.', type: 'toggle' },
+  // GK-specific
+  { id: 'gk_distribute_throws', label: 'Distribute by Throws', phase: 'ip', positions: ['GK'], tooltip: 'Prefers throwing the ball to start counter-attacks.', type: 'toggle' },
+  { id: 'gk_distribute_feet',   label: 'Distribute by Feet',   phase: 'ip', positions: ['GK'], tooltip: 'Prefers playing out from the back with feet.', type: 'toggle' },
+  { id: 'gk_come_crosses',      label: 'Come for Crosses',     phase: 'ip', positions: ['GK'], tooltip: 'Aggressively claims aerial balls into the box.', type: 'toggle' },
 ];
 
 export const PLAYER_INSTRUCTIONS_OOP: PlayerInstruction[] = [
+  // Universal
   { id: 'press_more',       label: 'Press More Often',    phase: 'oop', tooltip: 'Applies pressure to opponents in possession whenever nearby.', type: 'toggle' },
   { id: 'press_less',       label: 'Press Less Often',    phase: 'oop', tooltip: 'Drops deeper, conserves energy, avoids chasing.', type: 'toggle' },
   { id: 'tight_mark',       label: 'Mark Tighter',        phase: 'oop', tooltip: 'Stays very close to the nearest opponent.', type: 'toggle' },
@@ -798,6 +883,10 @@ export const PLAYER_INSTRUCTIONS_OOP: PlayerInstruction[] = [
   { id: 'hold_def',         label: 'Hold Defensive Position', phase: 'oop', tooltip: 'Maintains their defensive position rather than pressing.', type: 'toggle' },
   { id: 'cover_wide',       label: 'Cover Wide Areas',    phase: 'oop', tooltip: 'Prioritises covering wide space when out of possession.', type: 'toggle' },
   { id: 'protect_centre',   label: 'Protect Central Space', phase: 'oop', tooltip: 'Drops into central channels to prevent through balls.', type: 'toggle' },
+  // GK-specific
+  { id: 'gk_rush_out',      label: 'Rush Out of Goal',    phase: 'oop', positions: ['GK'], tooltip: 'GK acts as sweeper, rushing out to clear through balls.', type: 'toggle' },
+  { id: 'gk_claim_crosses', label: 'Claim Crosses',       phase: 'oop', positions: ['GK'], tooltip: 'GK aggressively claims aerial balls into the penalty area.', type: 'toggle' },
+  { id: 'gk_punch_clear',   label: 'Punch Clearances',    phase: 'oop', positions: ['GK'], tooltip: 'Prefers punching over catching when dealing with crosses.', type: 'toggle' },
 ];
 
 // ─── Team Instructions ───────────────────────────────────────
@@ -1309,7 +1398,33 @@ export type VisualizationMode =
   | 'passing_lanes'
   | 'pressing_zones'
   | 'coverage'
-  | 'movement';
+  | 'movement'
+  | 'transition';
 
 export const FORMATION_NAMES = FORMATIONS.map(f => f.name);
+
+/**
+ * Compute overall rating from player attributes
+ */
+export function computeOverall(player: any): number {
+  if (player?.overall && player.overall > 0) return player.overall;
+  const attrs = player?.attributes;
+  if (!attrs) return 60;
+  return Math.round(((attrs.technical || 10) + (attrs.mental || 10) + (attrs.physical || 10)) / 3);
+}
+
+// ─── Re-export position validation utilities ──────────────────
+export {
+  canPlayPosition,
+  getBestPositionFit,
+  calculateRoleSuitability,
+  getAllRoleSuitabilities,
+  getBestRole,
+  scoreAllAssignments,
+  findOptimalAssignment,
+  FC_IQ_TO_TACTICAL_ROLE,
+  type PositionCompatibility,
+  type RoleSuitability,
+  type SlotAssignmentScore,
+} from './positionValidation';
 

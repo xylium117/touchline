@@ -30,6 +30,7 @@ import {
   POSITION_COLORS,
   getPositionGroup,
   PositionGroup,
+  canPlayPosition,
 } from '@/lib/tactics';
 import { Player } from '@/store';
 
@@ -42,6 +43,8 @@ export interface SquadPanelProps {
   onAssignToSlot: (playerId: string, slotId: string | null) => void;
   onAutoSelectXI: () => void;
   onSelectSlot?: (slotId: string) => void;
+  recommendedSubs?: Set<string>;
+  recommendedSubsOrder?: string[]; // ordered list of sub priority
 }
 
 function computePlayerOverall(player: Player): number {
@@ -69,6 +72,8 @@ export default function SquadPanel({
   onAssignToSlot,
   onAutoSelectXI,
   onSelectSlot,
+  recommendedSubs,
+  recommendedSubsOrder,
 }: SquadPanelProps) {
   const [filterGroup, setFilterGroup] = React.useState<'ALL' | PositionGroup>('ALL');
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -119,12 +124,37 @@ export default function SquadPanel({
     });
   }, [formation, assignmentBySlot, players]);
 
-  // Bench (unassigned) players sorted by overall desc
-  const benchPlayers = React.useMemo(() => {
-    return filteredPlayers
-      .filter(p => !assignedPlayerIds.has(p.id))
-      .sort((a, b) => computePlayerOverall(b) - computePlayerOverall(a));
+  // Bench (unassigned) players
+  const unassignedPlayers = React.useMemo(() => {
+    return filteredPlayers.filter(p => !assignedPlayerIds.has(p.id));
   }, [filteredPlayers, assignedPlayerIds]);
+
+  // Substitutes: Recommended subs + players who can play at least one formation position (max 7)
+  const substitutes = React.useMemo(() => {
+    const recOrder = recommendedSubsOrder || [];
+    const recSet = new Set(recOrder);
+
+    // First, recommended subs in priority order
+    const recSubs = recOrder
+      .map(id => unassignedPlayers.find(p => p.id === id))
+      .filter(Boolean) as Player[];
+
+    // Then other unassigned players who can play at least one position in formation
+    const otherSubs = unassignedPlayers
+      .filter(p => !recSet.has(p.id))
+      .filter(p => formation.slots.some(slot => canPlayPosition(p, slot.position).canPlay))
+      .sort((a, b) => computePlayerOverall(b) - computePlayerOverall(a));
+
+    return [...recSubs, ...otherSubs].slice(0, 7);
+  }, [unassignedPlayers, formation, recommendedSubsOrder]);
+
+  // Reserves: Remaining unassigned players
+  const reserves = React.useMemo(() => {
+    const subIds = new Set(substitutes.map(p => p.id));
+    return unassignedPlayers
+      .filter(p => !subIds.has(p.id))
+      .sort((a, b) => computePlayerOverall(b) - computePlayerOverall(a));
+  }, [unassignedPlayers, substitutes]);
 
   return (
     <div className="flex flex-col h-full space-y-3">
@@ -292,24 +322,25 @@ export default function SquadPanel({
 
           <Separator className="bg-white/8" />
 
-          {/* Bench Section */}
+          {/* Substitutes Section */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between px-1">
               <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
-                <Shield className="h-3 w-3 text-amber-400" /> Substitutes & Reserves ({benchPlayers.length})
+                <Shield className="h-3 w-3 text-green-400" /> Substitutes ({substitutes.length})
               </span>
             </div>
 
-            {benchPlayers.length === 0 ? (
-              <div className="text-center py-6 text-white/30 text-xs italic">
-                No substitutes matching filters.
+            {substitutes.length === 0 ? (
+              <div className="text-center py-4 text-white/30 text-xs italic">
+                No substitutes available.
               </div>
             ) : (
               <div className="space-y-1">
-                {benchPlayers.map(player => {
+                {substitutes.map((player, idx) => {
                   const group = getPositionGroup(player.position || 'CM');
                   const colors = POSITION_COLORS[group];
                   const ovr = computePlayerOverall(player);
+                  const isPrioritySub = recommendedSubsOrder?.includes(player.id);
 
                   return (
                     <div
@@ -324,7 +355,12 @@ export default function SquadPanel({
                           onAssignToSlot(player.id, selectedSlotId);
                         }
                       }}
-                      className="group flex items-center gap-2 p-2 rounded-lg border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/15 transition-all cursor-grab active:cursor-grabbing"
+                      className={cn(
+                        'group flex items-center gap-2 p-2 rounded-lg border transition-all cursor-grab active:cursor-grabbing',
+                        isPrioritySub
+                          ? 'border-green-500/50 bg-green-500/5 shadow-sm ring-1 ring-green-500/20'
+                          : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/15'
+                      )}
                     >
                       <GripVertical className="h-3.5 w-3.5 text-white/20 group-hover:text-white/40 shrink-0" />
 
@@ -332,9 +368,9 @@ export default function SquadPanel({
                       <div
                         className="w-8 h-6 rounded flex items-center justify-center text-[10px] font-bold shrink-0"
                         style={{
-                          backgroundColor: `${colors.bg}25`,
-                          color: colors.border,
-                          border: `1px solid ${colors.border}30`,
+                          backgroundColor: isPrioritySub ? `${colors.bg}40` : `${colors.bg}25`,
+                          color: isPrioritySub ? '#4ade80' : colors.border,
+                          border: isPrioritySub ? '1px solid #4ade8080' : `1px solid ${colors.border}30`,
                         }}
                       >
                         {player.position}
@@ -342,8 +378,15 @@ export default function SquadPanel({
 
                       {/* Player Info */}
                       <div className="flex-1 min-w-0 pr-1">
-                        <div className="text-xs font-semibold truncate text-white/80 group-hover:text-white">
-                          {getPlayerDisplayName(player)}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold truncate text-white/80 group-hover:text-white">
+                            {getPlayerDisplayName(player)}
+                          </span>
+                          {isPrioritySub && (
+                            <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-green-500/20 text-green-400 border border-green-500/30">
+                              <Shield className="h-2.5 w-2.5" /> Sub {recommendedSubsOrder?.indexOf(player.id)! + 1}
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-2 text-[10px] text-white/40">
                           <span>{getPlayerAge(player.dateOfBirth)}y</span>
@@ -368,7 +411,107 @@ export default function SquadPanel({
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Badge
                           variant="secondary"
-                          className="text-[11px] font-mono font-bold bg-white/5 text-white/70 group-hover:text-white border-white/5 px-1.5"
+                          className={cn(
+                            'text-[11px] font-mono font-bold px-1.5',
+                            isPrioritySub
+                              ? 'bg-green-500/20 text-green-400 border-green-500/30'
+                              : 'bg-white/5 text-white/70 group-hover:text-white border-white/5'
+                          )}
+                        >
+                          {ovr}
+                        </Badge>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <Separator className="bg-white/5" />
+
+          {/* Reserves Section */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+                <Users className="h-3 w-3 text-slate-400" /> Reserves ({reserves.length})
+              </span>
+            </div>
+
+            {reserves.length === 0 ? (
+              <div className="text-center py-4 text-white/30 text-xs italic">
+                No reserves.
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {reserves.map(player => {
+                  const group = getPositionGroup(player.position || 'CM');
+                  const colors = POSITION_COLORS[group];
+                  const ovr = computePlayerOverall(player);
+
+                  return (
+                    <div
+                      key={player.id}
+                      draggable
+                      onDragStart={e => {
+                        e.dataTransfer.setData('playerId', player.id);
+                        onDragStart(player.id);
+                      }}
+                      onClick={() => {
+                        if (selectedSlotId) {
+                          onAssignToSlot(player.id, selectedSlotId);
+                        }
+                      }}
+                      className={cn(
+                        'group flex items-center gap-2 p-2 rounded-lg border transition-all cursor-grab active:cursor-grabbing',
+                        'border-white/5 bg-white/[0.01] hover:bg-white/[0.03] hover:border-white/10'
+                      )}
+                    >
+                      <GripVertical className="h-3.5 w-3.5 text-white/20 group-hover:text-white/40 shrink-0" />
+
+                      {/* Position Code Badge */}
+                      <div
+                        className="w-8 h-6 rounded flex items-center justify-center text-[10px] font-bold shrink-0"
+                        style={{
+                          backgroundColor: `${colors.bg}15`,
+                          color: colors.border,
+                          border: `1px solid ${colors.border}20`,
+                        }}
+                      >
+                        {player.position}
+                      </div>
+
+                      {/* Player Info */}
+                      <div className="flex-1 min-w-0 pr-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold truncate text-white/60 group-hover:text-white/80">
+                            {getPlayerDisplayName(player)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-[10px] text-white/40">
+                          <span>{getPlayerAge(player.dateOfBirth)}y</span>
+                          <span>•</span>
+                          <span>{player.condition || 90}% fit</span>
+                          <span>•</span>
+                          <span
+                            className={cn(
+                              (player.morale || 75) >= 70
+                                ? 'text-green-400'
+                                : (player.morale || 75) >= 50
+                                ? 'text-amber-400'
+                                : 'text-red-400'
+                            )}
+                          >
+                            Morale {player.morale || 75}%
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Overall */}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Badge
+                          variant="secondary"
+                          className="text-[11px] font-mono font-bold px-1.5 bg-white/3 text-white/50 border-white/3"
                         >
                           {ovr}
                         </Badge>

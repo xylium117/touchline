@@ -4,14 +4,15 @@
  * package.json must not hardcode the port: `npm run dev` and start.bat both
  * come through here, so .env stays the only place the frontend port is set.
  *
- * Next 14 on Windows aborts with `EINVAL ... readlink .next/...` when the build
- * cache holds OneDrive reparse points. That crash exits cleanly (code 0), so it
- * is detected from its stderr and recovered by wiping .next and starting once
- * more - no manual cache wipe needed.
+ * Robustness features:
+ * - Kills any existing process on the port before starting
+ * - Clears .next cache on startup (prevents stale module errors)
+ * - Retries up to 3 times on cache corruption crashes
+ * - Handles OneDrive reparse points, MODULE_NOT_FOUND, webpack-runtime errors
  */
 const fs = require('fs')
 const path = require('path')
-const { spawn } = require('child_process')
+const { spawn, execSync } = require('child_process')
 const { loadEnvConfig } = require('@next/env')
 
 const projectRoot = path.resolve(__dirname, '..')
@@ -27,29 +28,74 @@ if (!port) {
 const nextBin = require.resolve('next/dist/bin/next')
 const distDir = path.join(projectRoot, '.next')
 
+// Kill any process already listening on the dev port
+function killPort(p) {
+  try {
+    if (process.platform === 'win32') {
+      const out = execSync(`netstat -ano | findstr :${p}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+      const pids = [...out.matchAll(/LISTENING\s+(\d+)/g)].map(m => m[1])
+      for (const pid of pids) {
+        try { execSync(`taskkill /F /PID ${pid}`, { stdio: 'ignore' }) } catch {}
+      }
+    } else {
+      try { execSync(`lsof -ti:${p} | xargs kill -9`, { stdio: 'ignore' }) } catch {}
+    }
+  } catch {}
+}
+
+// Clear .next cache directory
+function clearCache() {
+  try {
+    if (fs.existsSync(distDir)) {
+      fs.rmSync(distDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+      console.log('[dev] Cleared .next cache')
+    }
+  } catch (error) {
+    console.warn('[dev] Could not clear .next:', error.message)
+  }
+}
+
+// Detect cache corruption crashes that warrant a retry with cleared cache
+function isCacheCorruptionCrash(stderr) {
+  const patterns = [
+    /EINVAL/i.test(stderr) && /readlink/i.test(stderr),                    // OneDrive reparse points
+    /Cannot find module.*webpack-runtime/i.test(stderr),                    // Missing webpack runtime
+    /Cannot find module.*chunks\/vendor-chunks/i.test(stderr),             // Missing vendor chunks
+    /Cannot find module.*\/\d+\.js/i.test(stderr),                         // Missing chunk files
+    /MODULE_NOT_FOUND/i.test(stderr),                                     // Generic module not found
+    /e\[o\] is not a function/i.test(stderr),                              // Corrupted webpack runtime
+    /Cannot find module '\.\/682\.js'/i.test(stderr),                     // Specific chunk missing
+  ]
+  return patterns.some(p => p)
+}
+
 function runDev() {
   return new Promise(resolve => {
     const child = spawn(process.execPath, [nextBin, 'dev', '-p', port], {
       cwd: projectRoot,
-      env: process.env,
-      // stderr is scanned for the OneDrive crash, but still shown to the user
+      env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=4096' },
       stdio: ['inherit', 'inherit', 'pipe'],
     })
 
     let recentStderr = ''
     child.stderr.on('data', chunk => {
       process.stderr.write(chunk)
-      recentStderr = (recentStderr + chunk.toString()).slice(-64 * 1024)
+      recentStderr = (recentStderr + chunk.toString()).slice(-128 * 1024)
     })
 
     child.on('exit', (code, signal) => resolve({ code, signal, stderr: recentStderr }))
   })
 }
 
-const isOneDriveCacheCrash = stderr => /EINVAL/i.test(stderr) && /readlink/i.test(stderr)
-
 async function main() {
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
+  // Clear cache on startup to prevent stale module errors
+  clearCache()
+
+  // Kill any existing process on the port
+  killPort(port)
+
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    console.log(`[dev] Starting Next.js dev server (attempt ${attempt}/3)...`)
     const { code, signal, stderr } = await runDev()
 
     if (signal) {
@@ -58,18 +104,23 @@ async function main() {
       return
     }
 
-    if (attempt === 1 && isOneDriveCacheCrash(stderr)) {
-      console.warn('\n[dev] Next hit the OneDrive .next cache error - clearing the cache and restarting once.\n')
-      try {
-        fs.rmSync(distDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
-      } catch (error) {
-        console.error('[dev] Could not clear .next:', error.message)
-        process.exit(code ?? 1)
-      }
+    // Exit cleanly if successful
+    if (code === 0) {
+      process.exit(0)
+    }
+
+    // Retry with cache clear on cache corruption crashes
+    if (attempt < 3 && isCacheCorruptionCrash(stderr)) {
+      console.warn(`\n[dev] Detected cache corruption - clearing .next and retrying (${3 - attempt} retries left)...\n`)
+      clearCache()
+      killPort(port)
+      // Small delay to let port release
+      await new Promise(r => setTimeout(r, 500))
       continue
     }
 
-    process.exit(code ?? 0)
+    // Non-recoverable error or max retries reached
+    process.exit(code ?? 1)
   }
 }
 

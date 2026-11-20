@@ -263,48 +263,67 @@ function convertHattrkPlayer(apiPlayer: any, clubId: string): Player {
   const attrs = apiPlayer.attributes || {};
   const overall = apiPlayer.overall || 60;
   const age = apiPlayer.age || 25;
+  const isGK = apiPlayer.position === 'GK';
 
-  // Calculate base attributes from hattrk detailed stats
+  // Check if API returned detailedStats (camelCase, already 0-99 from database.csv)
+  const detailed = apiPlayer.detailedStats || {};
+  const faceStats = apiPlayer.faceStats || {};
+
+  // Helper to get stat from detailedStats (camelCase) or fall back to attrs (snake_case)
+  // detailedStats are already 0-99 scale from CSV
+  const getDetailed = (camelKey: string, snakeKey: string, fallback: number) => {
+    if (detailed[camelKey] !== undefined && detailed[camelKey] !== null) {
+      return Math.max(1, Math.min(99, Math.round(detailed[camelKey])));
+    }
+    if (attrs[snakeKey] !== undefined && attrs[snakeKey] !== null) {
+      // attrs from hattrk API are 0-20 scale, convert to 0-99
+      return Math.max(1, Math.min(99, Math.round(attrs[snakeKey] * 5)));
+    }
+    // faceStats are already 0-99
+    if (faceStats[camelKey.toLowerCase()] !== undefined) {
+      return Math.max(1, Math.min(99, Math.round(faceStats[camelKey.toLowerCase()])));
+    }
+    return fallback;
+  };
+
+  // Calculate base attributes from available detailed stats (0-99)
   const technical = Math.round((
-    (attrs.face_dribbling || 10) +
-    (attrs.face_passing || 10) +
-    (attrs.face_shooting || 10) +
-    (attrs.stat_short_passing || attrs.stat_long_passing || attrs.stat_vision || 10) +
-    (attrs.stat_dribbling || 10) +
-    (attrs.stat_ball_control || 10) +
-    (attrs.stat_curve || 10) +
-    (attrs.stat_crossing || 10)
+    getDetailed('dribbling', 'stat_dribbling', 50) +
+    getDetailed('shortPassing', 'stat_short_passing', 50) +
+    getDetailed('finishing', 'stat_finishing', 50) +
+    getDetailed('longPassing', 'stat_long_passing', 50) +
+    getDetailed('vision', 'stat_vision', 50) +
+    getDetailed('ballControl', 'stat_ball_control', 50) +
+    getDetailed('curve', 'stat_curve', 50) +
+    getDetailed('crossing', 'stat_crossing', 50)
   ) / 8);
 
   const mental = Math.round((
-    (attrs.face_defending || 10) +
-    (attrs.stat_vision || 10) +
-    (attrs.stat_composure || 10) +
-    (attrs.stat_interceptions || 10) +
-    (attrs.stat_heading_accuracy || 10) +
-    (attrs.stat_defensive_awareness || 10) +
-    (attrs.stat_reactions || 10) +
-    (attrs.stat_aggression || 10)
+    getDetailed('defensiveAwareness', 'stat_defensive_awareness', 50) +
+    getDetailed('vision', 'stat_vision', 50) +
+    getDetailed('composure', 'stat_composure', 50) +
+    getDetailed('interceptions', 'stat_interceptions', 50) +
+    getDetailed('headingAccuracy', 'stat_heading_accuracy', 50) +
+    getDetailed('defensiveAwareness', 'stat_defensive_awareness', 50) +
+    getDetailed('reactions', 'stat_reactions', 50) +
+    getDetailed('aggression', 'stat_aggression', 50)
   ) / 8);
 
   const physical = Math.round((
-    (attrs.face_physicality || 10) +
-    (attrs.face_pace || 10) +
-    (attrs.stat_acceleration || 10) +
-    (attrs.stat_sprint_speed || 10) +
-    (attrs.stat_jumping || 10) +
-    (attrs.stat_stamina || 10) +
-    (attrs.stat_strength || 10) +
-    (attrs.stat_balance || 10) +
-    (attrs.stat_agility || 10)
-  ) / 9);
+    getDetailed('sprintSpeed', 'stat_sprint_speed', 50) +
+    getDetailed('acceleration', 'stat_acceleration', 50) +
+    getDetailed('jumping', 'stat_jumping', 50) +
+    getDetailed('stamina', 'stat_stamina', 50) +
+    getDetailed('strength', 'stat_strength', 50) +
+    getDetailed('balance', 'stat_balance', 50) +
+    getDetailed('agility', 'stat_agility', 50)
+  ) / 7);
 
-  const isGK = apiPlayer.position === 'GK';
   const goalkeeping = isGK ? Math.round((
-    (attrs.gk_diving || overall) +
-    (attrs.gk_reflexes || overall) +
-    (attrs.gk_positioning || overall) +
-    (attrs.gk_handling || overall)
+    getDetailed('gkDiving', 'gk_diving', overall) +
+    getDetailed('gkReflexes', 'gk_reflexes', overall) +
+    getDetailed('gkPositioning', 'gk_positioning', overall) +
+    getDetailed('gkHandling', 'gk_handling', overall)
   ) / 4) : undefined;
 
   const firstName = apiPlayer.firstName || apiPlayer.name?.split(' ')[0] || 'Player';
@@ -316,41 +335,40 @@ function convertHattrkPlayer(apiPlayer: any, clubId: string): Player {
     lastName,
     nationality: apiPlayer.nationality || apiPlayer.nation || 'England',
     dateOfBirth: apiPlayer.dateOfBirth || generateDOB(age),
-    // Positions come from database.csv (GK, CB, CDM, CAM, ST...) - keep them as-is
     position: apiPlayer.position || 'CM',
     clubId,
     attributes: {
-      technical: Math.max(1, Math.min(20, technical)),
-      mental: Math.max(1, Math.min(20, mental)),
-      physical: Math.max(1, Math.min(20, physical)),
-      goalkeeping,
-      // Detailed hattrk attributes
-      pace: attrs.stat_sprint_speed || attrs.face_pace || Math.max(1, Math.min(20, physical + Math.floor(Math.random() * 4) - 2)),
-      finishing: attrs.stat_finishing || attrs.face_shooting || Math.max(1, Math.min(20, technical + Math.floor(Math.random() * 4) - 2)),
-      shortPassing: attrs.stat_short_passing || attrs.face_passing || Math.max(1, Math.min(20, technical + Math.floor(Math.random() * 4) - 2)),
-      dribbling: attrs.stat_dribbling || attrs.face_dribbling || Math.max(1, Math.min(20, technical + Math.floor(Math.random() * 4) - 2)),
-      defAwareness: attrs.stat_defensive_awareness || attrs.face_defending || Math.max(1, Math.min(20, mental + Math.floor(Math.random() * 4) - 2)),
-      standingTackle: attrs.stat_standing_tackle || Math.max(1, Math.min(20, physical + Math.floor(Math.random() * 4) - 2)),
-      vision: attrs.stat_vision || Math.max(1, Math.min(20, mental + Math.floor(Math.random() * 4) - 2)),
-      crossing: attrs.stat_crossing || Math.max(1, Math.min(20, technical + Math.floor(Math.random() * 4) - 2)),
-      longPassing: attrs.stat_long_passing || Math.max(1, Math.min(20, technical + Math.floor(Math.random() * 4) - 2)),
-      curve: attrs.stat_curve || Math.max(1, Math.min(20, technical + Math.floor(Math.random() * 4) - 2)),
-      agility: attrs.stat_agility || Math.max(1, Math.min(20, physical + Math.floor(Math.random() * 4) - 2)),
-      balance: attrs.stat_balance || Math.max(1, Math.min(20, physical + Math.floor(Math.random() * 4) - 2)),
-      reactions: attrs.stat_reactions || Math.max(1, Math.min(20, mental + Math.floor(Math.random() * 4) - 2)),
-      ballControl: attrs.stat_ball_control || Math.max(1, Math.min(20, technical + Math.floor(Math.random() * 4) - 2)),
-      composure: attrs.stat_composure || Math.max(1, Math.min(20, mental + Math.floor(Math.random() * 4) - 2)),
-      interceptions: attrs.stat_interceptions || Math.max(1, Math.min(20, mental + Math.floor(Math.random() * 4) - 2)),
-      headingAccuracy: attrs.stat_heading_accuracy || Math.max(1, Math.min(20, physical + Math.floor(Math.random() * 4) - 2)),
-      slidingTackle: attrs.stat_sliding_tackle || Math.max(1, Math.min(20, physical + Math.floor(Math.random() * 4) - 2)),
-      jumping: attrs.stat_jumping || Math.max(1, Math.min(20, physical + Math.floor(Math.random() * 4) - 2)),
-      stamina: attrs.stat_stamina || Math.max(1, Math.min(20, physical + Math.floor(Math.random() * 4) - 2)),
-      strength: attrs.stat_strength || Math.max(1, Math.min(20, physical + Math.floor(Math.random() * 4) - 2)),
-      aggression: attrs.stat_aggression || Math.max(1, Math.min(20, mental + Math.floor(Math.random() * 4) - 2)),
-      gkDiving: isGK ? (attrs.gk_diving || goalkeeping) : undefined,
-      gkReflexes: isGK ? (attrs.gk_reflexes || goalkeeping) : undefined,
-      gkPositioning: isGK ? (attrs.gk_positioning || goalkeeping) : undefined,
-      gkHandling: isGK ? (attrs.gk_handling || goalkeeping) : undefined,
+      technical: Math.max(1, Math.min(99, technical)),
+      mental: Math.max(1, Math.min(99, mental)),
+      physical: Math.max(1, Math.min(99, physical)),
+      goalkeeping: goalkeeping ? Math.max(1, Math.min(99, goalkeeping)) : undefined,
+      // Use detailedStats directly (already 0-99 from CSV)
+      pace: getDetailed('sprintSpeed', 'stat_sprint_speed', physical),
+      finishing: getDetailed('finishing', 'stat_finishing', technical),
+      shortPassing: getDetailed('shortPassing', 'stat_short_passing', technical),
+      dribbling: getDetailed('dribbling', 'stat_dribbling', technical),
+      defAwareness: getDetailed('defensiveAwareness', 'stat_defensive_awareness', mental),
+      standingTackle: getDetailed('standingTackle', 'stat_standing_tackle', physical),
+      vision: getDetailed('vision', 'stat_vision', mental),
+      crossing: getDetailed('crossing', 'stat_crossing', technical),
+      longPassing: getDetailed('longPassing', 'stat_long_passing', technical),
+      curve: getDetailed('curve', 'stat_curve', technical),
+      agility: getDetailed('agility', 'stat_agility', physical),
+      balance: getDetailed('balance', 'stat_balance', physical),
+      reactions: getDetailed('reactions', 'stat_reactions', mental),
+      ballControl: getDetailed('ballControl', 'stat_ball_control', technical),
+      composure: getDetailed('composure', 'stat_composure', mental),
+      interceptions: getDetailed('interceptions', 'stat_interceptions', mental),
+      headingAccuracy: getDetailed('headingAccuracy', 'stat_heading_accuracy', physical),
+      slidingTackle: getDetailed('slidingTackle', 'stat_sliding_tackle', physical),
+      jumping: getDetailed('jumping', 'stat_jumping', physical),
+      stamina: getDetailed('stamina', 'stat_stamina', physical),
+      strength: getDetailed('strength', 'stat_strength', physical),
+      aggression: getDetailed('aggression', 'stat_aggression', mental),
+      gkDiving: isGK ? getDetailed('gkDiving', 'gk_diving', goalkeeping || 50) : undefined,
+      gkReflexes: isGK ? getDetailed('gkReflexes', 'gk_reflexes', goalkeeping || 50) : undefined,
+      gkPositioning: isGK ? getDetailed('gkPositioning', 'gk_positioning', goalkeeping || 50) : undefined,
+      gkHandling: isGK ? getDetailed('gkHandling', 'gk_handling', goalkeeping || 50) : undefined,
     },
     value: apiPlayer.value || Math.round(100000 + overall * 100000 + Math.random() * 50000000),
     wage: apiPlayer.wage || Math.round(5000 + overall * 2000 + Math.random() * 200000),
@@ -1269,7 +1287,7 @@ export const useGameStore = create<GameStore>()(
       };
     }),
     {
-      name: 'futbol-career-v2',
+      name: 'futbol-career-v3',
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         club: state.club,

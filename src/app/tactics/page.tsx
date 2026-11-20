@@ -24,9 +24,12 @@ import {
   Download,
   Upload,
   Eye,
+  X,
+  Star,
+  Activity,
 } from 'lucide-react';
 
-import { useGameStore } from '@/store';
+import { useGameStore, type Player } from '@/store';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -57,62 +60,84 @@ import {
   type Mentality,
   type TacticalPreset,
   type VisualizationMode,
+  canPlayPosition,
+  getBestPositionFit,
+  calculateRoleSuitability,
+  getAllRoleSuitabilities,
+  getBestRole,
+  scoreAllAssignments,
+  findOptimalAssignment,
+  computeOverall,
+  getPositionGroup,
 } from '@/lib/tactics';
 
 import TacticalPitch from '@/components/tactics/TacticalPitch';
 import PlayerConfigPanel from '@/components/tactics/PlayerConfigPanel';
-import TeamInstructionsPanel from '@/components/tactics/TeamInstructionsPanel';
 import SquadPanel from '@/components/tactics/SquadPanel';
 import TacticalAnalysisPanel from '@/components/tactics/TacticalAnalysisPanel';
+import PlayerRoleInstructionModal from '@/components/tactics/PlayerRoleInstructionModal';
+import TeamInstructionsModal from '@/components/tactics/TeamInstructionsModal';
+import { PlayerProfileModal } from '@/components/player/PlayerProfileModal';
 
 type SidePanelView = 'squad' | 'player' | 'team_instructions' | 'analysis' | 'setpieces' | 'presets';
 type ActivePhase = 'ip' | 'oop' | 'transition';
 
-function computeOverall(player: any): number {
-  if (player?.overall && player.overall > 0) return player.overall;
-  const attrs = player?.attributes;
-  if (!attrs) return 60;
-  return Math.round(((attrs.technical || 10) + (attrs.mental || 10) + (attrs.physical || 10)) / 3);
+interface AutoAssignResult {
+  startingXI: Record<string, string>;
+  substitutes: string[]; // playerIds for the 5 best subs
+  assignedPlayerIds: string[]; // the 11 players assigned to starting XI
 }
 
-function autoAssignXI(players: any[], formation: FormationDefinition): Record<string, string> {
-  const slots = formation.slots;
-  const result: Record<string, string> = {};
-  const usedIds = new Set<string>();
+/**
+ * Auto-assign the best starting XI and recommend 5 substitutes
+ * Uses Hungarian algorithm for globally optimal assignment
+ */
+function autoAssignXI(
+  players: any[],
+  formation: FormationDefinition,
+  preferredXI?: string[] // Optional: preferred player IDs to keep in XI
+): AutoAssignResult {
+  // If we have a preferred XI, filter to those players first, then fill from pool
+  let availablePlayers = players;
 
-  const sorted = [...players].sort((a, b) => computeOverall(b) - computeOverall(a));
-
-  for (const slot of slots) {
-    const candidate = sorted.find(p => {
-      if (usedIds.has(p.id)) return false;
-      const pos = (p.position || '').toUpperCase();
-      if (slot.position === 'GK') return pos === 'GK';
-      if (['CB', 'RB', 'LB', 'RWB', 'LWB'].includes(slot.position)) {
-        return ['CB', 'RB', 'LB', 'RWB', 'LWB'].includes(pos);
-      }
-      if (['CDM', 'CM', 'CAM', 'RM', 'LM'].includes(slot.position)) {
-        return ['CDM', 'CM', 'CAM', 'RM', 'LM'].includes(pos);
-      }
-      if (['ST', 'CF', 'RW', 'LW'].includes(slot.position)) {
-        return ['ST', 'CF', 'RW', 'LW'].includes(pos);
-      }
-      return false;
-    });
-
-    if (candidate) {
-      result[slot.id] = candidate.id;
-      usedIds.add(candidate.id);
-    }
+  if (preferredXI && preferredXI.length > 0) {
+    // Start with preferred players, then add remaining pool
+    const preferredPlayers = players.filter(p => preferredXI.includes(p.id));
+    const otherPlayers = players.filter(p => !preferredXI.includes(p.id));
+    availablePlayers = [...preferredPlayers, ...otherPlayers];
   }
 
-  return result;
+  // Use Hungarian algorithm for optimal assignment
+  const optimalAssignment = findOptimalAssignment(availablePlayers, formation.slots);
+
+  const startingXI: Record<string, string> = {};
+  const assignedPlayers = new Set<string>();
+
+  // Convert Map to Record
+  optimalAssignment.forEach((playerId, slotId) => {
+    startingXI[slotId] = playerId;
+    assignedPlayers.add(playerId);
+  });
+
+  // Select top 5 substitutes from remaining players (highest overall who can play at least one position)
+  const remainingPlayers = players.filter(p => !assignedPlayers.has(p.id));
+  const substitutes = remainingPlayers
+    .filter(p => {
+      // Must be able to play at least one position in the formation
+      return formation.slots.some(slot => canPlayPosition(p, slot.position).canPlay);
+    })
+    .sort((a, b) => computeOverall(b) - computeOverall(a))
+    .slice(0, 5)
+    .map(p => p.id);
+
+  return { startingXI, substitutes, assignedPlayerIds: Array.from(assignedPlayers) };
 }
 
 export default function TacticsPage() {
   const { players, club, _hasHydrated, isLoadingDatabase } = useGameStore();
   const [mounted, setMounted] = React.useState(false);
 
-  // ── Core Tactical State ──
+  // Core Tactical State
   const [tactics, setTactics] = React.useState<TacticsState>(() => defaultTacticsState());
   const [activePhase, setActivePhase] = React.useState<ActivePhase>('ip');
   const [sidePanelView, setSidePanelView] = React.useState<SidePanelView>('squad');
@@ -123,6 +148,53 @@ export default function TacticsPage() {
   const [presetName, setPresetName] = React.useState('');
   const [activeFormationTab, setActiveFormationTab] = React.useState<'ip' | 'oop'>('ip');
   const [saveToast, setSaveToast] = React.useState(false);
+  const [recommendedSubs, setRecommendedSubs] = React.useState<string[]>([]);
+  const [roleInstructionModal, setRoleInstructionModal] = React.useState<{ slot: FormationSlot; assignment: PlayerAssignment; player: Player; phase: 'ip' | 'oop' } | null>(null);
+  const [teamInstructionsModalOpen, setTeamInstructionsModalOpen] = React.useState(false);
+  const [playerProfileModalOpen, setPlayerProfileModalOpen] = React.useState(false);
+  // Assign modal state - shows eligible players for empty slot
+  const [assignModal, setAssignModal] = React.useState<{ slotId: string; position: string; eligiblePlayers: Player[] } | null>(null);
+  // Swap mode state
+  const [swapMode, setSwapMode] = React.useState<'idle' | 'selecting_first' | 'selecting_second'>('idle');
+  const [swapSelection, setSwapSelection] = React.useState<string | null>(null);
+
+  // Visualization modes for toolbar dropdown
+  const visualizationModes = React.useMemo(() => [
+    { id: 'formation', label: 'Formation', icon: Users },
+    { id: 'passing_lanes', label: 'Passing Lanes', icon: ArrowLeftRight },
+    { id: 'pressing_zones', label: 'Pressing Zones', icon: Target },
+    { id: 'coverage', label: 'Coverage', icon: Shield },
+    { id: 'movement', label: 'Movement', icon: Zap },
+    { id: 'transition', label: 'Transition', icon: RotateCcw },
+  ], []);
+
+  // Handle auto-assign from toolbar
+  const handleAutoAssign = React.useCallback(() => {
+    if (!players.length) return;
+    const ipForm = getFormation(tactics.ip.formationId);
+    const oopForm = getFormation(tactics.oop.formationId);
+    const ipResult = autoAssignXI(players, ipForm);
+    const oopResult = autoAssignXI(players, oopForm, ipResult.assignedPlayerIds);
+
+    setTactics(prev => ({
+      ...prev,
+      ip: {
+        ...prev.ip,
+        assignments: prev.ip.assignments.map(a => ({
+          ...a,
+          playerId: ipResult.startingXI[a.slotId] || null,
+        })),
+      },
+      oop: {
+        ...prev.oop,
+        assignments: prev.oop.assignments.map(a => ({
+          ...a,
+          playerId: oopResult.startingXI[a.slotId] || null,
+        })),
+      },
+    }));
+    setRecommendedSubs(ipResult.substitutes);
+  }, [players, tactics.ip.formationId, tactics.oop.formationId]);
 
   React.useEffect(() => {
     setMounted(true);
@@ -135,8 +207,10 @@ export default function TacticsPage() {
     if (!ipHasAssignments) {
       const ipForm = getFormation(tactics.ip.formationId);
       const oopForm = getFormation(tactics.oop.formationId);
-      const ipMap = autoAssignXI(players, ipForm);
-      const oopMap = autoAssignXI(players, oopForm);
+      // Run IP first to get the preferred XI
+      const ipResult = autoAssignXI(players, ipForm);
+      // Use the same 11 players for OOP
+      const oopResult = autoAssignXI(players, oopForm, ipResult.assignedPlayerIds);
 
       setTactics(prev => ({
         ...prev,
@@ -144,17 +218,19 @@ export default function TacticsPage() {
           ...prev.ip,
           assignments: prev.ip.assignments.map(a => ({
             ...a,
-            playerId: ipMap[a.slotId] || null,
+            playerId: ipResult.startingXI[a.slotId] || null,
           })),
         },
         oop: {
           ...prev.oop,
           assignments: prev.oop.assignments.map(a => ({
             ...a,
-            playerId: oopMap[a.slotId] || null,
+            playerId: oopResult.startingXI[a.slotId] || null,
           })),
         },
       }));
+      // Set recommended subs from IP phase (primary)
+      setRecommendedSubs(ipResult.substitutes);
     }
   }, [players.length]);
 
@@ -173,7 +249,7 @@ export default function TacticsPage() {
     );
   }
 
-  // ── Derived state ──
+  // Derived state
   const currentPhaseConfig = activePhase === 'oop' ? tactics.oop : tactics.ip;
   const currentFormation = getFormation(currentPhaseConfig.formationId);
   const currentAssignments = currentPhaseConfig.assignments;
@@ -189,9 +265,29 @@ export default function TacticsPage() {
     ? players.find(p => p.id === selectedAssignment.playerId) || null
     : null;
 
-  // ── Handlers ──
+  // Handlers
 
   function handleSelectSlot(slotId: string) {
+    const assignment = currentAssignments.find(a => a.slotId === slotId);
+    const player = assignment?.playerId ? players.find(p => p.id === assignment.playerId) : null;
+
+    if (!player) {
+      // Empty slot - show assign options with eligible players
+      const slot = currentFormation.slots.find(s => s.id === slotId);
+      if (slot) {
+        const eligible = players
+          .filter(p => !currentAssignments.some(a => a.playerId === p.id))
+          .filter(p => canPlayPosition(p, slot.position).canPlay)
+          .sort((a, b) => (b.overall || 0) - (a.overall || 0));
+
+        if (eligible.length > 0) {
+          setAssignModal({ slotId, position: slot.position, eligiblePlayers: eligible });
+          return;
+        }
+      }
+    }
+
+    // Slot has player or no eligible players - normal selection
     setSelectedSlotId(prev => (prev === slotId ? null : slotId));
     setSidePanelView('player');
     setRightPanelOpen(true);
@@ -209,9 +305,38 @@ export default function TacticsPage() {
         return a;
       });
 
+      // Sync the same player swap to the other phase - match by position when slot IDs differ
+      const otherPhase = phase === 'ip' ? 'oop' : 'ip';
+      const otherForm = getFormation(prev[otherPhase].formationId);
+      const currentForm = getFormation(prev[phase].formationId);
+
+      // Get positions of the swapped slots
+      const fromSlot = currentForm.slots.find(s => s.id === fromSlotId);
+      const toSlot = currentForm.slots.find(s => s.id === toSlotId);
+      const fromPos = fromSlot?.position;
+      const toPos = toSlot?.position;
+
+      let otherAssignments = prev[otherPhase].assignments;
+      if (fromPos && toPos) {
+        // Find corresponding slots in other formation by position
+        const otherFromSlot = otherForm.slots.find(s => s.position === fromPos);
+        const otherToSlot = otherForm.slots.find(s => s.position === toPos);
+
+        if (otherFromSlot && otherToSlot) {
+          const otherFrom = otherAssignments.find(a => a.slotId === otherFromSlot.id);
+          const otherTo = otherAssignments.find(a => a.slotId === otherToSlot.id);
+          otherAssignments = otherAssignments.map(a => {
+            if (a.slotId === otherFromSlot.id) return { ...a, playerId: otherTo?.playerId || null };
+            if (a.slotId === otherToSlot.id) return { ...a, playerId: otherFrom?.playerId || null };
+            return a;
+          });
+        }
+      }
+
       return {
         ...prev,
         [phase]: { ...prev[phase], assignments: newAssignments },
+        [otherPhase]: { ...prev[otherPhase], assignments: otherAssignments },
         hasUnsavedChanges: true,
       };
     });
@@ -225,12 +350,67 @@ export default function TacticsPage() {
         if (a.playerId === playerId) return { ...a, playerId: null };
         return a;
       });
+
+      // Sync to other phase - match by position when slot IDs differ
+      const otherPhase = phase === 'ip' ? 'oop' : 'ip';
+      const otherForm = getFormation(prev[otherPhase].formationId);
+      const currentForm = getFormation(prev[phase].formationId);
+
+      // Get position of the target slot
+      const targetSlot = currentForm.slots.find(s => s.id === slotId);
+      const targetPos = targetSlot?.position;
+
+      let otherAssignments = prev[otherPhase].assignments;
+      if (targetPos) {
+        // Find corresponding slot in other formation by position
+        const otherTargetSlot = otherForm.slots.find(s => s.position === targetPos);
+
+        if (otherTargetSlot) {
+          otherAssignments = otherAssignments.map(a => {
+            if (a.slotId === otherTargetSlot.id) return { ...a, playerId };
+            if (a.playerId === playerId) return { ...a, playerId: null };
+            return a;
+          });
+        }
+      }
+
       return {
         ...prev,
         [phase]: { ...prev[phase], assignments: newAssignments },
+        [otherPhase]: { ...prev[otherPhase], assignments: otherAssignments },
         hasUnsavedChanges: true,
       };
     });
+  }
+
+  // Swap mode handlers
+  function handleSwapSelect(slotId: string) {
+    if (swapMode === 'selecting_first') {
+      // First click: select a player to move
+      setSwapSelection(slotId);
+      setSwapMode('selecting_second');
+    } else if (swapMode === 'selecting_second' && swapSelection !== null && slotId !== swapSelection) {
+      // Second click: confirm swap
+      handleMovePlayer(swapSelection, slotId);
+      setSwapMode('idle');
+      setSwapSelection(null);
+    }
+  }
+
+  function handleSwapConfirm(firstSlotId: string, secondSlotId: string) {
+    handleMovePlayer(firstSlotId, secondSlotId);
+    setSwapMode('idle');
+    setSwapSelection(null);
+  }
+
+  function handleSwapCancel() {
+    setSwapMode('idle');
+    setSwapSelection(null);
+  }
+
+  // Handle pool player assignment (drag from squad panel to empty slot)
+  function handleAssignPoolPlayer(playerId: string, slotId: string) {
+    handleDropPlayerToSlot(playerId, slotId);
   }
 
   function handleFormationChange(formationId: string, phase: 'ip' | 'oop') {
@@ -244,10 +424,31 @@ export default function TacticsPage() {
       const carried = newAssignments.map(newA => {
         const newSlot = newForm.slots.find(s => s.id === newA.slotId);
         if (!newSlot) return newA;
-        const oldMatch = oldAssignments.find(oA => {
-          const oSlot = oldForm.slots.find(s => s.id === oA.slotId);
-          return oSlot?.position === newSlot.position && oA.playerId && !usedPlayers.has(oA.playerId);
-        });
+
+        // First, try to match by exact slot ID (if slot IDs are consistent across formations)
+        let oldMatch = oldAssignments.find(oA => oA.slotId === newA.slotId && oA.playerId && !usedPlayers.has(oA.playerId));
+
+        // If no exact slot match, match by position
+        if (!oldMatch) {
+          oldMatch = oldAssignments.find(oA => {
+            const oSlot = oldForm.slots.find(s => s.id === oA.slotId);
+            return oSlot?.position === newSlot.position && oA.playerId && !usedPlayers.has(oA.playerId);
+          });
+        }
+
+        // If still no match, try to match by position group (DEF/MID/ATT)
+        if (!oldMatch) {
+          oldMatch = oldAssignments.find(oA => {
+            const oSlot = oldForm.slots.find(s => s.id === oA.slotId);
+            return oSlot && getPositionGroup(oSlot.position) === getPositionGroup(newSlot.position) && oA.playerId && !usedPlayers.has(oA.playerId);
+          });
+        }
+
+        // Last resort: any available player
+        if (!oldMatch) {
+          oldMatch = oldAssignments.find(oA => oA.playerId && !usedPlayers.has(oA.playerId));
+        }
+
         if (oldMatch?.playerId) {
           usedPlayers.add(oldMatch.playerId);
           return {
@@ -365,21 +566,25 @@ export default function TacticsPage() {
   function handleAutoXI() {
     const ipForm = getFormation(tactics.ip.formationId);
     const oopForm = getFormation(tactics.oop.formationId);
-    const ipMap = autoAssignXI(players, ipForm);
-    const oopMap = autoAssignXI(players, oopForm);
+    // Run IP first to get the preferred XI
+    const ipResult = autoAssignXI(players, ipForm);
+    // Use the same 11 players for OOP
+    const oopResult = autoAssignXI(players, oopForm, ipResult.assignedPlayerIds);
 
     setTactics(prev => ({
       ...prev,
       ip: {
         ...prev.ip,
-        assignments: prev.ip.assignments.map(a => ({ ...a, playerId: ipMap[a.slotId] || null })),
+        assignments: prev.ip.assignments.map(a => ({ ...a, playerId: ipResult.startingXI[a.slotId] || null })),
       },
       oop: {
         ...prev.oop,
-        assignments: prev.oop.assignments.map(a => ({ ...a, playerId: oopMap[a.slotId] || null })),
+        assignments: prev.oop.assignments.map(a => ({ ...a, playerId: oopResult.startingXI[a.slotId] || null })),
       },
       hasUnsavedChanges: true,
     }));
+    // Update recommended subs from IP phase (primary)
+    setRecommendedSubs(ipResult.substitutes);
   }
 
   function handleSaveTactics() {
@@ -431,7 +636,7 @@ export default function TacticsPage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-5rem)] -m-6 overflow-hidden bg-[hsl(222_47%_4%)]">
-      {/* ── 1. Top Tactical Management Header ── */}
+      {/* 1. Top Tactical Management Header */}
       <header className="flex items-center justify-between px-6 py-2.5 border-b border-white/10 bg-black/40 backdrop-blur-md shrink-0">
         <div className="flex items-center gap-4">
           <div>
@@ -514,9 +719,9 @@ export default function TacticsPage() {
         </div>
       </header>
 
-      {/* ── 2. Main Workspace ── */}
+      {/* 2. Main Workspace */}
       <div className="flex flex-1 overflow-hidden">
-        {/* ── Left Sidebar (Formations & Mentality) ── */}
+        {/* Left Sidebar (Formations & Mentality) */}
         <aside className="w-60 shrink-0 border-r border-white/10 bg-black/25 flex flex-col">
           <ScrollArea className="flex-1">
             <div className="p-3.5 space-y-4">
@@ -633,8 +838,12 @@ export default function TacticsPage() {
                     key={id}
                     type="button"
                     onClick={() => {
-                      setSidePanelView(id);
-                      setRightPanelOpen(true);
+                      if (id === 'team_instructions') {
+                        setTeamInstructionsModalOpen(true);
+                      } else {
+                        setSidePanelView(id);
+                        setRightPanelOpen(true);
+                      }
                     }}
                     className={cn(
                       'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition-all',
@@ -652,7 +861,7 @@ export default function TacticsPage() {
           </ScrollArea>
         </aside>
 
-        {/* ── Center: Interactive Pitch Area ── */}
+        {/* Center: Interactive Pitch Area */}
         <main className="flex-1 flex flex-col min-w-0 bg-[hsl(222_47%_3%)]">
           {/* Phase Control Bar */}
           <div className="flex items-center justify-between px-6 py-2 border-b border-white/8 bg-black/20 shrink-0 gap-3 overflow-x-auto">
@@ -668,7 +877,13 @@ export default function TacticsPage() {
                   <button
                     key={id}
                     type="button"
-                    onClick={() => setActivePhase(id)}
+                    onClick={() => {
+                      setActivePhase(id);
+                      // Sync formation tab with phase for IP/OOP
+                      if (id === 'ip' || id === 'oop') {
+                        setActiveFormationTab(id);
+                      }
+                    }}
                     className={cn(
                       'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 whitespace-nowrap select-none shrink-0',
                       isActive ? 'text-black shadow-md font-extrabold' : 'text-white/60 hover:text-white hover:bg-white/[0.04]'
@@ -682,48 +897,37 @@ export default function TacticsPage() {
               })}
             </div>
 
-            {/* Overlays Dropdown Menu (Space-Saving) */}
+            {/* Visualization Mode Dropdown - right aligned */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 text-xs border-white/15 bg-white/[0.03] text-white/80 hover:text-white gap-1.5 px-3 shrink-0"
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white/60 hover:text-white hover:bg-white/[0.04] border border-white/10 bg-white/[0.03] transition-all whitespace-nowrap shrink-0"
+                  style={{ pointerEvents: 'auto' }}
                 >
-                  <Eye className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span className="font-semibold whitespace-nowrap">
-                    Overlay: {
-                      visualMode === 'passing_lanes' ? 'Passing' :
-                      visualMode === 'pressing_zones' ? 'Press' :
-                      visualMode === 'movement' ? 'Runs' :
-                      visualMode === 'coverage' ? 'Zones' : 'Off'
-                    }
-                  </span>
-                  <ChevronDown className="h-3 w-3 opacity-50 shrink-0" />
-                </Button>
+                  <div className="flex items-center gap-1">
+                    <Eye className="h-3.5 w-3.5" />
+                    <span className="capitalize">{visualizationModes.find(m => m.id === visualMode)?.label || 'Formation'}</span>
+                  </div>
+                  <ChevronDown className="h-3 w-3 opacity-50" />
+                </motion.button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-[hsl(222_47%_8%)] border-white/15">
-                <DropdownMenuLabel className="text-[10px] text-white/40 uppercase font-semibold">
-                  Tactical Overlays
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator className="bg-white/10" />
-                {[
-                  { id: 'formation' as const, label: 'Off', desc: 'Standard player view' },
-                  { id: 'passing_lanes' as const, label: 'Passing Lanes', desc: 'Proximity passing network' },
-                  { id: 'pressing_zones' as const, label: 'Pressing Zones', desc: 'Defensive pressure radii' },
-                  { id: 'movement' as const, label: 'Attacking Runs', desc: 'Offensive trajectory curves' },
-                  { id: 'coverage' as const, label: 'Coverage Zones', desc: 'Zonal spatial occupation' },
-                ].map(opt => (
+              <DropdownMenuContent className="w-40 glass-card border border-white/15 bg-black/80 backdrop-blur-2xl shadow-2xl rounded-xl p-1" align="end" sideOffset={5}>
+                {visualizationModes.map(mode => (
                   <DropdownMenuItem
-                    key={opt.id}
-                    onClick={() => setVisualMode(opt.id)}
-                    className="text-xs flex items-center justify-between cursor-pointer py-1.5"
+                    key={mode.id}
+                    className={cn(
+                      'flex items-center gap-1.5 px-2 py-1 text-xs rounded transition-colors',
+                      visualMode === mode.id
+                        ? 'bg-gradient-to-r from-primary/20 to-primary/10 text-primary-foreground'
+                        : 'text-white/70 hover:bg-white/10 hover:text-white'
+                    )}
+                    onClick={() => setVisualMode(mode.id as VisualizationMode)}
                   >
-                    <div>
-                      <div className="font-medium text-white">{opt.label}</div>
-                      <div className="text-[10px] text-white/40">{opt.desc}</div>
-                    </div>
-                    {visualMode === opt.id && <Check className="h-3.5 w-3.5 text-primary shrink-0 ml-2" />}
+                    <mode.icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="capitalize font-medium">{mode.label}</span>
+                    {visualMode === mode.id && <Check className="h-3.5 w-3.5 text-primary ml-auto" />}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -731,8 +935,99 @@ export default function TacticsPage() {
           </div>
 
           {/* Interactive Tactical Pitch */}
-          <div className="flex-1 flex items-center justify-center p-4 overflow-hidden relative">
-            <div className="w-full h-full max-w-2xl flex items-center justify-center">
+          <div className="flex-1 flex flex-col items-center justify-center p-4 overflow-hidden relative pt-12">
+            {/* Floating Glass Dock Toolbar - Top Right of Pitch (Redesigned) */}
+            <div className="absolute top-2 right-2 z-30 pointer-events-none">
+              <motion.div
+                initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: 'spring', damping: 22, stiffness: 280, delay: 0.1 }}
+                className="pointer-events-auto"
+              >
+                <div className="flex items-center gap-1">
+                  {/* Background glass pill */}
+                  <div className="absolute inset-0 rounded-full bg-gradient-to-r from-black/40 via-black/30 to-black/40 backdrop-blur-2xl border border-white/10 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.05)_inset]"></div>
+
+                  {/* Buttons container */}
+                  <div className="relative flex items-center gap-0.5 p-1 rounded-full">
+                    {/* Swap Mode Button */}
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => setSwapMode(swapMode === 'idle' ? 'selecting_first' : 'idle')}
+                      className={cn(
+                        'relative flex items-center justify-center w-9 h-9 rounded-full transition-all duration-300',
+                        swapMode !== 'idle'
+                          ? 'bg-gradient-to-r from-emerald-500/30 to-emerald-500/10 text-emerald-300 border border-emerald-500/50 shadow-[0_0_16px_-2px_rgba(16,185,129,0.4)] shadow-lg'
+                          : 'text-white/60 hover:text-white hover:bg-white/10 border border-white/10'
+                      )}
+                      title={swapMode === 'idle' ? 'Swap' : 'Cancel'}
+                    >
+                      <ArrowLeftRight className={cn('h-4 w-4 flex-shrink-0', swapMode !== 'idle' && 'animate-pulse')} />
+                      {swapMode !== 'idle' && (
+                        <motion.span
+                          animate={{ opacity: [1, 0.4, 1], scale: [1, 1.2, 1] }}
+                          transition={{ duration: 1.2, repeat: Infinity }}
+                          className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400"
+                        />
+                      )}
+                    </motion.button>
+
+                    {/* Divider */}
+                    <div className="w-px h-7 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
+
+                    {/* Auto Assign - uses Users icon for XI */}
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={handleAutoAssign}
+                      className="relative flex items-center justify-center w-9 h-9 rounded-full text-white/60 hover:text-white hover:bg-white/10 border border-white/10 transition-all"
+                      title="Auto-Assign XI"
+                    >
+                      <Users className="h-4 w-4 flex-shrink-0" />
+                    </motion.button>
+
+                    {/* Reset Tactics - Full Reset */}
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => setTactics(defaultTacticsState())}
+                      className="relative flex items-center justify-center w-9 h-9 rounded-full text-white/60 hover:text-red-400 hover:bg-red-500/10 border border-white/10 transition-all"
+                      title="Reset"
+                    >
+                      <RotateCcw className="h-4 w-4 flex-shrink-0" />
+                    </motion.button>
+
+                    {/* Divider */}
+                    <div className="w-px h-7 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
+
+                    {/* Team Instructions */}
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => setTeamInstructionsModalOpen(true)}
+                      className="relative flex items-center justify-center w-9 h-9 rounded-full text-white/60 hover:text-white hover:bg-white/10 border border-white/10 transition-all"
+                      title="Team Instructions"
+                    >
+                      <Shield className="h-4 w-4 flex-shrink-0" />
+                    </motion.button>
+
+                    {/* Analysis Panel */}
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => setSidePanelView('analysis')}
+                      className="relative flex items-center justify-center w-9 h-9 rounded-full text-white/60 hover:text-white hover:bg-white/10 border border-white/10 transition-all"
+                      title="Analysis"
+                    >
+                      <Activity className="h-4 w-4 flex-shrink-0" />
+                    </motion.button>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+
+            <div className="w-full max-w-2xl h-full flex items-center justify-center min-h-0">
               <TacticalPitch
                 phase={activePhase === 'oop' ? 'oop' : 'ip'}
                 formation={currentFormation}
@@ -744,6 +1039,15 @@ export default function TacticsPage() {
                 onDropPlayerToSlot={handleDropPlayerToSlot}
                 visualMode={visualMode}
                 clubColors={club.colors}
+                // Swap mode
+                swapMode={swapMode}
+                swapSelection={swapSelection}
+                onSwapSelect={handleSwapSelect}
+                onSwapConfirm={handleSwapConfirm}
+                onSwapCancel={handleSwapCancel}
+                // Pool players for drag-to-assign
+                poolPlayers={players}
+                onAssignPoolPlayer={handleAssignPoolPlayer}
               />
             </div>
           </div>
@@ -774,7 +1078,7 @@ export default function TacticsPage() {
           </footer>
         </main>
 
-        {/* ── Right Panel: Config, Squad, Instructions, Analytics ── */}
+        {/* Right Panel: Config, Squad, Instructions, Analytics */}
         <AnimatePresence>
           {rightPanelOpen && (
             <motion.aside
@@ -819,6 +1123,8 @@ export default function TacticsPage() {
                       }}
                       onAutoSelectXI={handleAutoXI}
                       onSelectSlot={handleSelectSlot}
+                      recommendedSubs={new Set(recommendedSubs)}
+                      recommendedSubsOrder={recommendedSubs}
                     />
                   )}
 
@@ -836,32 +1142,62 @@ export default function TacticsPage() {
                       onRemovePlayer={slotId => {
                         setTactics(prev => {
                           const phase = activePhase === 'oop' ? 'oop' : 'ip';
+                          const playerId = prev[phase].assignments.find(a => a.slotId === slotId)?.playerId;
+                          const newAssignments = prev[phase].assignments.map(a =>
+                            a.slotId === slotId ? { ...a, playerId: null } : a
+                          );
+
+                          // Sync to other phase - match by position
+                          const otherPhase = phase === 'ip' ? 'oop' : 'ip';
+                          const otherForm = getFormation(prev[otherPhase].formationId);
+                          const currentForm = getFormation(prev[phase].formationId);
+                          const targetSlot = currentForm.slots.find(s => s.id === slotId);
+                          const targetPos = targetSlot?.position;
+
+                          let otherAssignments = prev[otherPhase].assignments;
+                          if (targetPos && playerId) {
+                            const otherTargetSlot = otherForm.slots.find(s => s.position === targetPos);
+                            if (otherTargetSlot) {
+                              otherAssignments = otherAssignments.map(a => {
+                                if (a.slotId === otherTargetSlot.id) return { ...a, playerId: null };
+                                if (a.playerId === playerId) return { ...a, playerId: null };
+                                return a;
+                              });
+                            }
+                          }
+
                           return {
                             ...prev,
-                            [phase]: {
-                              ...prev[phase],
-                              assignments: prev[phase].assignments.map(a =>
-                                a.slotId === slotId ? { ...a, playerId: null } : a
-                              ),
-                            },
+                            [phase]: { ...prev[phase], assignments: newAssignments },
+                            [otherPhase]: { ...prev[otherPhase], assignments: otherAssignments },
                             hasUnsavedChanges: true,
                           };
                         });
                       }}
+                      onOpenRoleInstructionModal={() => {
+                        const ipForm = getFormation(tactics.ip.formationId);
+                        const slot = ipForm.slots.find(s => s.id === selectedSlotId);
+                        const assignment = tactics[activePhase === 'oop' ? 'oop' : 'ip'].assignments.find(a => a.slotId === selectedSlotId);
+                        const player = selectedSlotId ? players.find(p => p.id === assignment?.playerId) : null;
+                        if (slot && assignment && player) {
+                          setRoleInstructionModal({ slot, assignment, player, phase: activePhase === 'oop' ? 'oop' : 'ip' });
+                        }
+                      }}
+                      onOpenProfile={() => setPlayerProfileModalOpen(true)}
+                      onOpenAssignModal={(slotId, position) => {
+                        const currentAssignments = tactics[activePhase === 'oop' ? 'oop' : 'ip'].assignments;
+                        const eligible = players
+                          .filter(p => !currentAssignments.some(a => a.playerId === p.id))
+                          .filter(p => canPlayPosition(p, position).canPlay)
+                          .sort((a, b) => (b.overall || 0) - (a.overall || 0));
+                        if (eligible.length > 0) {
+                          setAssignModal({ slotId, position, eligiblePlayers: eligible });
+                        }
+                      }}
                     />
                   )}
 
-                  {sidePanelView === 'team_instructions' && (
-                    <TeamInstructionsPanel
-                      teamInstructions={tactics.teamInstructions}
-                      activePhase={activePhase}
-                      onUpdateSlider={handleTeamSlider}
-                      onToggle={handleTeamToggle}
-                      onDropdownChange={handleTeamDropdown}
-                      onMentalityChange={handleMentalityChange}
-                    />
-                  )}
-
+                  
                   {sidePanelView === 'analysis' && (
                     <TacticalAnalysisPanel
                       analysis={analysis}
@@ -889,7 +1225,7 @@ export default function TacticsPage() {
         )}
       </div>
 
-      {/* ── Save Preset Modal ── */}
+      {/* Save Preset Modal */}
       <AnimatePresence>
         {showPresetsModal && (
           <motion.div
@@ -939,6 +1275,205 @@ export default function TacticsPage() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+
+        {/* Player Role & Instruction Modal */}
+        {roleInstructionModal && (
+          <PlayerRoleInstructionModal
+            isOpen={true}
+            onClose={() => setRoleInstructionModal(null)}
+            slot={roleInstructionModal.slot}
+            assignment={roleInstructionModal.assignment}
+            player={roleInstructionModal.player}
+            allPlayers={players}
+            phase={roleInstructionModal.phase}
+            onRoleChange={handleRoleChange}
+            onDutyChange={handleDutyChange}
+            onToggleInstruction={handleToggleInstruction}
+          />
+        )}
+
+        {/* Team Instructions Modal */}
+        <TeamInstructionsModal
+          isOpen={teamInstructionsModalOpen}
+          onClose={() => setTeamInstructionsModalOpen(false)}
+          teamInstructions={tactics.teamInstructions}
+          activePhase={activePhase}
+          onUpdateSlider={handleTeamSlider}
+          onToggle={handleTeamToggle}
+          onDropdownChange={handleTeamDropdown}
+          onMentalityChange={handleMentalityChange}
+        />
+
+        {/* Player Profile Modal */}
+        <PlayerProfileModal
+          isOpen={playerProfileModalOpen}
+          onClose={() => setPlayerProfileModalOpen(false)}
+          player={selectedPlayer}
+          club={club}
+        />
+
+        {/* Assign Player Modal - shows eligible players for empty slot */}
+        {assignModal && (
+          <AssignModal
+            slotId={assignModal.slotId}
+            position={assignModal.position}
+            eligiblePlayers={assignModal.eligiblePlayers}
+            onAssign={(playerId) => {
+              handleDropPlayerToSlot(playerId, assignModal.slotId);
+              setAssignModal(null);
+            }}
+            onClose={() => setAssignModal(null)}
+          />
+        )}
+      </div>
+  );
+}
+
+// Assign Modal Component
+function AssignModal({
+  slotId,
+  position,
+  eligiblePlayers,
+  onAssign,
+  onClose,
+}: {
+  slotId: string;
+  position: string;
+  eligiblePlayers: Player[];
+  onAssign: (playerId: string) => void;
+  onClose: () => void;
+}) {
+  const formatSlotLabel = (id: string): string => {
+    const map: Record<string, string> = {
+      GK: 'Goalkeeper',
+      RB: 'Right Back',
+      LB: 'Left Back',
+      CB: 'Centre Back',
+      CB_R: 'Centre Back (R)',
+      CB_L: 'Centre Back (L)',
+      CB_C: 'Centre Back (C)',
+      RWB: 'Right Wing-Back',
+      LWB: 'Left Wing-Back',
+      CDM: 'Defensive Mid',
+      CDM_R: 'Defensive Mid (R)',
+      CDM_L: 'Defensive Mid (L)',
+      CM: 'Central Mid',
+      CM_R: 'Central Mid (R)',
+      CM_L: 'Central Mid (L)',
+      CM_C: 'Central Mid (C)',
+      CAM: 'Attacking Mid',
+      CAM_R: 'Attacking Mid (R)',
+      CAM_L: 'Attacking Mid (L)',
+      RM: 'Right Mid',
+      LM: 'Left Mid',
+      RW: 'Right Wing',
+      LW: 'Left Wing',
+      CF: 'Centre Forward',
+      ST: 'Striker',
+      SS: 'Second Striker',
+    };
+    return map[id] || id;
+  };
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+        onClick={onClose}
+      >
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+          className="w-full max-w-md max-h-[80vh] glass-card border border-white/15 bg-black/40 backdrop-blur-xl shadow-2xl rounded-2xl overflow-hidden flex flex-col"
+          onClick={e => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-gradient-to-r from-white/[0.02] via-white/[0.01] to-white/[0.02] shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/30 to-sky-500/10 border border-sky-500/30 text-sky-400">
+                <Users className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="font-display text-lg font-bold text-white flex items-center gap-2">
+                  Assign Player
+                  <Badge variant="outline" className="text-[10px] h-4 px-2 border-sky-500/30 bg-sky-500/10 text-sky-400 font-mono">
+                    {position}
+                  </Badge>
+                </p>
+                <p className="text-[11px] text-white/50">{formatSlotLabel(slotId)} &middot; {eligiblePlayers.length} eligible</p>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
+              aria-label="Close modal"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Content */}
+          <div className="flex-1 h-full min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-2">
+                {eligiblePlayers.length === 0 ? (
+                  <div className="text-center py-8 text-white/40">
+                    <Users className="h-12 w-12 mx-auto mb-3 text-white/20" />
+                    <p className="text-sm">No eligible players available</p>
+                    <p className="text-xs mt-1">All players are assigned or cannot play this position</p>
+                  </div>
+                ) : (
+                  eligiblePlayers.map((player) => (
+                    <motion.button
+                      key={player.id}
+                      onClick={() => onAssign(player.id)}
+                      whileHover={{ x: 4 }}
+                      whileTap={{ scale: 0.98 }}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all text-left"
+                    >
+                      <div
+                        className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                        style={{
+                          background: `linear-gradient(135deg, #22c55e/0.3 0%, #22c55e/0.1 100%)`,
+                          border: '1px solid #22c55e/30'
+                        }}
+                      >
+                        <Star className="h-5 w-5 text-emerald-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-white truncate">
+                          {player.shortName ?? player.fullName ?? `${player.firstName} ${player.lastName}`}
+                        </p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-[11px] text-white/40">Age {player.age ?? '—'}</span>
+                          <span className="text-[11px] font-bold text-white">OVR {player.overall ?? '—'}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400 border border-sky-500/30 font-mono">
+                            {canPlayPosition(player, position).suitability}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 text-white/40">
+                        <Plus className="h-4 w-4" />
+                      </div>
+                    </motion.button>
+                  ))
+                )}
+              </div>
+
+          {/* Footer */}
+          <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-white/10 bg-white/[0.02] shrink-0">
+            <Button variant="ghost" size="sm" onClick={onClose} className="text-white/60 hover:text-white">
+              Cancel
+            </Button>
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   );
 }
