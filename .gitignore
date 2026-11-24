@@ -1,4 +1,4 @@
-﻿# Dependencies
+# Dependencies
 node_modules/
 .pnp
 .pnp.js
@@ -36,6 +36,8 @@ venv/
 .idea/
 *.swp
 *.swo
+.claude/
+.freebuff/
 
 # OS
 Thumbs.db
