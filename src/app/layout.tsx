@@ -3,9 +3,9 @@ import './globals.css';
 import { ClientLayout } from '@/components/layout/ClientLayout';
 
 export const metadata: Metadata = {
-  title: 'Futbol - Football Manager Career Simulator',
+  title: 'Touchline - Football Manager Career Simulator',
   description: 'A detailed football manager career mode simulator built with Next.js and hattrk match engine',
-  keywords: ['football', 'manager', 'simulator', 'career', 'tactics', 'transfers'],
+  keywords: ['football', 'manager', 'simulator', 'career', 'tactics', 'transfers', 'touchline'],
 };
 
 export const viewport: Viewport = {

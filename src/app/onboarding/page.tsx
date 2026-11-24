@@ -9,6 +9,7 @@ import { formatDate } from '@/lib/formatters';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/Card';
 import { StartGameModal } from '@/components/onboarding/StartGameModal';
+import { TouchlineLogo } from '@/components/ui/TouchlineLogo';
 import {
   Dialog,
   DialogTrigger,
@@ -58,7 +59,7 @@ const optionCards = [
     id: 'settings',
     icon: Settings,
     title: 'Settings',
-    description: 'Configure your Futbol experience',
+    description: 'Configure your Touchline experience',
     variant: 'outline' as const,
     shortcut: '⌘,',
   },
@@ -89,7 +90,7 @@ export default function OnboardingPage() {
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
           />
-          <p className="text-muted-foreground">Loading Futbol...</p>
+          <p className="text-muted-foreground">Loading Touchline...</p>
         </motion.div>
       </div>
     );
@@ -182,21 +183,9 @@ export default function OnboardingPage() {
               initial={{ scale: 0, rotate: -180 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ duration: 0.7, delay: 0.2, type: 'spring', stiffness: 100 }}
-              className="inline-flex h-24 w-24 items-center justify-center rounded-2xl bg-primary/20 text-primary mb-6"
+              className="inline-flex items-center justify-center mb-6"
             >
-              <svg
-                className="h-12 w-12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <circle cx="12" cy="12" r="6" />
-                <circle cx="12" cy="12" r="2" />
-              </svg>
+              <TouchlineLogo size={80} />
             </motion.div>
             <motion.h1
               initial={{ opacity: 0, y: 10 }}
@@ -204,7 +193,7 @@ export default function OnboardingPage() {
               transition={{ delay: 0.3 }}
               className="font-display text-4xl sm:text-5xl font-bold tracking-tight"
             >
-              Futbol
+              Touchline
             </motion.h1>
             <motion.p
               initial={{ opacity: 0, y: 10 }}
@@ -311,7 +300,7 @@ export default function OnboardingPage() {
             transition={{ duration: 0.5, delay: 0.8 }}
             className="mt-12 text-center text-xs text-muted-foreground/50 font-mono"
           >
-            Futbol v0.1.0 — 444 clubs, 10,000+ players from hattrk
+            Touchline v0.1.0 — 444 clubs, 10,000+ players from hattrk
           </motion.p>
         </motion.div>
 

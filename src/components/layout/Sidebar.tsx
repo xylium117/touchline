@@ -16,6 +16,7 @@ import { Separator } from '@/components/ui/Separator';
 import { Badge } from '@/components/ui/Badge';
 import { useGameStore } from '@/store';
 import { ClubLogo } from '@/components/club/ClubLogo';
+import { TouchlineLogo } from '@/components/ui/TouchlineLogo';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -126,10 +127,8 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
         <div className="flex h-16 items-center justify-between border-b px-4">
           {isOpen && (
             <Link href="/" className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Target className="h-5 w-5" />
-              </div>
-              <span className="font-display font-bold text-lg">Futbol</span>
+              <TouchlineLogo size={28} />
+              <span className="font-display font-bold text-lg">Touchline</span>
             </Link>
           )}
           <Button

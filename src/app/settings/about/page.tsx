@@ -24,6 +24,7 @@ import {
 import { Badge } from '@/components/ui/Badge'
 import { Separator } from '@/components/ui/Separator'
 import { ClubLogo } from '@/components/club/ClubLogo'
+import { TouchlineLogo } from '@/components/ui/TouchlineLogo'
 import { cn } from '@/lib/utils'
 
 interface SystemInfo {
@@ -135,7 +136,7 @@ export default function AboutPage() {
           <Info className="h-5 w-5" style={{ color: primaryColor }} />
         </div>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">About Futbol</h1>
+          <h1 className="text-2xl font-bold tracking-tight">About Touchline</h1>
           <p className="text-sm text-muted-foreground">
             App info, tech stack, credits, and system details
           </p>
@@ -164,8 +165,9 @@ export default function AboutPage() {
               )}
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                  <TouchlineLogo size={48} />
                   <h2 className="font-display text-4xl font-black tracking-tight">
-                    Futbol
+                    Touchline
                   </h2>
                   <Badge
                     className="text-xs"

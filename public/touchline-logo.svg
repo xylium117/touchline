@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090d16" />
+      <stop offset="50%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#060911" />
+    </linearGradient>
+
+    <!-- Pitch Grass Glow Gradient -->
+    <linearGradient id="pitchGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#059669" stop-opacity="0.04" />
+    </linearGradient>
+
+    <!-- Vibrant Emerald Brand Gradient -->
+    <linearGradient id="brandEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="50%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+
+    <!-- Accent Cyan/Electric Gradient -->
+    <linearGradient id="accentGlow" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="100%" stop-color="#3b82f6" />
+    </linearGradient>
+
+    <!-- Metallic Line Gradient -->
+    <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.6" />
+    </linearGradient>
+
+    <!-- Soft Ambient Glow -->
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="12" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+
+    <filter id="badgeShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#000000" flood-opacity="0.65" />
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#10b981" flood-opacity="0.25" />
+    </filter>
+  </defs>
+
+  <!-- Base Rounded Shield / Icon Shape -->
+  <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#bgGrad)" stroke="#1e293b" stroke-width="3" filter="url(#badgeShadow)" />
+  
+  <!-- Subtle Internal Pitch Grid Background -->
+  <rect x="64" y="64" width="384" height="384" rx="84" fill="url(#pitchGlow)" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4" stroke-opacity="0.4" />
+
+  <!-- Center Tactical Pitch Markings (Halfway Line & Center Circle) -->
+  <g opacity="0.35">
+    <!-- Touchline Outer Boundary -->
+    <rect x="100" y="100" width="312" height="312" rx="40" fill="none" stroke="#64748b" stroke-width="2" />
+    <!-- Halfway Line -->
+    <line x1="256" y1="100" x2="256" y2="412" stroke="#64748b" stroke-width="2" />
+    <!-- Center Circle -->
+    <circle cx="256" cy="256" r="64" fill="none" stroke="#64748b" stroke-width="2" />
+    <circle cx="256" cy="256" r="4" fill="#64748b" />
+  </g>
+
+  <!-- The "TOUCHLINE" Graphic: Iconic 'T' merged with Pitch Boundary & Tactical Node -->
+  <!-- Vertical Pillar of the 'T' representing the Touchline / Sideline Boundary -->
+  <g filter="url(#glow)">
+    <!-- Touchline Accent Line (Left Edge of T) -->
+    <line x1="256" y1="128" x2="256" y2="396" stroke="url(#brandEmerald)" stroke-width="28" stroke-linecap="round" />
+    
+    <!-- Crossbar of the 'T' -->
+    <line x1="140" y1="148" x2="372" y2="148" stroke="url(#brandEmerald)" stroke-width="28" stroke-linecap="round" />
+    
+    <!-- Left Tactical Bracket (Corner Arc) -->
+    <path d="M 148 210 L 148 152 Q 148 148 152 148 L 210 148" fill="none" stroke="#a7f3d0" stroke-width="6" stroke-linecap="round" opacity="0.9" />
+
+    <!-- Right Tactical Runner Arrow -->
+    <path d="M 330 188 L 364 154 L 330 120" fill="none" stroke="url(#accentGlow)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Tactical Nodes / Player Pins on the Touchline -->
+  <!-- Top Anchor Node -->
+  <circle cx="256" cy="148" r="14" fill="#ffffff" filter="url(#glow)" />
+  <circle cx="256" cy="148" r="7" fill="#047857" />
+
+  <!-- Center Pitch Node (Overlap / Intercept Point) -->
+  <circle cx="256" cy="268" r="16" fill="url(#brandEmerald)" />
+  <circle cx="256" cy="268" r="8" fill="#ffffff" />
+  <!-- Tactical Pulse Ring -->
+  <circle cx="256" cy="268" r="26" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="6 6" opacity="0.8" />
+
+  <!-- Dynamic Diagonal Passing Vector from Touchline into Central Space -->
+  <path d="M 256 268 Q 330 290 358 352" fill="none" stroke="url(#accentGlow)" stroke-width="5" stroke-linecap="round" stroke-dasharray="8 6" opacity="0.85" />
+  <!-- Target Receiver Node in Halfspace -->
+  <circle cx="358" cy="352" r="10" fill="#38bdf8" />
+  <circle cx="358" cy="352" r="4" fill="#ffffff" />
+
+  <!-- Bottom Anchor Node (Defensive Touchline Base) -->
+  <circle cx="256" cy="396" r="14" fill="#10b981" />
+  <circle cx="256" cy="396" r="6" fill="#064e3b" />
+</svg>

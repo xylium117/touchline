@@ -741,7 +741,7 @@ export default function DataSettingsPage() {
           <DialogHeader>
             <DialogTitle>Wipe All Local Storage?</DialogTitle>
             <DialogDescription>
-              Every piece of data stored by Futbol in your browser — including saves,
+              Every piece of data stored by Touchline in your browser — including saves,
               settings, and caches — will be permanently deleted. The page will reload.
             </DialogDescription>
           </DialogHeader>
