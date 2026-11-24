@@ -1,0 +1,868 @@
+{
+  "playerInstructionsIP": [
+    {
+      "id": "stay_wider",
+      "label": "Stay Wider",
+      "phase": "ip",
+      "tooltip": "Hug the touchline in possession, maintaining width for the team.",
+      "type": "toggle"
+    },
+    {
+      "id": "sit_narrower",
+      "label": "Sit Narrower",
+      "phase": "ip",
+      "tooltip": "Move inside in possession to create central overloads.",
+      "type": "toggle"
+    },
+    {
+      "id": "get_further_fwd",
+      "label": "Get Further Forward",
+      "phase": "ip",
+      "tooltip": "Pushes higher up the pitch in possession.",
+      "type": "toggle"
+    },
+    {
+      "id": "hold_position",
+      "label": "Hold Position",
+      "phase": "ip",
+      "tooltip": "Maintains their starting position rather than moving to support.",
+      "type": "toggle"
+    },
+    {
+      "id": "roam",
+      "label": "Roam From Position",
+      "phase": "ip",
+      "tooltip": "Moves freely in possession, creating unpredictability.",
+      "type": "toggle"
+    },
+    {
+      "id": "fwd_runs",
+      "label": "Make Forward Runs",
+      "phase": "ip",
+      "tooltip": "Makes aggressive runs beyond the ball in attacking transitions.",
+      "type": "toggle"
+    },
+    {
+      "id": "move_to_channels",
+      "label": "Move Into Channels",
+      "phase": "ip",
+      "tooltip": "Exploits the space between defenders and wide areas.",
+      "type": "toggle"
+    },
+    {
+      "id": "cut_inside",
+      "label": "Cut Inside",
+      "phase": "ip",
+      "tooltip": "Drifts centrally from wide to shoot or combine.",
+      "type": "toggle"
+    },
+    {
+      "id": "run_wide",
+      "label": "Run Wide With Ball",
+      "phase": "ip",
+      "tooltip": "Takes defenders wide to create space for central runners.",
+      "type": "toggle"
+    },
+    {
+      "id": "take_risks",
+      "label": "Take More Risks",
+      "phase": "ip",
+      "tooltip": "Attempts ambitious passes and dribbles more frequently.",
+      "type": "toggle"
+    },
+    {
+      "id": "fewer_risks",
+      "label": "Take Fewer Risks",
+      "phase": "ip",
+      "tooltip": "Plays safe, maintains possession, avoids risky decisions.",
+      "type": "toggle"
+    },
+    {
+      "id": "shoot_more",
+      "label": "Shoot More Often",
+      "phase": "ip",
+      "positions": [
+        "ST",
+        "CF",
+        "CAM",
+        "RW",
+        "LW",
+        "CM"
+      ],
+      "tooltip": "Attempts shots whenever a chance presents itself.",
+      "type": "toggle"
+    },
+    {
+      "id": "shoot_less",
+      "label": "Shoot Less Often",
+      "phase": "ip",
+      "positions": [
+        "ST",
+        "CF",
+        "CAM",
+        "RW",
+        "LW",
+        "CM"
+      ],
+      "tooltip": "Lays off rather than shooting, looks for a better option.",
+      "type": "toggle"
+    },
+    {
+      "id": "cross_more",
+      "label": "Cross More Often",
+      "phase": "ip",
+      "positions": [
+        "RB",
+        "LB",
+        "RWB",
+        "LWB",
+        "RM",
+        "LM",
+        "RW",
+        "LW"
+      ],
+      "tooltip": "Delivers crosses into the box when in wide positions.",
+      "type": "toggle"
+    },
+    {
+      "id": "cross_byline",
+      "label": "Cross From Byline",
+      "phase": "ip",
+      "positions": [
+        "RB",
+        "LB",
+        "RWB",
+        "LWB",
+        "RM",
+        "LM",
+        "RW",
+        "LW"
+      ],
+      "tooltip": "Takes the ball to the byline before crossing.",
+      "type": "toggle"
+    },
+    {
+      "id": "cross_early",
+      "label": "Cross Early",
+      "phase": "ip",
+      "positions": [
+        "RB",
+        "LB",
+        "RWB",
+        "LWB",
+        "RM",
+        "LM",
+        "RW",
+        "LW"
+      ],
+      "tooltip": "Delivers crosses early before defenders can recover.",
+      "type": "toggle"
+    },
+    {
+      "id": "dribble_more",
+      "label": "Dribble More",
+      "phase": "ip",
+      "tooltip": "Takes on defenders more frequently.",
+      "type": "toggle"
+    },
+    {
+      "id": "dribble_less",
+      "label": "Dribble Less",
+      "phase": "ip",
+      "tooltip": "Passes instead of carrying to maintain flow.",
+      "type": "toggle"
+    },
+    {
+      "id": "hold_up",
+      "label": "Hold Up Ball",
+      "phase": "ip",
+      "positions": [
+        "ST",
+        "CF",
+        "CAM"
+      ],
+      "tooltip": "Shields the ball to allow teammates to join.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_distribute_throws",
+      "label": "Distribute by Throws",
+      "phase": "ip",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Prefers throwing the ball to start counter-attacks.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_distribute_feet",
+      "label": "Distribute by Feet",
+      "phase": "ip",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Prefers playing out from the back with feet.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_come_crosses",
+      "label": "Come for Crosses",
+      "phase": "ip",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Aggressively claims aerial balls into the box.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_sweeper_keeper",
+      "label": "Sweeper Keeper",
+      "phase": "ip",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Acts as an extra defender, clearing loose balls outside the area.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_long_throws",
+      "label": "Long Throws",
+      "phase": "ip",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Launches long throws to initiate counter-attacks directly.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_play_short",
+      "label": "Play Short",
+      "phase": "ip",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Prefers short passes to nearby defenders to build from back.",
+      "type": "toggle"
+    }
+  ],
+  "gkInstructionsIP": [
+    {
+      "id": "gk_play_short",
+      "label": "Play Short",
+      "phase": "ip",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Prioritizes short, safe passes to nearby centre-backs.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_long_kicks",
+      "label": "Long Kicks & Goal Kicks",
+      "phase": "ip",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Uses goal kicks and punts for direct, long distribution.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_targeted_distribution",
+      "label": "Targeted Distribution",
+      "phase": "ip",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Picks out specific teammates (fullbacks, wingers, target man).",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_sweeper_keeper",
+      "label": "Sweeper Keeper",
+      "phase": "ip",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Acts as an extra defender, clearing loose balls outside the box.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_attack_corners",
+      "label": "Attack Corners",
+      "phase": "ip",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Goes up for opposition corners in final minutes when trailing.",
+      "type": "toggle"
+    }
+  ],
+  "playerInstructionsOOP": [
+    {
+      "id": "press_more",
+      "label": "Press More Often",
+      "phase": "oop",
+      "tooltip": "Applies pressure to opponents in possession whenever nearby.",
+      "type": "toggle"
+    },
+    {
+      "id": "press_less",
+      "label": "Press Less Often",
+      "phase": "oop",
+      "tooltip": "Drops deeper, conserves energy, avoids chasing.",
+      "type": "toggle"
+    },
+    {
+      "id": "tight_mark",
+      "label": "Mark Tighter",
+      "phase": "oop",
+      "tooltip": "Stays very close to the nearest opponent.",
+      "type": "toggle"
+    },
+    {
+      "id": "tackle_harder",
+      "label": "Tackle Harder",
+      "phase": "oop",
+      "tooltip": "Commits more aggressively to challenges.",
+      "type": "toggle"
+    },
+    {
+      "id": "track_runners",
+      "label": "Track Runners",
+      "phase": "oop",
+      "tooltip": "Follows opposition runners out of position.",
+      "type": "toggle"
+    },
+    {
+      "id": "hold_def",
+      "label": "Hold Defensive Position",
+      "phase": "oop",
+      "tooltip": "Maintains their defensive position rather than pressing.",
+      "type": "toggle"
+    },
+    {
+      "id": "cover_wide",
+      "label": "Cover Wide Areas",
+      "phase": "oop",
+      "tooltip": "Prioritises covering wide space when out of possession.",
+      "type": "toggle"
+    },
+    {
+      "id": "protect_centre",
+      "label": "Protect Central Space",
+      "phase": "oop",
+      "tooltip": "Drops into central channels to prevent through balls.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_rush_out",
+      "label": "Rush Out",
+      "phase": "oop",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Acts as sweeper, rushes out to clear through balls and 1v1s.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_claim_crosses",
+      "label": "Claim Crosses",
+      "phase": "oop",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Aggressively catches/claims aerial balls into the penalty area.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_punch_clear",
+      "label": "Punch High Balls",
+      "phase": "oop",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Prefers punching over catching when dealing with crosses.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_mind_games",
+      "label": "Mind Games",
+      "phase": "oop",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Psychological presence: opponents feel pressured in shootouts and 1v1s.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_stay_on_line",
+      "label": "Stay on Line",
+      "phase": "oop",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Traditional shot-stopper, rarely leaves goal line, relies on reflexes.",
+      "type": "toggle"
+    }
+  ],
+  "gkInstructionsOOP": [
+    {
+      "id": "gk_rush_out",
+      "label": "Rush Out",
+      "phase": "oop",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Acts as sweeper, rushes out to clear through balls and 1v1s.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_claim_crosses",
+      "label": "Claim Crosses",
+      "phase": "oop",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Aggressively catches/claims aerial balls into the penalty area.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_punch_clear",
+      "label": "Punch High Balls",
+      "phase": "oop",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Prefers punching over catching when dealing with crosses.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_mind_games",
+      "label": "Mind Games",
+      "phase": "oop",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Psychological presence: opponents feel pressured in shootouts and 1v1s.",
+      "type": "toggle"
+    },
+    {
+      "id": "gk_stay_on_line",
+      "label": "Stay on Line",
+      "phase": "oop",
+      "positions": [
+        "GK"
+      ],
+      "tooltip": "Traditional shot-stopper, rarely leaves goal line, relies on reflexes.",
+      "type": "toggle"
+    }
+  ],
+  "mutuallyExclusiveGroups": [
+    [
+      "stay_wider",
+      "sit_narrower"
+    ],
+    [
+      "get_further_fwd",
+      "hold_position"
+    ],
+    [
+      "roam",
+      "hold_position"
+    ],
+    [
+      "fwd_runs",
+      "hold_position"
+    ],
+    [
+      "cut_inside",
+      "run_wide"
+    ],
+    [
+      "take_risks",
+      "fewer_risks"
+    ],
+    [
+      "shoot_more",
+      "shoot_less"
+    ],
+    [
+      "dribble_more",
+      "dribble_less"
+    ],
+    [
+      "cross_more",
+      "cross_less"
+    ],
+    [
+      "cross_byline",
+      "cross_early"
+    ],
+    [
+      "press_more",
+      "press_less"
+    ],
+    [
+      "cover_wide",
+      "protect_centre"
+    ],
+    [
+      "gk_play_short",
+      "gk_long_kicks"
+    ],
+    [
+      "gk_distribute_throws",
+      "gk_distribute_feet"
+    ],
+    [
+      "gk_rush_out",
+      "gk_stay_on_line"
+    ],
+    [
+      "gk_claim_crosses",
+      "gk_punch_clear"
+    ]
+  ],
+  "teamInstructions": {
+    "ipSliders": [
+      {
+        "id": "width",
+        "label": "Attacking Width",
+        "min": 1,
+        "max": 20,
+        "default": 12,
+        "leftLabel": "Narrow",
+        "rightLabel": "Wide",
+        "tooltip": "Controls how wide the team spreads in possession.",
+        "phase": "ip"
+      },
+      {
+        "id": "tempo",
+        "label": "Tempo",
+        "min": 1,
+        "max": 20,
+        "default": 11,
+        "leftLabel": "Patient",
+        "rightLabel": "Direct",
+        "tooltip": "Speed of play. High tempo moves the ball quickly through the lines.",
+        "phase": "ip"
+      },
+      {
+        "id": "directness",
+        "label": "Passing Directness",
+        "min": 1,
+        "max": 20,
+        "default": 10,
+        "leftLabel": "Short",
+        "rightLabel": "Direct",
+        "tooltip": "Whether players pass short or play balls in behind immediately.",
+        "phase": "ip"
+      },
+      {
+        "id": "freedom",
+        "label": "Creative Freedom",
+        "min": 1,
+        "max": 20,
+        "default": 10,
+        "leftLabel": "Rigid",
+        "rightLabel": "Expressive",
+        "tooltip": "Whether players follow the system or improvise.",
+        "phase": "ip"
+      },
+      {
+        "id": "crossing",
+        "label": "Crossing Frequency",
+        "min": 1,
+        "max": 20,
+        "default": 10,
+        "leftLabel": "Rarely",
+        "rightLabel": "Often",
+        "tooltip": "How frequently wide players attempt to cross.",
+        "phase": "ip"
+      }
+    ],
+    "ipToggles": [
+      {
+        "id": "work_into_box",
+        "label": "Work Ball Into Box",
+        "tooltip": "Prioritise short combinations to work the ball into shooting positions rather than crossing.",
+        "phase": "ip"
+      },
+      {
+        "id": "shoot_on_sight",
+        "label": "Shoot on Sight",
+        "tooltip": "Shoot whenever there is a chance, even from distance.",
+        "phase": "ip"
+      },
+      {
+        "id": "play_out_back",
+        "label": "Play Out of Defence",
+        "tooltip": "Goalkeeper and defenders play out from the back rather than clearing.",
+        "phase": "ip"
+      },
+      {
+        "id": "overlap_right",
+        "label": "Overlap Right",
+        "tooltip": "Right back or wing-back makes runs forward for the right winger to exploit.",
+        "phase": "ip"
+      },
+      {
+        "id": "overlap_left",
+        "label": "Overlap Left",
+        "tooltip": "Left back or wing-back makes runs forward for the left winger to exploit.",
+        "phase": "ip"
+      },
+      {
+        "id": "underlap_right",
+        "label": "Underlap Right",
+        "tooltip": "Right winger holds wide, right back cuts inside into the half-space.",
+        "phase": "ip"
+      },
+      {
+        "id": "underlap_left",
+        "label": "Underlap Left",
+        "tooltip": "Left winger holds wide, left back cuts inside into the half-space.",
+        "phase": "ip"
+      },
+      {
+        "id": "run_at_defence",
+        "label": "Run at Defence",
+        "tooltip": "Players carry the ball at defenders rather than playing around them.",
+        "phase": "ip"
+      },
+      {
+        "id": "time_wasting",
+        "label": "Time Wasting",
+        "tooltip": "Players slow the game down and retain possession in safe areas.",
+        "phase": "ip"
+      }
+    ],
+    "oopSliders": [
+      {
+        "id": "def_line",
+        "label": "Defensive Line",
+        "min": 1,
+        "max": 20,
+        "default": 10,
+        "leftLabel": "Deep",
+        "rightLabel": "High",
+        "tooltip": "How high the defensive line pushes up the pitch when out of possession.",
+        "phase": "oop"
+      },
+      {
+        "id": "line_engage",
+        "label": "Line of Engagement",
+        "min": 1,
+        "max": 20,
+        "default": 10,
+        "leftLabel": "Low",
+        "rightLabel": "High",
+        "tooltip": "How high up the pitch pressure is applied. Distinct from the defensive line.",
+        "phase": "oop"
+      },
+      {
+        "id": "pressing",
+        "label": "Pressing Intensity",
+        "min": 1,
+        "max": 20,
+        "default": 10,
+        "leftLabel": "Low",
+        "rightLabel": "High",
+        "tooltip": "How aggressively the team hunts the ball when out of possession.",
+        "phase": "oop"
+      },
+      {
+        "id": "def_width",
+        "label": "Defensive Width",
+        "min": 1,
+        "max": 20,
+        "default": 10,
+        "leftLabel": "Narrow",
+        "rightLabel": "Wide",
+        "tooltip": "Whether the team defends compactly or covers wider areas.",
+        "phase": "oop"
+      },
+      {
+        "id": "tackle_intens",
+        "label": "Tackling Intensity",
+        "min": 1,
+        "max": 20,
+        "default": 10,
+        "leftLabel": "Soft",
+        "rightLabel": "Aggressive",
+        "tooltip": "How aggressively players commit to tackles.",
+        "phase": "oop"
+      }
+    ],
+    "oopToggles": [
+      {
+        "id": "offside_trap",
+        "label": "Offside Trap",
+        "tooltip": "Defensive line steps up in coordination to catch forwards offside.",
+        "phase": "oop"
+      },
+      {
+        "id": "prevent_gk_dist",
+        "label": "Prevent Short GK Distribution",
+        "tooltip": "Striker presses the goalkeeper to prevent short distribution.",
+        "phase": "oop"
+      },
+      {
+        "id": "tight_marking",
+        "label": "Tight Marking",
+        "tooltip": "Defenders stick close to their direct opponents.",
+        "phase": "oop"
+      }
+    ],
+    "oopDropdowns": [
+      {
+        "id": "marking_approach",
+        "label": "Marking Approach",
+        "options": [
+          {
+            "value": "zonal",
+            "label": "Zonal Marking"
+          },
+          {
+            "value": "man",
+            "label": "Man Marking"
+          },
+          {
+            "value": "mixed",
+            "label": "Mixed Marking"
+          }
+        ],
+        "default": "zonal",
+        "tooltip": "Whether the team defends by zone, tracking individual opponents, or a combination.",
+        "phase": "oop"
+      },
+      {
+        "id": "trigger_press",
+        "label": "Pressing Trigger",
+        "options": [
+          {
+            "value": "immediate",
+            "label": "Immediate"
+          },
+          {
+            "value": "press_touch",
+            "label": "On First Touch"
+          },
+          {
+            "value": "engage_press",
+            "label": "On Receiving"
+          },
+          {
+            "value": "manual",
+            "label": "Manual"
+          }
+        ],
+        "default": "engage_press",
+        "tooltip": "What triggers the team to press — immediate reaction, waiting for first touch, etc.",
+        "phase": "oop"
+      }
+    ],
+    "transitionSliders": [
+      {
+        "id": "counter_speed",
+        "label": "Counter-Attack Speed",
+        "min": 1,
+        "max": 20,
+        "default": 12,
+        "leftLabel": "Patient",
+        "rightLabel": "Immediate",
+        "tooltip": "How quickly the team transitions to attack after winning the ball.",
+        "phase": "transition"
+      },
+      {
+        "id": "recovery_speed",
+        "label": "Recovery Speed",
+        "min": 1,
+        "max": 20,
+        "default": 12,
+        "leftLabel": "Patient",
+        "rightLabel": "Immediate",
+        "tooltip": "How quickly players recover defensively after losing the ball.",
+        "phase": "transition"
+      }
+    ],
+    "transitionToggles": [
+      {
+        "id": "counter",
+        "label": "Counter",
+        "tooltip": "Team looks to exploit transitions quickly when winning the ball.",
+        "phase": "transition"
+      },
+      {
+        "id": "hold_shape",
+        "label": "Hold Shape",
+        "tooltip": "Team holds structure rather than immediately advancing when winning the ball.",
+        "phase": "transition"
+      },
+      {
+        "id": "counter_press",
+        "label": "Counter-Press",
+        "tooltip": "Team presses immediately after losing possession to win it back quickly.",
+        "phase": "transition"
+      },
+      {
+        "id": "regroup",
+        "label": "Regroup",
+        "tooltip": "Team drops back to defensive structure when losing possession rather than pressing.",
+        "phase": "transition"
+      }
+    ],
+    "transitionDropdowns": [
+      {
+        "id": "gk_distribution",
+        "label": "GK Distribution",
+        "options": [
+          {
+            "value": "short",
+            "label": "Short"
+          },
+          {
+            "value": "long",
+            "label": "Long"
+          },
+          {
+            "value": "mixed",
+            "label": "Mixed"
+          },
+          {
+            "value": "to_fullbacks",
+            "label": "To Full-Backs"
+          },
+          {
+            "value": "to_cbs",
+            "label": "To Centre-Backs"
+          },
+          {
+            "value": "to_mid",
+            "label": "To Midfield"
+          }
+        ],
+        "default": "mixed",
+        "tooltip": "Target and style of goalkeeper distribution after a save or restart.",
+        "phase": "transition"
+      },
+      {
+        "id": "distribution_speed",
+        "label": "Distribution Speed",
+        "options": [
+          {
+            "value": "quick",
+            "label": "Quick"
+          },
+          {
+            "value": "slow",
+            "label": "Slow"
+          }
+        ],
+        "default": "quick",
+        "tooltip": "How quickly the goalkeeper releases the ball after gaining possession.",
+        "phase": "transition"
+      }
+    ]
+  }
+}

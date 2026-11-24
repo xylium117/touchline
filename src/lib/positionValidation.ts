@@ -212,14 +212,14 @@ export function calculateRoleSuitability(
   }
 
   const reasoning: string[] = [];
-  let score = 50; // Base score
+  let score = 35; // Base score (lowered from 50)
 
   // 1. Check FC IQ roles (strongest indicator)
   const fcIqRoles = (player.fcIqRoles || []).map(normalizeFcIqRole);
   const mappedRoles = fcIqRoles.flatMap(r => FC_IQ_TO_TACTICAL_ROLE[r] || []);
 
   if (mappedRoles.includes(roleId)) {
-    score += 30;
+    score += 15; // Reduced from 20
     reasoning.push(`Has FC IQ role matching ${roleDef.name}`);
   } else {
     // Check for related roles
@@ -227,7 +227,7 @@ export function calculateRoleSuitability(
       getRoleDef(r)?.position.includes(targetPosition)
     );
     if (relatedRole) {
-      score += 15;
+      score += 8; // Reduced from 10
       reasoning.push(`Has related FC IQ role (${getRoleDef(relatedRole)?.name})`);
     }
   }
@@ -236,15 +236,15 @@ export function calculateRoleSuitability(
   const posCompat = canPlayPosition(player, targetPosition);
   switch (posCompat.suitability) {
     case 'natural':
-      score += 20;
+      score += 18; // Reduced from 20
       reasoning.push(`Natural ${targetPosition}`);
       break;
     case 'accomplished':
-      score += 15;
+      score += 12; // Reduced from 15
       reasoning.push(`Accomplished at ${targetPosition}`);
       break;
     case 'competent':
-      score += 10;
+      score += 6; // Reduced from 10
       reasoning.push(`Competent at ${targetPosition}`);
       break;
     case 'awkward':
@@ -265,7 +265,9 @@ export function calculateRoleSuitability(
   for (const attrName of keyAttrs) {
     // Map display names to attribute keys
     const attrKey = mapAttributeNameToKey(attrName);
-    const value = attrs[attrKey] ?? 10;
+    // Player attributes are 0-99 scale (EA FC style), normalize to 0-20 for calculation
+    const rawValue = attrs[attrKey] ?? 50;
+    const value = Math.round((rawValue / 99) * 20);
     let importance: 'critical' | 'important' | 'useful' = 'important';
 
     // Determine importance based on role
@@ -279,16 +281,19 @@ export function calculateRoleSuitability(
       importance = 'critical';
     }
 
-    // Score contribution
+    // Score contribution (using 0-20 scale where 10 is average)
+    // Scale: 10=avg, 13=good, 16=great, 19=elite
+    // Critical: +1.2 per point above 10, Important: +0.7, Useful: +0.35
+    const bonus = Math.max(0, value - 10);
     if (importance === 'critical') {
-      score += Math.max(0, (value - 10) * 1.5);
+      score += bonus * 1.2;
     } else if (importance === 'important') {
-      score += Math.max(0, (value - 10) * 1);
+      score += bonus * 0.7;
     } else {
-      score += Math.max(0, (value - 10) * 0.5);
+      score += bonus * 0.35;
     }
 
-    attrScores.push({ name: attrName, value, importance });
+    attrScores.push({ name: attrName, value: rawValue, importance });
   }
 
   // 4. Physical profile match

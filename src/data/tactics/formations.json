@@ -1,0 +1,3598 @@
+[
+  {
+    "id": "4-3-3",
+    "name": "4-3-3 Holding",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "inverted_fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 63,
+        "label": "DM",
+        "role": "anchor",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 68,
+        "y": 50,
+        "label": "CM",
+        "role": "mezzala",
+        "duty": "attack"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 32,
+        "y": 50,
+        "label": "CM",
+        "role": "dlp_deep",
+        "duty": "support"
+      },
+      {
+        "id": "RW",
+        "position": "RW",
+        "group": "ATT",
+        "x": 84,
+        "y": 32,
+        "label": "RW",
+        "role": "inside_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 22,
+        "label": "ST",
+        "role": "advanced_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "LW",
+        "position": "LW",
+        "group": "ATT",
+        "x": 16,
+        "y": 32,
+        "label": "LW",
+        "role": "winger",
+        "duty": "support"
+      }
+    ]
+  },
+  {
+    "id": "4-3-3-flat",
+    "name": "4-3-3 Flat",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "bpd",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "fullback",
+        "duty": "attack"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 68,
+        "y": 52,
+        "label": "CM",
+        "role": "carrilero",
+        "duty": "support"
+      },
+      {
+        "id": "CM_C",
+        "position": "CM",
+        "group": "MID",
+        "x": 50,
+        "y": 54,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 32,
+        "y": 52,
+        "label": "CM",
+        "role": "adv_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "RW",
+        "position": "RW",
+        "group": "ATT",
+        "x": 84,
+        "y": 32,
+        "label": "RW",
+        "role": "winger",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 22,
+        "label": "ST",
+        "role": "complete_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "LW",
+        "position": "LW",
+        "group": "ATT",
+        "x": 16,
+        "y": 32,
+        "label": "LW",
+        "role": "inverted_winger",
+        "duty": "support"
+      }
+    ]
+  },
+  {
+    "id": "4-3-3-am",
+    "name": "4-3-3 Attacking",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "support"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "inverted_wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "inverted_fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 64,
+        "label": "DM",
+        "role": "half_back",
+        "duty": "defend"
+      },
+      {
+        "id": "CAM_R",
+        "position": "CAM",
+        "group": "MID",
+        "x": 66,
+        "y": 46,
+        "label": "RAM",
+        "role": "shadow_striker",
+        "duty": "attack"
+      },
+      {
+        "id": "CAM_L",
+        "position": "CAM",
+        "group": "MID",
+        "x": 34,
+        "y": 46,
+        "label": "LAM",
+        "role": "adv_playmaker",
+        "duty": "attack"
+      },
+      {
+        "id": "RW",
+        "position": "RW",
+        "group": "ATT",
+        "x": 84,
+        "y": 32,
+        "label": "RW",
+        "role": "winger",
+        "duty": "support"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 22,
+        "label": "ST",
+        "role": "pressing_forward",
+        "duty": "support"
+      },
+      {
+        "id": "LW",
+        "position": "LW",
+        "group": "ATT",
+        "x": 16,
+        "y": 32,
+        "label": "LW",
+        "role": "inside_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-3-3-false9",
+    "name": "4-3-3 False 9",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "complete_wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 63,
+        "label": "DM",
+        "role": "regista",
+        "duty": "support"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 66,
+        "y": 50,
+        "label": "CM",
+        "role": "box_to_box",
+        "duty": "support"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 34,
+        "y": 50,
+        "label": "CM",
+        "role": "adv_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "RW",
+        "position": "RW",
+        "group": "ATT",
+        "x": 80,
+        "y": 28,
+        "label": "IFR",
+        "role": "inside_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "CF",
+        "position": "CF",
+        "group": "ATT",
+        "x": 50,
+        "y": 36,
+        "label": "F9",
+        "role": "false_nine",
+        "duty": "support"
+      },
+      {
+        "id": "LW",
+        "position": "LW",
+        "group": "ATT",
+        "x": 20,
+        "y": 28,
+        "label": "IFL",
+        "role": "inside_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-2-3-1",
+    "name": "4-2-3-1 Wide",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CDM_R",
+        "position": "CDM",
+        "group": "MID",
+        "x": 62,
+        "y": 64,
+        "label": "DM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CDM_L",
+        "position": "CDM",
+        "group": "MID",
+        "x": 38,
+        "y": 64,
+        "label": "DM",
+        "role": "dlp_deep",
+        "duty": "support"
+      },
+      {
+        "id": "RW",
+        "position": "CAM",
+        "group": "MID",
+        "x": 78,
+        "y": 42,
+        "label": "RAM",
+        "role": "adv_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "CAM",
+        "position": "CAM",
+        "group": "MID",
+        "x": 50,
+        "y": 44,
+        "label": "CAM",
+        "role": "trequartista",
+        "duty": "attack"
+      },
+      {
+        "id": "LW",
+        "position": "CAM",
+        "group": "MID",
+        "x": 22,
+        "y": 42,
+        "label": "LAM",
+        "role": "shadow_striker",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 22,
+        "label": "ST",
+        "role": "advanced_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-2-3-1-narrow",
+    "name": "4-2-3-1 Narrow",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "bpd",
+        "duty": "support"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CDM_R",
+        "position": "CDM",
+        "group": "MID",
+        "x": 62,
+        "y": 64,
+        "label": "DM",
+        "role": "defensive_mid",
+        "duty": "defend"
+      },
+      {
+        "id": "CDM_L",
+        "position": "CDM",
+        "group": "MID",
+        "x": 38,
+        "y": 64,
+        "label": "DM",
+        "role": "regista",
+        "duty": "support"
+      },
+      {
+        "id": "CAM_R",
+        "position": "CAM",
+        "group": "MID",
+        "x": 66,
+        "y": 44,
+        "label": "RAM",
+        "role": "adv_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "CAM",
+        "position": "CAM",
+        "group": "MID",
+        "x": 50,
+        "y": 42,
+        "label": "CAM",
+        "role": "enganche",
+        "duty": "support"
+      },
+      {
+        "id": "CAM_L",
+        "position": "CAM",
+        "group": "MID",
+        "x": 34,
+        "y": 44,
+        "label": "LAM",
+        "role": "shadow_striker",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 22,
+        "label": "ST",
+        "role": "poacher",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-4-2",
+    "name": "4-4-2 Flat",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "goalkeeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "fullback",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "fullback",
+        "duty": "support"
+      },
+      {
+        "id": "RM",
+        "position": "RM",
+        "group": "MID",
+        "x": 84,
+        "y": 52,
+        "label": "RM",
+        "role": "winger",
+        "duty": "support"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 62,
+        "y": 52,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 38,
+        "y": 52,
+        "label": "CM",
+        "role": "box_to_box",
+        "duty": "support"
+      },
+      {
+        "id": "LM",
+        "position": "LM",
+        "group": "MID",
+        "x": 16,
+        "y": 52,
+        "label": "LM",
+        "role": "inside_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 28,
+        "label": "ST",
+        "role": "target_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 28,
+        "label": "ST",
+        "role": "poacher",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-4-2-dm",
+    "name": "4-4-2 DM",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "goalkeeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "inverted_fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 64,
+        "label": "DM",
+        "role": "anchor",
+        "duty": "defend"
+      },
+      {
+        "id": "RM",
+        "position": "RM",
+        "group": "MID",
+        "x": 84,
+        "y": 50,
+        "label": "RM",
+        "role": "wide_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "CM",
+        "position": "CM",
+        "group": "MID",
+        "x": 50,
+        "y": 48,
+        "label": "CM",
+        "role": "box_to_box",
+        "duty": "support"
+      },
+      {
+        "id": "LM",
+        "position": "LM",
+        "group": "MID",
+        "x": 16,
+        "y": 50,
+        "label": "LM",
+        "role": "winger",
+        "duty": "attack"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 28,
+        "label": "ST",
+        "role": "pressing_forward",
+        "duty": "defend"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 28,
+        "label": "ST",
+        "role": "advanced_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-4-2-diamond-narrow",
+    "name": "4-1-2-1-2 Narrow",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "bpd",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "complete_wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "complete_wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 64,
+        "label": "DM",
+        "role": "half_back",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 68,
+        "y": 52,
+        "label": "CM",
+        "role": "carrilero",
+        "duty": "support"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 32,
+        "y": 52,
+        "label": "CM",
+        "role": "mezzala",
+        "duty": "support"
+      },
+      {
+        "id": "CAM",
+        "position": "CAM",
+        "group": "MID",
+        "x": 50,
+        "y": 40,
+        "label": "CAM",
+        "role": "adv_playmaker",
+        "duty": "attack"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 26,
+        "label": "ST",
+        "role": "deep_lying_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 26,
+        "label": "ST",
+        "role": "advanced_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-4-2-diamond-wide",
+    "name": "4-1-2-1-2 Wide",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "goalkeeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 64,
+        "label": "DM",
+        "role": "anchor",
+        "duty": "defend"
+      },
+      {
+        "id": "RM",
+        "position": "RM",
+        "group": "MID",
+        "x": 84,
+        "y": 50,
+        "label": "RM",
+        "role": "winger",
+        "duty": "attack"
+      },
+      {
+        "id": "LM",
+        "position": "LM",
+        "group": "MID",
+        "x": 16,
+        "y": 50,
+        "label": "LM",
+        "role": "inside_forward",
+        "duty": "support"
+      },
+      {
+        "id": "CAM",
+        "position": "CAM",
+        "group": "MID",
+        "x": 50,
+        "y": 38,
+        "label": "CAM",
+        "role": "trequartista",
+        "duty": "attack"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 26,
+        "label": "ST",
+        "role": "target_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 26,
+        "label": "ST",
+        "role": "poacher",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-4-1-1",
+    "name": "4-4-1-1",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "goalkeeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "fullback",
+        "duty": "support"
+      },
+      {
+        "id": "RM",
+        "position": "RM",
+        "group": "MID",
+        "x": 84,
+        "y": 52,
+        "label": "RM",
+        "role": "winger",
+        "duty": "support"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 62,
+        "y": 54,
+        "label": "CM",
+        "role": "dlp_deep",
+        "duty": "support"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 38,
+        "y": 54,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "LM",
+        "position": "LM",
+        "group": "MID",
+        "x": 16,
+        "y": 52,
+        "label": "LM",
+        "role": "winger",
+        "duty": "attack"
+      },
+      {
+        "id": "CAM",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 50,
+        "y": 38,
+        "label": "SS",
+        "role": "shadow_striker",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 22,
+        "label": "ST",
+        "role": "target_forward",
+        "duty": "support"
+      }
+    ]
+  },
+  {
+    "id": "4-2-2-2",
+    "name": "4-2-2-2 Box",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CDM_R",
+        "position": "CDM",
+        "group": "MID",
+        "x": 62,
+        "y": 64,
+        "label": "DM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CDM_L",
+        "position": "CDM",
+        "group": "MID",
+        "x": 38,
+        "y": 64,
+        "label": "DM",
+        "role": "dlp_deep",
+        "duty": "support"
+      },
+      {
+        "id": "CAM_R",
+        "position": "CAM",
+        "group": "MID",
+        "x": 72,
+        "y": 44,
+        "label": "RAM",
+        "role": "adv_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "CAM_L",
+        "position": "CAM",
+        "group": "MID",
+        "x": 28,
+        "y": 44,
+        "label": "LAM",
+        "role": "shadow_striker",
+        "duty": "attack"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 24,
+        "label": "ST",
+        "role": "pressing_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 24,
+        "label": "ST",
+        "role": "advanced_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-1-4-1",
+    "name": "4-1-4-1",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "bpd",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 64,
+        "label": "DM",
+        "role": "half_back",
+        "duty": "defend"
+      },
+      {
+        "id": "RM",
+        "position": "RM",
+        "group": "MID",
+        "x": 84,
+        "y": 48,
+        "label": "RM",
+        "role": "winger",
+        "duty": "support"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 64,
+        "y": 50,
+        "label": "CM",
+        "role": "box_to_box",
+        "duty": "support"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 36,
+        "y": 50,
+        "label": "CM",
+        "role": "adv_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "LM",
+        "position": "LM",
+        "group": "MID",
+        "x": 16,
+        "y": 48,
+        "label": "LM",
+        "role": "inside_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 24,
+        "label": "ST",
+        "role": "pressing_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-5-1",
+    "name": "4-5-1 Solid",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "goalkeeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "fullback",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "fullback",
+        "duty": "defend"
+      },
+      {
+        "id": "RM",
+        "position": "RM",
+        "group": "MID",
+        "x": 84,
+        "y": 52,
+        "label": "RM",
+        "role": "wide_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 67,
+        "y": 54,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_C",
+        "position": "CM",
+        "group": "MID",
+        "x": 50,
+        "y": 56,
+        "label": "CM",
+        "role": "cm_central",
+        "duty": "support"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 33,
+        "y": 54,
+        "label": "CM",
+        "role": "dlp_deep",
+        "duty": "defend"
+      },
+      {
+        "id": "LM",
+        "position": "LM",
+        "group": "MID",
+        "x": 16,
+        "y": 52,
+        "label": "LM",
+        "role": "winger",
+        "duty": "support"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 26,
+        "label": "ST",
+        "role": "target_forward",
+        "duty": "support"
+      }
+    ]
+  },
+  {
+    "id": "4-3-2-1",
+    "name": "4-3-2-1 Tree",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "bpd",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 68,
+        "y": 56,
+        "label": "CM",
+        "role": "carrilero",
+        "duty": "support"
+      },
+      {
+        "id": "CM_C",
+        "position": "CM",
+        "group": "MID",
+        "x": 50,
+        "y": 60,
+        "label": "CM",
+        "role": "dlp_deep",
+        "duty": "support"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 32,
+        "y": 56,
+        "label": "CM",
+        "role": "box_to_box",
+        "duty": "support"
+      },
+      {
+        "id": "CAM_R",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 63,
+        "y": 40,
+        "label": "SS",
+        "role": "adv_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "CAM_L",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 37,
+        "y": 40,
+        "label": "SS",
+        "role": "shadow_striker",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 22,
+        "label": "ST",
+        "role": "complete_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-3-1-2",
+    "name": "4-3-1-2 Narrow",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "goalkeeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 68,
+        "y": 58,
+        "label": "CM",
+        "role": "mezzala",
+        "duty": "support"
+      },
+      {
+        "id": "CM_C",
+        "position": "CM",
+        "group": "MID",
+        "x": 50,
+        "y": 62,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 32,
+        "y": 58,
+        "label": "CM",
+        "role": "carrilero",
+        "duty": "support"
+      },
+      {
+        "id": "CAM",
+        "position": "CAM",
+        "group": "MID",
+        "x": 50,
+        "y": 42,
+        "label": "CAM",
+        "role": "trequartista",
+        "duty": "attack"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 24,
+        "label": "ST",
+        "role": "deep_lying_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 24,
+        "label": "ST",
+        "role": "poacher",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "4-2-4",
+    "name": "4-2-4 Attack",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RB",
+        "position": "RB",
+        "group": "DEF",
+        "x": 84,
+        "y": 76,
+        "label": "RB",
+        "role": "fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 63,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 37,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LB",
+        "position": "LB",
+        "group": "DEF",
+        "x": 16,
+        "y": 76,
+        "label": "LB",
+        "role": "fullback",
+        "duty": "support"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 62,
+        "y": 56,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 38,
+        "y": 56,
+        "label": "CM",
+        "role": "dlp_deep",
+        "duty": "support"
+      },
+      {
+        "id": "RW",
+        "position": "RW",
+        "group": "ATT",
+        "x": 86,
+        "y": 30,
+        "label": "RW",
+        "role": "winger",
+        "duty": "attack"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 22,
+        "label": "ST",
+        "role": "target_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 22,
+        "label": "ST",
+        "role": "poacher",
+        "duty": "attack"
+      },
+      {
+        "id": "LW",
+        "position": "LW",
+        "group": "ATT",
+        "x": 14,
+        "y": 30,
+        "label": "LW",
+        "role": "inside_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "3-4-3",
+    "name": "3-4-3 Wide",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "bpd",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 72,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 28,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "RWB",
+        "position": "RWB",
+        "group": "MID",
+        "x": 88,
+        "y": 56,
+        "label": "RWB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 65,
+        "y": 56,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 35,
+        "y": 56,
+        "label": "CM",
+        "role": "dlp_deep",
+        "duty": "support"
+      },
+      {
+        "id": "LWB",
+        "position": "LWB",
+        "group": "MID",
+        "x": 12,
+        "y": 56,
+        "label": "LWB",
+        "role": "complete_wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "RW",
+        "position": "RW",
+        "group": "ATT",
+        "x": 80,
+        "y": 32,
+        "label": "RW",
+        "role": "inside_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 22,
+        "label": "ST",
+        "role": "complete_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "LW",
+        "position": "LW",
+        "group": "ATT",
+        "x": 20,
+        "y": 32,
+        "label": "LW",
+        "role": "inverted_winger",
+        "duty": "support"
+      }
+    ]
+  },
+  {
+    "id": "3-4-2-1",
+    "name": "3-4-2-1 Dual 10s",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 72,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "libero",
+        "duty": "support"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 28,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "RWB",
+        "position": "RWB",
+        "group": "MID",
+        "x": 88,
+        "y": 56,
+        "label": "RWB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 64,
+        "y": 58,
+        "label": "CM",
+        "role": "box_to_box",
+        "duty": "support"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 36,
+        "y": 58,
+        "label": "CM",
+        "role": "dlp_deep",
+        "duty": "support"
+      },
+      {
+        "id": "LWB",
+        "position": "LWB",
+        "group": "MID",
+        "x": 12,
+        "y": 56,
+        "label": "LWB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CAM_R",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 66,
+        "y": 40,
+        "label": "SS",
+        "role": "adv_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "CAM_L",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 34,
+        "y": 40,
+        "label": "SS",
+        "role": "shadow_striker",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 22,
+        "label": "ST",
+        "role": "pressing_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "3-4-1-2",
+    "name": "3-4-1-2",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 72,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "support"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 28,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "RWB",
+        "position": "RWB",
+        "group": "MID",
+        "x": 88,
+        "y": 56,
+        "label": "RWB",
+        "role": "complete_wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 64,
+        "y": 58,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 36,
+        "y": 58,
+        "label": "CM",
+        "role": "mezzala",
+        "duty": "support"
+      },
+      {
+        "id": "LWB",
+        "position": "LWB",
+        "group": "MID",
+        "x": 12,
+        "y": 56,
+        "label": "LWB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CAM",
+        "position": "CAM",
+        "group": "MID",
+        "x": 50,
+        "y": 42,
+        "label": "CAM",
+        "role": "trequartista",
+        "duty": "attack"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 24,
+        "label": "ST",
+        "role": "deep_lying_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 24,
+        "label": "ST",
+        "role": "advanced_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "3-5-2",
+    "name": "3-5-2",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "bpd",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 72,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 28,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "support"
+      },
+      {
+        "id": "RWB",
+        "position": "RWB",
+        "group": "MID",
+        "x": 88,
+        "y": 54,
+        "label": "RWB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 68,
+        "y": 52,
+        "label": "CM",
+        "role": "box_to_box",
+        "duty": "support"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 62,
+        "label": "DM",
+        "role": "regista",
+        "duty": "support"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 32,
+        "y": 52,
+        "label": "CM",
+        "role": "mezzala",
+        "duty": "attack"
+      },
+      {
+        "id": "LWB",
+        "position": "LWB",
+        "group": "MID",
+        "x": 12,
+        "y": 54,
+        "label": "LWB",
+        "role": "complete_wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 26,
+        "label": "ST",
+        "role": "target_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 26,
+        "label": "ST",
+        "role": "poacher",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "3-5-1-1",
+    "name": "3-5-1-1",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "goalkeeper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 72,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 28,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "RWB",
+        "position": "RWB",
+        "group": "MID",
+        "x": 88,
+        "y": 54,
+        "label": "RWB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 68,
+        "y": 56,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "support"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 62,
+        "label": "DM",
+        "role": "anchor",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 32,
+        "y": 56,
+        "label": "CM",
+        "role": "adv_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "LWB",
+        "position": "LWB",
+        "group": "MID",
+        "x": 12,
+        "y": 54,
+        "label": "LWB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CAM",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 50,
+        "y": 40,
+        "label": "SS",
+        "role": "shadow_striker",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 22,
+        "label": "ST",
+        "role": "advanced_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "3-1-4-2",
+    "name": "3-1-4-2",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 72,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "libero",
+        "duty": "support"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 28,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 64,
+        "label": "DM",
+        "role": "half_back",
+        "duty": "defend"
+      },
+      {
+        "id": "RWB",
+        "position": "RWB",
+        "group": "MID",
+        "x": 88,
+        "y": 50,
+        "label": "RWB",
+        "role": "complete_wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 64,
+        "y": 48,
+        "label": "CM",
+        "role": "mezzala",
+        "duty": "attack"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 36,
+        "y": 48,
+        "label": "CM",
+        "role": "adv_playmaker",
+        "duty": "attack"
+      },
+      {
+        "id": "LWB",
+        "position": "LWB",
+        "group": "MID",
+        "x": 12,
+        "y": 50,
+        "label": "LWB",
+        "role": "complete_wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 24,
+        "label": "ST",
+        "role": "pressing_forward",
+        "duty": "defend"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 24,
+        "label": "ST",
+        "role": "complete_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "3-4-3-diamond",
+    "name": "3-4-3 Diamond",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 72,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "libero",
+        "duty": "support"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 28,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 64,
+        "label": "DM",
+        "role": "regista",
+        "duty": "support"
+      },
+      {
+        "id": "RM",
+        "position": "RM",
+        "group": "MID",
+        "x": 86,
+        "y": 50,
+        "label": "RM",
+        "role": "wide_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "LM",
+        "position": "LM",
+        "group": "MID",
+        "x": 14,
+        "y": 50,
+        "label": "LM",
+        "role": "winger",
+        "duty": "support"
+      },
+      {
+        "id": "CAM",
+        "position": "CAM",
+        "group": "MID",
+        "x": 50,
+        "y": 42,
+        "label": "CAM",
+        "role": "trequartista",
+        "duty": "attack"
+      },
+      {
+        "id": "RW",
+        "position": "RW",
+        "group": "ATT",
+        "x": 82,
+        "y": 28,
+        "label": "RW",
+        "role": "winger",
+        "duty": "attack"
+      },
+      {
+        "id": "LW",
+        "position": "LW",
+        "group": "ATT",
+        "x": 18,
+        "y": 28,
+        "label": "LW",
+        "role": "inside_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 20,
+        "label": "ST",
+        "role": "false_nine",
+        "duty": "support"
+      }
+    ]
+  },
+  {
+    "id": "5-3-2",
+    "name": "5-3-2",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "goalkeeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RWB",
+        "position": "RWB",
+        "group": "DEF",
+        "x": 88,
+        "y": 68,
+        "label": "RWB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 70,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 30,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "LWB",
+        "position": "LWB",
+        "group": "DEF",
+        "x": 12,
+        "y": 68,
+        "label": "LWB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 66,
+        "y": 52,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_C",
+        "position": "CM",
+        "group": "MID",
+        "x": 50,
+        "y": 54,
+        "label": "CM",
+        "role": "dlp_deep",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 34,
+        "y": 52,
+        "label": "CM",
+        "role": "box_to_box",
+        "duty": "support"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 28,
+        "label": "ST",
+        "role": "target_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 28,
+        "label": "ST",
+        "role": "poacher",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "5-4-1",
+    "name": "5-4-1 Solid",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "goalkeeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RWB",
+        "position": "RWB",
+        "group": "DEF",
+        "x": 88,
+        "y": 68,
+        "label": "RWB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 70,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 30,
+        "y": 76,
+        "label": "CB",
+        "role": "central_defender",
+        "duty": "defend"
+      },
+      {
+        "id": "LWB",
+        "position": "LWB",
+        "group": "DEF",
+        "x": 12,
+        "y": 68,
+        "label": "LWB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "RM",
+        "position": "RM",
+        "group": "MID",
+        "x": 84,
+        "y": 50,
+        "label": "RM",
+        "role": "winger",
+        "duty": "support"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 64,
+        "y": 52,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 36,
+        "y": 52,
+        "label": "CM",
+        "role": "cm_central",
+        "duty": "defend"
+      },
+      {
+        "id": "LM",
+        "position": "LM",
+        "group": "MID",
+        "x": 16,
+        "y": 50,
+        "label": "LM",
+        "role": "inside_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 26,
+        "label": "ST",
+        "role": "pressing_forward",
+        "duty": "defend"
+      }
+    ]
+  },
+  {
+    "id": "5-2-3",
+    "name": "5-2-3 Counter",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "goalkeeper",
+        "duty": "defend"
+      },
+      {
+        "id": "RWB",
+        "position": "RWB",
+        "group": "DEF",
+        "x": 88,
+        "y": 68,
+        "label": "RWB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 70,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 30,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "LWB",
+        "position": "LWB",
+        "group": "DEF",
+        "x": 12,
+        "y": 68,
+        "label": "LWB",
+        "role": "wingback",
+        "duty": "support"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 62,
+        "y": 56,
+        "label": "CM",
+        "role": "dlp_deep",
+        "duty": "support"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 38,
+        "y": 56,
+        "label": "CM",
+        "role": "box_to_box",
+        "duty": "support"
+      },
+      {
+        "id": "RW",
+        "position": "RW",
+        "group": "ATT",
+        "x": 80,
+        "y": 32,
+        "label": "RW",
+        "role": "winger",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 22,
+        "label": "ST",
+        "role": "complete_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "LW",
+        "position": "LW",
+        "group": "ATT",
+        "x": 20,
+        "y": 32,
+        "label": "LW",
+        "role": "inside_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "5-2-1-2",
+    "name": "5-2-1-2",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "bpd",
+        "duty": "defend"
+      },
+      {
+        "id": "RWB",
+        "position": "RWB",
+        "group": "DEF",
+        "x": 88,
+        "y": 68,
+        "label": "RWB",
+        "role": "complete_wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 70,
+        "y": 76,
+        "label": "CB",
+        "role": "stopper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 30,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "LWB",
+        "position": "LWB",
+        "group": "DEF",
+        "x": 12,
+        "y": 68,
+        "label": "LWB",
+        "role": "wingback",
+        "duty": "attack"
+      },
+      {
+        "id": "CM_R",
+        "position": "CM",
+        "group": "MID",
+        "x": 62,
+        "y": 58,
+        "label": "CM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_L",
+        "position": "CM",
+        "group": "MID",
+        "x": 38,
+        "y": 58,
+        "label": "CM",
+        "role": "dlp_deep",
+        "duty": "support"
+      },
+      {
+        "id": "CAM",
+        "position": "CAM",
+        "group": "MID",
+        "x": 50,
+        "y": 44,
+        "label": "CAM",
+        "role": "adv_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 62,
+        "y": 26,
+        "label": "ST",
+        "role": "deep_lying_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 38,
+        "y": 26,
+        "label": "ST",
+        "role": "advanced_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "3-2-5",
+    "name": "3-2-5 (IP)",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 70,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 78,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 30,
+        "y": 76,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CDM_R",
+        "position": "CDM",
+        "group": "MID",
+        "x": 62,
+        "y": 60,
+        "label": "DM",
+        "role": "regista",
+        "duty": "support"
+      },
+      {
+        "id": "CDM_L",
+        "position": "CDM",
+        "group": "MID",
+        "x": 38,
+        "y": 60,
+        "label": "DM",
+        "role": "anchor",
+        "duty": "defend"
+      },
+      {
+        "id": "RW",
+        "position": "RW",
+        "group": "ATT",
+        "x": 86,
+        "y": 22,
+        "label": "RW",
+        "role": "winger",
+        "duty": "support"
+      },
+      {
+        "id": "CAM_R",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 66,
+        "y": 26,
+        "label": "IFR",
+        "role": "trequartista",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 16,
+        "label": "ST",
+        "role": "advanced_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "CAM_L",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 34,
+        "y": 26,
+        "label": "IFL",
+        "role": "adv_playmaker",
+        "duty": "support"
+      },
+      {
+        "id": "LW",
+        "position": "LW",
+        "group": "ATT",
+        "x": 14,
+        "y": 22,
+        "label": "LW",
+        "role": "winger",
+        "duty": "support"
+      }
+    ]
+  },
+  {
+    "id": "2-3-5",
+    "name": "2-3-5 (IP)",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 65,
+        "y": 78,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 35,
+        "y": 78,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CDM_R",
+        "position": "CDM",
+        "group": "MID",
+        "x": 68,
+        "y": 60,
+        "label": "DM",
+        "role": "half_back",
+        "duty": "defend"
+      },
+      {
+        "id": "CM_C",
+        "position": "CM",
+        "group": "MID",
+        "x": 50,
+        "y": 58,
+        "label": "CM",
+        "role": "dlp_deep",
+        "duty": "support"
+      },
+      {
+        "id": "CDM_L",
+        "position": "CDM",
+        "group": "MID",
+        "x": 32,
+        "y": 60,
+        "label": "DM",
+        "role": "bwm",
+        "duty": "defend"
+      },
+      {
+        "id": "RW",
+        "position": "RW",
+        "group": "ATT",
+        "x": 86,
+        "y": 20,
+        "label": "RW",
+        "role": "inverted_winger",
+        "duty": "attack"
+      },
+      {
+        "id": "CAM_R",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 66,
+        "y": 24,
+        "label": "IFR",
+        "role": "adv_playmaker",
+        "duty": "attack"
+      },
+      {
+        "id": "ST",
+        "position": "ST",
+        "group": "ATT",
+        "x": 50,
+        "y": 15,
+        "label": "ST",
+        "role": "complete_forward",
+        "duty": "attack"
+      },
+      {
+        "id": "CAM_L",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 34,
+        "y": 24,
+        "label": "IFL",
+        "role": "shadow_striker",
+        "duty": "attack"
+      },
+      {
+        "id": "LW",
+        "position": "LW",
+        "group": "ATT",
+        "x": 14,
+        "y": 20,
+        "label": "LW",
+        "role": "inside_forward",
+        "duty": "attack"
+      }
+    ]
+  },
+  {
+    "id": "3-1-6",
+    "name": "3-1-6 Overload (IP)",
+    "slots": [
+      {
+        "id": "GK",
+        "position": "GK",
+        "group": "GK",
+        "x": 50,
+        "y": 91,
+        "label": "GK",
+        "role": "sweeper_keeper",
+        "duty": "support"
+      },
+      {
+        "id": "CB_R",
+        "position": "CB",
+        "group": "DEF",
+        "x": 70,
+        "y": 77,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_C",
+        "position": "CB",
+        "group": "DEF",
+        "x": 50,
+        "y": 79,
+        "label": "CB",
+        "role": "cover",
+        "duty": "defend"
+      },
+      {
+        "id": "CB_L",
+        "position": "CB",
+        "group": "DEF",
+        "x": 30,
+        "y": 77,
+        "label": "CB",
+        "role": "bpd_cb",
+        "duty": "defend"
+      },
+      {
+        "id": "CDM",
+        "position": "CDM",
+        "group": "MID",
+        "x": 50,
+        "y": 62,
+        "label": "DM",
+        "role": "half_back",
+        "duty": "defend"
+      },
+      {
+        "id": "RW",
+        "position": "RW",
+        "group": "ATT",
+        "x": 88,
+        "y": 20,
+        "label": "RW",
+        "role": "winger",
+        "duty": "support"
+      },
+      {
+        "id": "CAM_R",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 70,
+        "y": 24,
+        "label": "IFR",
+        "role": "trequartista",
+        "duty": "attack"
+      },
+      {
+        "id": "ST_R",
+        "position": "ST",
+        "group": "ATT",
+        "x": 58,
+        "y": 16,
+        "label": "ST",
+        "role": "target_forward",
+        "duty": "support"
+      },
+      {
+        "id": "ST_L",
+        "position": "ST",
+        "group": "ATT",
+        "x": 42,
+        "y": 16,
+        "label": "ST",
+        "role": "poacher",
+        "duty": "attack"
+      },
+      {
+        "id": "CAM_L",
+        "position": "CAM",
+        "group": "ATT",
+        "x": 30,
+        "y": 24,
+        "label": "IFL",
+        "role": "shadow_striker",
+        "duty": "attack"
+      },
+      {
+        "id": "LW",
+        "position": "LW",
+        "group": "ATT",
+        "x": 12,
+        "y": 20,
+        "label": "LW",
+        "role": "winger",
+        "duty": "support"
+      }
+    ]
+  }
+]

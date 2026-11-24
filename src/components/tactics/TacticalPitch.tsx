@@ -1,11 +1,40 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FormationDefinition, PlayerAssignment, POSITION_COLORS, PositionGroup, getRoleDef } from '@/lib/tactics';
+import {
+  FormationDefinition,
+  PlayerAssignment,
+  POSITION_COLORS,
+  PositionGroup,
+  getRoleDef,
+  getDefaultRole,
+  TeamInstructionState,
+  Duty,
+  RoleDefinition,
+} from '@/lib/tactics';
 import { cn } from '@/lib/utils';
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  Sparkles,
+  Shield,
+  Zap,
+  Activity,
+  ArrowRight,
+  Maximize2,
+  Sliders,
+} from 'lucide-react';
 
-export type VisualizationMode = 'formation' | 'passing_lanes' | 'pressing_zones' | 'coverage' | 'movement' | 'transition';
+export type VisualizationMode =
+  | 'formation'
+  | 'passing_lanes'
+  | 'pressing_zones'
+  | 'coverage'
+  | 'movement'
+  | 'transition';
+
 export type SwapModeState = 'idle' | 'selecting_first' | 'selecting_second';
 
 export interface Player {
@@ -32,6 +61,7 @@ export interface TacticalPitchProps {
   onMovePlayer: (fromSlotId: string, toSlotId: string) => void;
   onDropPlayerToSlot: (playerId: string, slotId: string) => void;
   visualMode: VisualizationMode;
+  onSelectVisualMode?: (mode: VisualizationMode) => void;
   showOverlays?: string[];
   clubColors?: { primary: string; secondary: string };
   // For transition view
@@ -40,11 +70,15 @@ export interface TacticalPitchProps {
   oopFormation?: FormationDefinition;
   oopAssignments?: PlayerAssignment[];
   transitionProgress?: number; // 0-1 animation progress
+  teamInstructions?: TeamInstructionState;
   // Swap mode
   swapMode?: SwapModeState;
-  swapSelection?: string | null;
-  onSwapSelect?: (slotId: string) => void;
-  onSwapConfirm?: (firstSlotId: string, secondSlotId: string) => void;
+  swapSelection?: { type: 'slot'; id: string } | { type: 'player'; id: string } | null;
+  onSwapSelect?: (selection: { type: 'slot'; id: string } | { type: 'player'; id: string }) => void;
+  onSwapConfirm?: (
+    first: { type: 'slot'; id: string } | { type: 'player'; id: string },
+    second: { type: 'slot'; id: string } | { type: 'player'; id: string }
+  ) => void;
   onSwapCancel?: () => void;
   // Pool players for drag-to-assign
   poolPlayers?: Player[];
@@ -60,13 +94,13 @@ const PITCH_LEFT = 30;
 const PITCH_RIGHT = VB_W - 30;
 const PITCH_TOP = 40;
 const PITCH_BOTTOM = VB_H - 40;
-const PITCH_WIDTH = PITCH_RIGHT - PITCH_LEFT;    // 990
-const PITCH_HEIGHT = PITCH_BOTTOM - PITCH_TOP;   // 600
+const PITCH_WIDTH = PITCH_RIGHT - PITCH_LEFT; // 990
+const PITCH_HEIGHT = PITCH_BOTTOM - PITCH_TOP; // 600
 
 // Formation coords: x=10-90 (left-right), y=5-95 (opp goal-own goal)
-// Landscape: team attacks LEFT (x decreasing)
-// portrait y (vertical) → landscape x (horizontal, left=opponent goal)
-// portrait x (horizontal) → landscape y (vertical, inverted)
+// Landscape: team attacks LEFT (decreasing x)
+// portrait y (vertical, 0=opp goal, 100=own goal) → landscape x (horizontal, left=opponent goal, right=own goal)
+// portrait x (horizontal, 0=left touchline, 100=right touchline) → landscape y (vertical, top=left, bottom=right)
 const toSvg = (xPct: number, yPct: number) => ({
   x: PITCH_LEFT + (yPct / 100) * PITCH_WIDTH,
   y: PITCH_TOP + ((100 - xPct) / 100) * PITCH_HEIGHT,
@@ -86,170 +120,267 @@ function PitchBackground() {
   const pitchRight = VB_W - 40;
   const pitchWidth = pitchRight - pitchLeft; // 970
   const pitchHeight = pitchBottom - pitchTop; // 600
-  const stripeW = pitchWidth / 16; // ~60 - vertical bands parallel to goal lines in landscape
-  const lp = { stroke: 'rgba(255,255,255,0.35)', strokeWidth: 1.5, fill: 'none' };
+  const stripeW = pitchWidth / 16;
+  const lp = { stroke: 'rgba(255,255,255,0.4)', strokeWidth: 1.5, fill: 'none' };
   const hW = VB_W / 2;
   const hH = VB_H / 2;
 
   return (
     <g>
-      {/* Grass stripes - VERTICAL bands (parallel to goal lines in landscape), clipped to pitch bounds */}
+      {/* Grass stripes - vertical bands in landscape */}
       {Array.from({ length: 16 }, (_, i) => (
-        <rect key={i} x={pitchLeft + i * stripeW} y={pitchTop} width={stripeW} height={pitchHeight} fill={i % 2 === 0 ? '#1a5c2e' : '#1e6b33'} />
+        <rect
+          key={i}
+          x={pitchLeft + i * stripeW}
+          y={pitchTop}
+          width={stripeW}
+          height={pitchHeight}
+          fill={i % 2 === 0 ? '#134e26' : '#185d2e'}
+        />
       ))}
-      {/* Pitch outline */}
-      <rect x={pitchLeft} y={pitchTop} width={pitchRight - pitchLeft} height={pitchHeight} {...lp} />
-      {/* Halfway line (vertical in landscape) */}
+      {/* Outer Pitch Border */}
+      <rect x={pitchLeft} y={pitchTop} width={pitchRight - pitchLeft} height={pitchHeight} {...lp} strokeWidth={2} />
+      {/* Halfway line */}
       <line x1={hW} y1={pitchTop} x2={hW} y2={pitchBottom} {...lp} />
-      {/* Center circle */}
+      {/* Center circle & dot */}
       <circle cx={hW} cy={hH} r={91} {...lp} />
-      <circle cx={hW} cy={hH} r={4} fill="rgba(255,255,255,0.35)" />
-      {/* Left goal & penalty area */}
+      <circle cx={hW} cy={hH} r={4.5} fill="rgba(255,255,255,0.7)" />
+      {/* Left goal & penalty area (Opponent Goal in landscape) */}
       <rect x={pitchLeft} y={165} width={130} height={350} {...lp} />
       <rect x={pitchLeft} y={255} width={50} height={170} {...lp} />
-      <circle cx={170} cy={hH} r={4} fill="rgba(255,255,255,0.35)" />
+      <circle cx={170} cy={hH} r={4.5} fill="rgba(255,255,255,0.7)" />
       <path d={`M 170 ${hH - 60} A 70 70 0 0 0 170 ${hH + 60}`} {...lp} />
-      <rect x={26} y={hH - 68} width={14} height={136} fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.6)" strokeWidth={1.5} />
-      {/* Right goal & penalty area */}
+      <rect x={26} y={hH - 68} width={14} height={136} fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.8)" strokeWidth={1.5} />
+      {/* Right goal & penalty area (Own Goal in landscape) */}
       <rect x={pitchRight - 130} y={165} width={130} height={350} {...lp} />
       <rect x={pitchRight - 50} y={255} width={50} height={170} {...lp} />
-      <circle cx={VB_W - 170} cy={hH} r={4} fill="rgba(255,255,255,0.35)" />
+      <circle cx={VB_W - 170} cy={hH} r={4.5} fill="rgba(255,255,255,0.7)" />
       <path d={`M ${VB_W - 170} ${hH - 60} A 70 70 0 1 ${VB_W - 170} ${hH + 60}`} {...lp} />
-      <rect x={pitchRight - 14} y={hH - 68} width={14} height={136} fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.6)" strokeWidth={1.5} />
-      {/* Corner arcs - all four corners, properly oriented */}
-      {/* Top-left: clockwise (sweep=1) from right to down */}
-      {/* Bottom-left: clockwise (sweep=1) from up to right */}
-      {/* Top-right: counter-clockwise (sweep=0) from left to down */}
-      {/* Bottom-right: counter-clockwise (sweep=0) from up to left */}
-      <path d={`M ${pitchLeft + 20} ${pitchTop} A 20 20 0 0 1 ${pitchLeft} ${pitchTop + 20}
-              M ${pitchLeft} ${pitchBottom - 20} A 20 20 0 0 1 ${pitchLeft + 20} ${pitchBottom}
-              M ${pitchRight - 20} ${pitchTop} A 20 20 0 0 0 ${pitchRight} ${pitchTop + 20}
-              M ${pitchRight} ${pitchBottom - 20} A 20 20 0 0 0 ${pitchRight - 20} ${pitchBottom}`} {...lp} />
+      <rect x={pitchRight - 14} y={hH - 68} width={14} height={136} fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.8)" strokeWidth={1.5} />
+      {/* Corner arcs */}
+      <path
+        d={`M ${pitchLeft + 20} ${pitchTop} A 20 20 0 0 1 ${pitchLeft} ${pitchTop + 20}
+            M ${pitchLeft} ${pitchBottom - 20} A 20 20 0 0 1 ${pitchLeft + 20} ${pitchBottom}
+            M ${pitchRight - 20} ${pitchTop} A 20 20 0 0 0 ${pitchRight} ${pitchTop + 20}
+            M ${pitchRight} ${pitchBottom - 20} A 20 20 0 0 0 ${pitchRight - 20} ${pitchBottom}`}
+        {...lp}
+      />
     </g>
   );
 }
 
-// ─── Helper: Enhanced Slot with Role/Duty Info ──────────────────
 interface EnhancedSlot {
   x: number;
   y: number;
   group: PositionGroup;
   position: string;
-  roleId?: string;
-  duty?: Duty;
+  slotId: string;
+  roleId: string;
+  duty: Duty;
+  instructions: string[];
+  playerId?: string;
+  playerName?: string;
+  shirtNumber?: number;
   roleDef?: RoleDefinition;
   isPlaymaker: boolean;
   isAttacker: boolean;
   isDefender: boolean;
-  pressingIntensity: number;    // 0-1 scale
-  coverageRadius: number;       // in SVG pixels
-  runPattern: 'none' | 'overlap' | 'underlap' | 'cut_inside' | 'half_space' | 'late_box' | 'hold_line' | 'drop_deep' | 'sweep' | 'cover';
-  passingWeight: number;        // how many connections this player makes
+  pressingIntensity: number; // 0-1 scale
+  coverageRadius: number; // in SVG pixels
+  runPattern:
+    | 'none'
+    | 'overlap'
+    | 'underlap'
+    | 'cut_inside'
+    | 'half_space'
+    | 'late_box'
+    | 'hold_line'
+    | 'drop_deep'
+    | 'sweep'
+    | 'cover'
+    | 'in_behind'
+    | 'channel'
+    | 'split_build_up';
+  passingWeight: number; // how many connections
   passingStyle: 'progressive' | 'recycle' | 'direct' | 'wide';
 }
 
-// Type imports from tactics
-type RoleDefinition = import('@/lib/tactics').RoleDefinition;
-type Duty = import('@/lib/tactics').Duty;
-
-// ─── Role-based configuration for overlays ──────────────────────
-const ROLE_OVERLAY_CONFIG: Record<string, {
-  pressingRadius: number;
-  coverageRadius: number;
-  pressingIntensity: number;
-  runPattern: EnhancedSlot['runPattern'];
-  passingWeight: number;
-  passingStyle: EnhancedSlot['passingStyle'];
-  isPlaymaker: boolean;
-}> = {
+const ROLE_OVERLAY_CONFIG: Record<
+  string,
+  {
+    pressingRadius: number;
+    coverageRadius: number;
+    pressingIntensity: number;
+    runPattern: EnhancedSlot['runPattern'];
+    passingWeight: number;
+    passingStyle: EnhancedSlot['passingStyle'];
+    isPlaymaker: boolean;
+  }
+> = {
   // GK
-  goalkeeper: { pressingRadius: 0, coverageRadius: 0, pressingIntensity: 0.1, runPattern: 'none', passingWeight: 1, passingStyle: 'recycle', isPlaymaker: false },
-  sweeper_keeper: { pressingRadius: 180, coverageRadius: 160, pressingIntensity: 0.6, runPattern: 'sweep', passingWeight: 2, passingStyle: 'direct', isPlaymaker: false },
-  bpd: { pressingRadius: 140, coverageRadius: 120, pressingIntensity: 0.3, runPattern: 'none', passingWeight: 3, passingStyle: 'progressive', isPlaymaker: true },
+  goalkeeper: { pressingRadius: 60, coverageRadius: 80, pressingIntensity: 0.1, runPattern: 'none', passingWeight: 2, passingStyle: 'recycle', isPlaymaker: false },
+  sweeper_keeper: { pressingRadius: 180, coverageRadius: 160, pressingIntensity: 0.55, runPattern: 'sweep', passingWeight: 3, passingStyle: 'direct', isPlaymaker: false },
+  bpd: { pressingRadius: 130, coverageRadius: 130, pressingIntensity: 0.3, runPattern: 'sweep', passingWeight: 4, passingStyle: 'progressive', isPlaymaker: true },
   // CB
-  central_defender: { pressingRadius: 100, coverageRadius: 110, pressingIntensity: 0.3, runPattern: 'none', passingWeight: 1, passingStyle: 'recycle', isPlaymaker: false },
-  bpd_cb: { pressingRadius: 110, coverageRadius: 120, pressingIntensity: 0.4, runPattern: 'none', passingWeight: 3, passingStyle: 'progressive', isPlaymaker: true },
-  stopper: { pressingRadius: 150, coverageRadius: 90, pressingIntensity: 0.7, runPattern: 'none', passingWeight: 1, passingStyle: 'direct', isPlaymaker: false },
-  libero: { pressingRadius: 130, coverageRadius: 140, pressingIntensity: 0.5, runPattern: 'cover', passingWeight: 4, passingStyle: 'progressive', isPlaymaker: true },
-  cover: { pressingRadius: 80, coverageRadius: 130, pressingIntensity: 0.2, runPattern: 'cover', passingWeight: 1, passingStyle: 'recycle', isPlaymaker: false },
+  central_defender: { pressingRadius: 110, coverageRadius: 120, pressingIntensity: 0.35, runPattern: 'channel', passingWeight: 2, passingStyle: 'recycle', isPlaymaker: false },
+  bpd_cb: { pressingRadius: 120, coverageRadius: 130, pressingIntensity: 0.45, runPattern: 'channel', passingWeight: 4, passingStyle: 'progressive', isPlaymaker: true },
+  stopper: { pressingRadius: 160, coverageRadius: 100, pressingIntensity: 0.8, runPattern: 'cover', passingWeight: 2, passingStyle: 'direct', isPlaymaker: false },
+  libero: { pressingRadius: 140, coverageRadius: 150, pressingIntensity: 0.55, runPattern: 'channel', passingWeight: 5, passingStyle: 'progressive', isPlaymaker: true },
+  cover: { pressingRadius: 80, coverageRadius: 140, pressingIntensity: 0.25, runPattern: 'cover', passingWeight: 2, passingStyle: 'recycle', isPlaymaker: false },
   // FB/WB
-  fullback: { pressingRadius: 110, coverageRadius: 130, pressingIntensity: 0.4, runPattern: 'overlap', passingWeight: 2, passingStyle: 'wide', isPlaymaker: false },
-  wingback: { pressingRadius: 130, coverageRadius: 150, pressingIntensity: 0.6, runPattern: 'overlap', passingWeight: 3, passingStyle: 'wide', isPlaymaker: false },
-  complete_wingback: { pressingRadius: 140, coverageRadius: 160, pressingIntensity: 0.7, runPattern: 'overlap', passingWeight: 4, passingStyle: 'wide', isPlaymaker: false },
-  inverted_fullback: { pressingRadius: 120, coverageRadius: 120, pressingIntensity: 0.5, runPattern: 'underlap', passingWeight: 3, passingStyle: 'progressive', isPlaymaker: false },
-  inverted_wingback: { pressingRadius: 130, coverageRadius: 130, pressingIntensity: 0.6, runPattern: 'underlap', passingWeight: 3, passingStyle: 'progressive', isPlaymaker: false },
+  fullback: { pressingRadius: 120, coverageRadius: 130, pressingIntensity: 0.45, runPattern: 'overlap', passingWeight: 3, passingStyle: 'wide', isPlaymaker: false },
+  wingback: { pressingRadius: 140, coverageRadius: 140, pressingIntensity: 0.65, runPattern: 'overlap', passingWeight: 4, passingStyle: 'wide', isPlaymaker: false },
+  complete_wingback: { pressingRadius: 150, coverageRadius: 150, pressingIntensity: 0.75, runPattern: 'overlap', passingWeight: 5, passingStyle: 'wide', isPlaymaker: false },
+  inverted_fullback: { pressingRadius: 130, coverageRadius: 130, pressingIntensity: 0.5, runPattern: 'underlap', passingWeight: 4, passingStyle: 'progressive', isPlaymaker: false },
+  inverted_wingback: { pressingRadius: 140, coverageRadius: 140, pressingIntensity: 0.65, runPattern: 'underlap', passingWeight: 4, passingStyle: 'progressive', isPlaymaker: false },
   // CDM
-  defensive_mid: { pressingRadius: 140, coverageRadius: 150, pressingIntensity: 0.5, runPattern: 'none', passingWeight: 2, passingStyle: 'recycle', isPlaymaker: false },
-  anchor: { pressingRadius: 120, coverageRadius: 160, pressingIntensity: 0.3, runPattern: 'none', passingWeight: 1, passingStyle: 'recycle', isPlaymaker: false },
-  half_back: { pressingRadius: 130, coverageRadius: 150, pressingIntensity: 0.4, runPattern: 'none', passingWeight: 2, passingStyle: 'progressive', isPlaymaker: false },
-  dlp_deep: { pressingRadius: 110, coverageRadius: 130, pressingIntensity: 0.3, runPattern: 'none', passingWeight: 5, passingStyle: 'progressive', isPlaymaker: true },
-  regista: { pressingRadius: 100, coverageRadius: 120, pressingIntensity: 0.2, runPattern: 'none', passingWeight: 6, passingStyle: 'direct', isPlaymaker: true },
-  bwm: { pressingRadius: 160, coverageRadius: 140, pressingIntensity: 0.8, runPattern: 'none', passingWeight: 2, passingStyle: 'direct', isPlaymaker: false },
+  defensive_mid: { pressingRadius: 140, coverageRadius: 150, pressingIntensity: 0.55, runPattern: 'cover', passingWeight: 3, passingStyle: 'recycle', isPlaymaker: false },
+  anchor: { pressingRadius: 120, coverageRadius: 160, pressingIntensity: 0.4, runPattern: 'cover', passingWeight: 2, passingStyle: 'recycle', isPlaymaker: false },
+  half_back: { pressingRadius: 130, coverageRadius: 150, pressingIntensity: 0.45, runPattern: 'drop_deep', passingWeight: 3, passingStyle: 'progressive', isPlaymaker: false },
+  dlp_deep: { pressingRadius: 110, coverageRadius: 130, pressingIntensity: 0.35, runPattern: 'cover', passingWeight: 6, passingStyle: 'progressive', isPlaymaker: true },
+  regista: { pressingRadius: 110, coverageRadius: 120, pressingIntensity: 0.3, runPattern: 'half_space', passingWeight: 7, passingStyle: 'direct', isPlaymaker: true },
+  bwm: { pressingRadius: 180, coverageRadius: 140, pressingIntensity: 0.9, runPattern: 'cover', passingWeight: 3, passingStyle: 'direct', isPlaymaker: false },
   // CM
-  cm_central: { pressingRadius: 130, coverageRadius: 130, pressingIntensity: 0.5, runPattern: 'none', passingWeight: 3, passingStyle: 'recycle', isPlaymaker: false },
-  box_to_box: { pressingRadius: 150, coverageRadius: 140, pressingIntensity: 0.7, runPattern: 'late_box', passingWeight: 4, passingStyle: 'progressive', isPlaymaker: false },
-  mezzala: { pressingRadius: 130, coverageRadius: 120, pressingIntensity: 0.6, runPattern: 'half_space', passingWeight: 4, passingStyle: 'progressive', isPlaymaker: false },
-  carrilero: { pressingRadius: 130, coverageRadius: 150, pressingIntensity: 0.6, runPattern: 'cover', passingWeight: 2, passingStyle: 'wide', isPlaymaker: false },
-  adv_playmaker: { pressingRadius: 110, coverageRadius: 100, pressingIntensity: 0.4, runPattern: 'half_space', passingWeight: 6, passingStyle: 'progressive', isPlaymaker: true },
+  cm_central: { pressingRadius: 130, coverageRadius: 130, pressingIntensity: 0.55, runPattern: 'late_box', passingWeight: 4, passingStyle: 'recycle', isPlaymaker: false },
+  box_to_box: { pressingRadius: 160, coverageRadius: 150, pressingIntensity: 0.8, runPattern: 'late_box', passingWeight: 5, passingStyle: 'progressive', isPlaymaker: false },
+  mezzala: { pressingRadius: 140, coverageRadius: 130, pressingIntensity: 0.65, runPattern: 'half_space', passingWeight: 5, passingStyle: 'progressive', isPlaymaker: false },
+  carrilero: { pressingRadius: 130, coverageRadius: 150, pressingIntensity: 0.6, runPattern: 'cover', passingWeight: 3, passingStyle: 'wide', isPlaymaker: false },
+  adv_playmaker: { pressingRadius: 120, coverageRadius: 110, pressingIntensity: 0.45, runPattern: 'half_space', passingWeight: 7, passingStyle: 'progressive', isPlaymaker: true },
   // CAM
-  shadow_striker: { pressingRadius: 130, coverageRadius: 80, pressingIntensity: 0.7, runPattern: 'late_box', passingWeight: 3, passingStyle: 'direct', isPlaymaker: false },
-  trequartista: { pressingRadius: 90, coverageRadius: 70, pressingIntensity: 0.3, runPattern: 'none', passingWeight: 5, passingStyle: 'direct', isPlaymaker: true },
-  enganche: { pressingRadius: 80, coverageRadius: 70, pressingIntensity: 0.2, runPattern: 'none', passingWeight: 4, passingStyle: 'progressive', isPlaymaker: true },
+  shadow_striker: { pressingRadius: 140, coverageRadius: 90, pressingIntensity: 0.75, runPattern: 'in_behind', passingWeight: 4, passingStyle: 'direct', isPlaymaker: false },
+  trequartista: { pressingRadius: 90, coverageRadius: 80, pressingIntensity: 0.3, runPattern: 'half_space', passingWeight: 6, passingStyle: 'direct', isPlaymaker: true },
+  enganche: { pressingRadius: 80, coverageRadius: 80, pressingIntensity: 0.25, runPattern: 'drop_deep', passingWeight: 5, passingStyle: 'progressive', isPlaymaker: true },
   // Wingers
-  winger: { pressingRadius: 120, coverageRadius: 100, pressingIntensity: 0.5, runPattern: 'overlap', passingWeight: 3, passingStyle: 'wide', isPlaymaker: false },
-  inside_forward: { pressingRadius: 120, coverageRadius: 90, pressingIntensity: 0.6, runPattern: 'cut_inside', passingWeight: 3, passingStyle: 'direct', isPlaymaker: false },
-  inverted_winger: { pressingRadius: 110, coverageRadius: 80, pressingIntensity: 0.5, runPattern: 'cut_inside', passingWeight: 3, passingStyle: 'direct', isPlaymaker: false },
-  wide_playmaker: { pressingRadius: 100, coverageRadius: 110, pressingIntensity: 0.4, runPattern: 'underlap', passingWeight: 4, passingStyle: 'progressive', isPlaymaker: true },
+  winger: { pressingRadius: 130, coverageRadius: 110, pressingIntensity: 0.55, runPattern: 'overlap', passingWeight: 4, passingStyle: 'wide', isPlaymaker: false },
+  inside_forward: { pressingRadius: 130, coverageRadius: 100, pressingIntensity: 0.65, runPattern: 'cut_inside', passingWeight: 4, passingStyle: 'direct', isPlaymaker: false },
+  inverted_winger: { pressingRadius: 120, coverageRadius: 100, pressingIntensity: 0.6, runPattern: 'cut_inside', passingWeight: 4, passingStyle: 'direct', isPlaymaker: false },
+  wide_playmaker: { pressingRadius: 110, coverageRadius: 120, pressingIntensity: 0.45, runPattern: 'underlap', passingWeight: 5, passingStyle: 'progressive', isPlaymaker: true },
   // ST
-  advanced_forward: { pressingRadius: 150, coverageRadius: 60, pressingIntensity: 0.8, runPattern: 'hold_line', passingWeight: 2, passingStyle: 'direct', isPlaymaker: false },
-  complete_forward: { pressingRadius: 140, coverageRadius: 80, pressingIntensity: 0.7, runPattern: 'late_box', passingWeight: 3, passingStyle: 'direct', isPlaymaker: false },
-  deep_lying_forward: { pressingRadius: 130, coverageRadius: 100, pressingIntensity: 0.6, runPattern: 'drop_deep', passingWeight: 4, passingStyle: 'progressive', isPlaymaker: false },
-  pressing_forward: { pressingRadius: 180, coverageRadius: 70, pressingIntensity: 1.0, runPattern: 'hold_line', passingWeight: 2, passingStyle: 'direct', isPlaymaker: false },
-  target_forward: { pressingRadius: 100, coverageRadius: 80, pressingIntensity: 0.5, runPattern: 'hold_line', passingWeight: 2, passingStyle: 'direct', isPlaymaker: false },
-  poacher: { pressingRadius: 100, coverageRadius: 50, pressingIntensity: 0.3, runPattern: 'hold_line', passingWeight: 1, passingStyle: 'direct', isPlaymaker: false },
-  false_nine: { pressingRadius: 130, coverageRadius: 100, pressingIntensity: 0.6, runPattern: 'drop_deep', passingWeight: 5, passingStyle: 'progressive', isPlaymaker: true },
+  advanced_forward: { pressingRadius: 160, coverageRadius: 70, pressingIntensity: 0.85, runPattern: 'in_behind', passingWeight: 3, passingStyle: 'direct', isPlaymaker: false },
+  complete_forward: { pressingRadius: 150, coverageRadius: 90, pressingIntensity: 0.75, runPattern: 'in_behind', passingWeight: 4, passingStyle: 'direct', isPlaymaker: false },
+  deep_lying_forward: { pressingRadius: 140, coverageRadius: 110, pressingIntensity: 0.65, runPattern: 'drop_deep', passingWeight: 5, passingStyle: 'progressive', isPlaymaker: false },
+  pressing_forward: { pressingRadius: 190, coverageRadius: 80, pressingIntensity: 1.0, runPattern: 'in_behind', passingWeight: 3, passingStyle: 'direct', isPlaymaker: false },
+  target_forward: { pressingRadius: 110, coverageRadius: 80, pressingIntensity: 0.5, runPattern: 'hold_line', passingWeight: 3, passingStyle: 'direct', isPlaymaker: false },
+  poacher: { pressingRadius: 110, coverageRadius: 60, pressingIntensity: 0.4, runPattern: 'in_behind', passingWeight: 2, passingStyle: 'direct', isPlaymaker: false },
+  false_nine: { pressingRadius: 140, coverageRadius: 110, pressingIntensity: 0.65, runPattern: 'drop_deep', passingWeight: 6, passingStyle: 'progressive', isPlaymaker: true },
 };
 
 function getEnhancedSlots(
-  slots: Array<{ x: number; y: number; group: PositionGroup; position: string; roleId?: string; duty?: Duty }>
+  rawSlots: Array<{
+    x: number;
+    y: number;
+    group: PositionGroup;
+    position: string;
+    slotId: string;
+    roleId?: string;
+    duty?: Duty;
+    instructions?: string[];
+    playerId?: string;
+    playerName?: string;
+    shirtNumber?: number;
+  }>,
+  teamInstructions?: TeamInstructionState,
+  phase: 'ip' | 'oop' | 'transition' = 'ip'
 ): EnhancedSlot[] {
-  return slots.map(s => {
-    const roleId = s.roleId || 'cm_central';
-    const config = ROLE_OVERLAY_CONFIG[roleId] || ROLE_OVERLAY_CONFIG.cm_central;
+  return rawSlots.map(s => {
+    const roleId = s.roleId || getDefaultRole(s.position);
+    const baseConfig = ROLE_OVERLAY_CONFIG[roleId] || ROLE_OVERLAY_CONFIG.cm_central;
     const roleDef = getRoleDef(roleId);
+    const instructions = s.instructions || [];
     const isAtt = s.group === 'ATT';
     const isDef = s.group === 'DEF';
     const isMid = s.group === 'MID';
+    const isTop = s.y < VB_H / 2; // Left side of pitch (top in landscape)
 
-    // Adjust by duty
+    // Dynamic Team Instructions Impact
+    const ipToggles = teamInstructions?.ipToggles || {};
+    const oopSliders = teamInstructions?.oopSliders || {};
+    const ipSliders = teamInstructions?.ipSliders || {};
+
+    // Determine Run Pattern
+    let pattern = baseConfig.runPattern;
+
+    // Check individual player instructions overrides
+    if (instructions.includes('cut_inside')) {
+      pattern = 'cut_inside';
+    } else if (instructions.includes('get_further_fwd')) {
+      pattern = isAtt ? 'in_behind' : 'late_box';
+    } else if (instructions.includes('move_to_channels')) {
+      pattern = 'half_space';
+    } else if (instructions.includes('hold_position')) {
+      pattern = 'hold_line';
+    } else if (instructions.includes('run_wide')) {
+      pattern = 'overlap';
+    } else {
+      // Check team instruction toggles
+      if (['RB', 'RWB', 'LB', 'LWB'].includes(s.position)) {
+        const isRight = s.position.startsWith('R');
+        if (isRight && ipToggles.underlap_right) pattern = 'underlap';
+        else if (!isRight && ipToggles.underlap_left) pattern = 'underlap';
+        else if (isRight && ipToggles.overlap_right) pattern = 'overlap';
+        else if (!isRight && ipToggles.overlap_left) pattern = 'overlap';
+      }
+      if (s.position === 'CB' && ipToggles.play_out_back) {
+        pattern = 'split_build_up';
+      }
+      if (['LW', 'RW', 'LM', 'RM'].includes(s.position) && ipToggles.work_into_box) {
+        pattern = 'cut_inside';
+      }
+    }
+
+    // Duty Adjustments
     let pressingMult = 1.0;
     let coverageMult = 1.0;
-    if (s.duty === 'attack') { pressingMult = 1.2; coverageMult = 0.8; }
-    else if (s.duty === 'defend') { pressingMult = 0.8; coverageMult = 1.2; }
-    else if (s.duty === 'support') { pressingMult = 1.0; coverageMult = 1.0; }
+    if (s.duty === 'attack') {
+      pressingMult = 1.25;
+      coverageMult = 0.85;
+      if (pattern === 'channel') pattern = 'late_box';
+    } else if (s.duty === 'defend') {
+      pressingMult = 0.8;
+      coverageMult = 1.25;
+      if (pattern === 'overlap' && s.group === 'DEF') pattern = 'cover';
+    }
 
-    // Adjust by horizontal position (more forward/left = more pressing)
-    // In landscape: attacking direction is negative x (left-to-right)
-    const horizontalFactor = Math.max(0.5, 1.5 - (s.x / VB_W)); // 1 at left, 0.5 at right
+    // Team Pressing Slider (1-20)
+    const teamPressSlider = oopSliders.pressing ?? 10;
+    const teamPressFactor = 0.6 + (teamPressSlider / 20) * 0.8; // 0.64 to 1.4
+
+    // Horizontal position bonus (further forward = more pressing intensity)
+    const forwardFactor = Math.max(0.6, 1.4 - s.x / VB_W);
+
+    const calculatedPressing = Math.min(
+      1,
+      baseConfig.pressingIntensity * pressingMult * teamPressFactor * forwardFactor
+    );
 
     return {
       ...s,
       roleId,
+      duty: s.duty || 'support',
+      instructions,
       roleDef,
-      isPlaymaker: config.isPlaymaker,
-      isAttacker: isAtt || (isMid && config.runPattern !== 'none' && config.runPattern !== 'cover'),
-      isDefender: isDef || config.runPattern === 'cover',
-      pressingIntensity: Math.min(1, config.pressingIntensity * pressingMult * horizontalFactor),
-      coverageRadius: config.coverageRadius * coverageMult,
-      runPattern: config.runPattern,
-      passingWeight: config.passingWeight,
-      passingStyle: config.passingStyle,
+      isPlaymaker: baseConfig.isPlaymaker || ['dlp_deep', 'adv_playmaker', 'regista', 'false_nine', 'libero'].includes(roleId),
+      isAttacker: isAtt || (isMid && ['late_box', 'in_behind', 'half_space'].includes(pattern)),
+      isDefender: isDef || ['anchor', 'half_back', 'cover'].includes(pattern),
+      pressingIntensity: calculatedPressing,
+      coverageRadius: baseConfig.coverageRadius * coverageMult * (1 + (10 - (oopSliders.def_width ?? 10)) * 0.03),
+      runPattern: pattern,
+      passingWeight: baseConfig.passingWeight + (ipSliders.directness && ipSliders.directness > 14 ? 1 : 0),
+      passingStyle: baseConfig.passingStyle,
     };
   });
 }
 
-// ─── Bezier curve helpers ───────────────────────────────────────
-function cubicBezier(x1: number, y1: number, cx1: number, cy1: number, cx2: number, cy2: number, x2: number, y2: number): string {
+function cubicBezier(
+  x1: number,
+  y1: number,
+  cx1: number,
+  cy1: number,
+  cx2: number,
+  cy2: number,
+  x2: number,
+  y2: number
+): string {
   return `M ${x1} ${y1} C ${cx1} ${cy1} ${cx2} ${cy2} ${x2} ${y2}`;
 }
 
@@ -257,18 +388,28 @@ function quadraticBezier(x1: number, y1: number, mx: number, my: number, x2: num
   return `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`;
 }
 
-// ─── Passing Lanes Computation ─────────────────────────────────
 interface PassingLane {
   from: EnhancedSlot;
   to: EnhancedSlot;
-  weight: number;       // 0-1 strength
-  style: 'progressive' | 'recycle' | 'direct' | 'wide';
+  weight: number;
+  style: 'progressive' | 'recycle' | 'direct' | 'wide' | 'switch';
   isBackward: boolean;
   isSideways: boolean;
 }
 
-function computePassingLanes(slots: EnhancedSlot[]): PassingLane[] {
+interface PassingTriangle {
+  p1: EnhancedSlot;
+  p2: EnhancedSlot;
+  p3: EnhancedSlot;
+}
+
+function computePassingLanes(slots: EnhancedSlot[], teamInstructions?: TeamInstructionState): {
+  lanes: PassingLane[];
+  triangles: PassingTriangle[];
+} {
   const lanes: PassingLane[] = [];
+  const directness = teamInstructions?.ipSliders?.directness ?? 10;
+  const directnessMult = 0.7 + (directness / 20) * 0.6; // 0.7 to 1.3
 
   for (let i = 0; i < slots.length; i++) {
     for (let j = i + 1; j < slots.length; j++) {
@@ -278,55 +419,55 @@ function computePassingLanes(slots: EnhancedSlot[]): PassingLane[] {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const dist = Math.hypot(dx, dy);
-      const maxDist = VB_W * 0.35; // Max connection distance (pitch width)
+      const maxDist = VB_W * 0.42;
 
       if (dist > maxDist) continue;
 
-      // Determine if this is a likely passing option
-      // In landscape: attacking direction is negative x (left-to-right)
-      const forwardDiff = a.x - b.x; // positive = forward (towards opponent goal)
-      const lateralDiff = Math.abs(dy);
+      // In landscape: team attacks towards decreasing x (left)
+      const forwardGain = a.x - b.x; // >0 means passing towards opponent goal
+      const lateralDistance = Math.abs(dy);
 
-      // Weight by playmaker status
-      const playmakerBonus = (a.isPlaymaker ? 1.5 : 1) * (b.isPlaymaker ? 1.2 : 1);
-
-      // Weight by passing style compatibility
-      let styleCompat = 1;
-      if (a.passingStyle === 'progressive' && forwardDiff > 30) styleCompat = 1.5;
-      if (a.passingStyle === 'wide' && lateralDiff > 80) styleCompat = 1.5;
-      if (a.passingStyle === 'recycle' && forwardDiff < -20) styleCompat = 1.3;
-      if (a.passingStyle === 'direct' && forwardDiff > 80) styleCompat = 1.5;
-
-      // Position-based affinity
-      let posAffinity = 1;
-      // Midfielders connect to everyone
-      if (a.group === 'MID' && b.group !== 'GK') posAffinity = 1.3;
-      // Defenders to midfield
-      if (a.group === 'DEF' && b.group === 'MID') posAffinity = 1.4;
-      // Midfield to attack
-      if (a.group === 'MID' && b.group === 'ATT') posAffinity = 1.4;
-      // Attackers don't pass backward much
-      if (a.group === 'ATT' && b.group !== 'ATT') posAffinity = 0.4;
-      // GK distribution
-      if (a.group === 'GK' && (b.group === 'DEF' || b.group === 'MID')) posAffinity = 1.5;
-
-      const baseWeight = (1 - dist / maxDist) * playmakerBonus * styleCompat * posAffinity *
-                        (a.passingWeight / 4) * (b.passingWeight / 4);
-
-      if (baseWeight < 0.15) continue; // Filter weak connections
-
-      const isBackward = forwardDiff < -20;
-      const isSideways = Math.abs(forwardDiff) < 30 && lateralDiff > 50;
+      const playmakerBonus = (a.isPlaymaker ? 1.4 : 1) * (b.isPlaymaker ? 1.2 : 1);
 
       let style: PassingLane['style'] = 'progressive';
-      if (isBackward) style = 'recycle';
-      else if (isSideways) style = 'wide';
-      else if (forwardDiff > 60) style = 'direct';
+      let isBackward = false;
+      let isSideways = false;
+
+      if (forwardGain < -20) {
+        style = 'recycle';
+        isBackward = true;
+      } else if (lateralDistance > 220) {
+        style = 'switch';
+      } else if (Math.abs(forwardGain) < 35 && lateralDistance > 60) {
+        style = 'wide';
+        isSideways = true;
+      } else if (forwardGain > 65) {
+        style = 'direct';
+      }
+
+      // Positional affinities
+      let posAffinity = 1.0;
+      if (a.group === 'GK' && (b.group === 'DEF' || b.group === 'MID')) posAffinity = 1.6;
+      if (a.group === 'DEF' && b.group === 'MID') posAffinity = 1.5;
+      if (a.group === 'MID' && b.group === 'ATT') posAffinity = 1.5;
+      if (a.group === 'MID' && b.group === 'MID') posAffinity = 1.4;
+      if (a.group === 'ATT' && b.group === 'ATT') posAffinity = 1.3;
+
+      let weight =
+        (1 - dist / maxDist) *
+        playmakerBonus *
+        posAffinity *
+        ((a.passingWeight + b.passingWeight) / 8);
+
+      if (style === 'direct') weight *= directnessMult;
+      if (style === 'recycle' && directness > 15) weight *= 0.7;
+
+      if (weight < 0.22) continue;
 
       lanes.push({
         from: a,
         to: b,
-        weight: Math.min(1, baseWeight),
+        weight: Math.min(1, weight),
         style,
         isBackward,
         isSideways,
@@ -334,251 +475,255 @@ function computePassingLanes(slots: EnhancedSlot[]): PassingLane[] {
     }
   }
 
-  return lanes;
-}
+  // Detect Passing Triangles (Rondos)
+  const triangles: PassingTriangle[] = [];
+  const outfield = slots.filter(s => s.group !== 'GK');
+  for (let i = 0; i < outfield.length; i++) {
+    for (let j = i + 1; j < outfield.length; j++) {
+      for (let k = j + 1; k < outfield.length; k++) {
+        const p1 = outfield[i];
+        const p2 = outfield[j];
+        const p3 = outfield[k];
 
-// ─── Pressing Zones Computation ────────────────────────────────
-interface PressingZone {
-  slot: EnhancedSlot;
-  radius: number;
-  intensity: number;
-  color: string;
-}
+        const d12 = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        const d23 = Math.hypot(p2.x - p3.x, p2.y - p3.y);
+        const d31 = Math.hypot(p3.x - p1.x, p3.y - p1.y);
 
-// ─── Coverage Zones (Voronoi-like) ──────────────────────────────
-interface CoverageZone {
-  slot: EnhancedSlot;
-  polygon: { x: number; y: number }[];
-  color: string;
-}
-
-function computeCoverageZones(slots: EnhancedSlot[]): CoverageZone[] {
-  // Simplified rectangular/zonal coverage based on role
-  const zones: CoverageZone[] = [];
-
-  const defenders = slots.filter(s => s.group === 'DEF' || s.runPattern === 'cover' || s.isDefender);
-  const midfielders = slots.filter(s => s.group === 'MID' && !s.isDefender);
-
-  // Defender zones - central and wide channels (landscape: vertical channels)
-  defenders.forEach(s => {
-    const isWide = s.y < VB_H * 0.3 || s.y > VB_H * 0.7;
-    const isCentral = !isWide;
-
-    let poly: { x: number; y: number }[];
-
-    if (isWide) {
-      // Fullback/wingback wide coverage (top/bottom touchlines)
-      const top = s.y < VB_H / 2;
-      const edgeY = top ? 40 : VB_H - 40;
-      const centerY = s.y;
-      poly = [
-        { x: s.x + 60, y: edgeY },
-        { x: s.x, y: centerY + (top ? 60 : -60) },
-        { x: s.x - 100, y: centerY + (top ? 80 : -80) },
-        { x: s.x - 80, y: edgeY },
-      ];
-    } else if (s.position === 'CB') {
-      // CB central channel (vertical strip)
-      poly = [
-        { x: s.x + 50, y: s.y - 70 },
-        { x: s.x + 50, y: s.y + 70 },
-        { x: s.x - 120, y: s.y + 50 },
-        { x: s.x - 120, y: s.y - 50 },
-      ];
-    } else {
-      // Generic defensive coverage
-      poly = [
-        { x: s.x + 40, y: s.y - 50 },
-        { x: s.x + 40, y: s.y + 50 },
-        { x: s.x - 80, y: s.y + 40 },
-        { x: s.x - 80, y: s.y - 40 },
-      ];
+        if (d12 < 240 && d23 < 240 && d31 < 240) {
+          triangles.push({ p1, p2, p3 });
+        }
+      }
     }
+  }
 
-    zones.push({
-      slot: s,
-      polygon: poly,
-      color: 'rgba(74,144,226,0.12)',
-    });
-  });
-
-  // Midfielder zones - vertical bands (landscape)
-  midfielders.forEach(s => {
-    const half = s.x < VB_W / 2 ? 'attacking' : 'defensive';
-    const bandLeft = half === 'attacking' ? s.x - 100 : s.x - 60;
-    const bandRight = half === 'attacking' ? s.x + 20 : s.x + 80;
-
-    const poly = [
-      { x: bandLeft, y: Math.max(80, s.y - 120) },
-      { x: bandRight, y: Math.max(80, s.y - 120) },
-      { x: bandRight, y: Math.min(VB_H - 80, s.y + 100) },
-      { x: bandLeft, y: Math.min(VB_H - 80, s.y + 100) },
-    ];
-
-    zones.push({
-      slot: s,
-      polygon: poly,
-      color: 'rgba(74,222,128,0.1)',
-    });
-  });
-
-  return zones;
+  return { lanes, triangles: triangles.slice(0, 6) };
 }
 
-// ─── Movement Runs Computation ──────────────────────────────────
 interface MovementRun {
   slot: EnhancedSlot;
   path: string;
   color: string;
+  markerId: string;
   strokeWidth: number;
-  dashArray?: string;
-  label?: string;
+  dashArray: string;
+  label: string;
+  targetX: number;
+  targetY: number;
+  midX: number;
+  midY: number;
 }
 
-function computeMovementRuns(slots: EnhancedSlot[]): MovementRun[] {
+function computeMovementRuns(slots: EnhancedSlot[], teamInstructions?: TeamInstructionState): MovementRun[] {
   const runs: MovementRun[] = [];
+  const tempo = teamInstructions?.ipSliders?.tempo ?? 10;
+  const directness = teamInstructions?.ipSliders?.directness ?? 10;
+  const runDistFactor = 0.85 + (directness / 20) * 0.35; // 0.85 to 1.2
 
-  slots.filter(s => s.runPattern !== 'none' && s.group !== 'GK').forEach(s => {
-    // In landscape: attacking direction is negative x (left-to-right)
-    const isAttackingHalf = s.x < VB_W / 2;
-    const isTop = s.y < VB_H / 2;
-    const sign = isTop ? -1 : 1; // direction along y-axis
+  slots.forEach(s => {
+    if (s.group === 'GK' && s.runPattern !== 'sweep') return;
+
+    const startX = s.x;
+    const startY = s.y;
+    const isTop = s.y < VB_H / 2; // Left side
+    const sign = isTop ? -1 : 1;
 
     let path = '';
-    let color = 'rgba(255,255,255,0.6)';
-    let strokeWidth = 2;
-    let dashArray: string | undefined;
-    let label: string | undefined;
+    let color = '#fbbf24'; // Amber default
+    let markerId = 'arrow-amber';
+    let strokeWidth = 2.8;
+    let dashArray = '7 4';
+    let label = '';
+    let targetX = startX;
+    let targetY = startY;
+    let midX = startX;
+    let midY = startY;
 
     switch (s.runPattern) {
       case 'overlap': {
-        // Wide player runs forward along touchline (top/bottom)
-        const startX = s.x;
-        const startY = s.y;
-        const endX = Math.max(50, s.x - 280); // Move forward (left)
-        const endY = isTop ? 55 : VB_H - 55; // Move to touchline
-        const ctrlX = (startX + endX) / 2;
-        const ctrlY = startY + sign * 30;
-        path = quadraticBezier(startX, startY, ctrlX, ctrlY, endX, endY);
-        color = 'rgba(251,191,36,0.8)'; // amber
-        label = 'Overlap';
+        // High surge along touchline
+        targetX = Math.max(70, startX - 250 * runDistFactor);
+        targetY = isTop ? 65 : VB_H - 65;
+        const ctrlX = (startX + targetX) / 2 + 15;
+        const ctrlY = startY + sign * 35;
+        path = quadraticBezier(startX, startY, ctrlX, ctrlY, targetX, targetY);
+        color = '#10b981'; // Emerald
+        markerId = 'arrow-emerald';
+        label = s.group === 'DEF' ? `Overlap (${s.position})` : 'Touchline Sprint';
+        midX = ctrlX;
+        midY = ctrlY;
         break;
       }
       case 'underlap': {
-        // Inverted FB/WB cuts inside (toward center)
-        const startX = s.x;
-        const startY = s.y;
-        const endX = s.x - 180; // Move forward
-        const endY = s.y + sign * (-100); // Move toward center
-        const ctrlX = s.x - 80;
-        const ctrlY = s.y + sign * (-40);
-        path = quadraticBezier(startX, startY, ctrlX, ctrlY, endX, endY);
-        color = 'rgba(168,85,247,0.8)'; // purple
-        label = 'Underlap';
+        // Inverted run cutting into half-space
+        targetX = Math.max(90, startX - 210 * runDistFactor);
+        targetY = isTop ? 220 : VB_H - 220; // Drifts towards center
+        const ctrlX = startX - 70;
+        const ctrlY = startY + sign * (-25);
+        path = quadraticBezier(startX, startY, ctrlX, ctrlY, targetX, targetY);
+        color = '#a855f7'; // Purple
+        markerId = 'arrow-purple';
+        label = `Underlap (${s.position})`;
+        midX = ctrlX;
+        midY = ctrlY;
         break;
       }
       case 'cut_inside': {
-        // Winger/IF cuts inside
-        const startX = s.x;
-        const startY = s.y;
-        const endX = s.x - 200; // Move forward
-        const endY = s.y + sign * (-120); // Move toward center
-        const ctrlX = s.x - 60;
-        const ctrlY = s.y + sign * (-60);
-        path = quadraticBezier(startX, startY, ctrlX, ctrlY, endX, endY);
-        color = 'rgba(239,68,68,0.85)'; // red
-        strokeWidth = 2.5;
-        label = 'Cut Inside';
+        // Diagonal cut towards penalty box
+        targetX = Math.max(65, startX - 220 * runDistFactor);
+        targetY = isTop ? 280 : VB_H - 280;
+        const ctrlX = startX - 85;
+        const ctrlY = startY + sign * (-55);
+        path = quadraticBezier(startX, startY, ctrlX, ctrlY, targetX, targetY);
+        color = '#f43f5e'; // Rose
+        markerId = 'arrow-rose';
+        label = `Cut Inside (${s.position})`;
+        midX = ctrlX;
+        midY = ctrlY;
         break;
       }
       case 'half_space': {
-        // Mezzala/AP runs into half-space
-        const startX = s.x;
-        const startY = s.y;
-        const halfSpaceY = isTop ? VB_H * 0.35 : VB_H * 0.65;
-        const endX = Math.max(80, s.x - 220); // Move forward
-        const endY = halfSpaceY;
-        const ctrlX = s.x - 100;
-        const ctrlY = (startY + endY) / 2 + sign * 20;
-        path = quadraticBezier(startX, startY, ctrlX, ctrlY, endX, endY);
-        color = 'rgba(34,197,94,0.85)'; // green
-        strokeWidth = 2.5;
-        label = 'Half-Space Run';
-        dashArray = '8 4';
+        // Mezzala / AP channel surge
+        targetX = Math.max(100, startX - 200 * runDistFactor);
+        targetY = isTop ? 200 : VB_H - 200;
+        const ctrlX = startX - 80;
+        const ctrlY = (startY + targetY) / 2 + sign * 15;
+        path = quadraticBezier(startX, startY, ctrlX, ctrlY, targetX, targetY);
+        color = '#06b6d4'; // Cyan
+        markerId = 'arrow-cyan';
+        label = 'Half-Space Surge';
+        midX = ctrlX;
+        midY = ctrlY;
         break;
       }
       case 'late_box': {
-        // Box-to-box, mezzala, shadow striker late run
-        const startX = s.x;
-        const startY = s.y;
-        const endX = Math.max(60, s.x - 200);
-        const endY = s.y + (Math.random() - 0.5) * 60;
-        const ctrlX = s.x - 80;
-        const ctrlY = startY + sign * 30;
-        path = quadraticBezier(startX, startY, ctrlX, ctrlY, endX, endY);
-        color = 'rgba(59,130,246,0.8)'; // blue
-        label = 'Late Run';
+        // BBM box-to-box arrival
+        targetX = Math.max(75, startX - 240 * runDistFactor);
+        targetY = startY + (isTop ? 25 : -25);
+        const ctrlX = startX - 100;
+        const ctrlY = startY + (isTop ? 10 : -10);
+        path = quadraticBezier(startX, startY, ctrlX, ctrlY, targetX, targetY);
+        color = '#38bdf8'; // Sky Blue
+        markerId = 'arrow-blue';
+        label = `Box Arrival (${s.position})`;
+        midX = ctrlX;
+        midY = ctrlY;
         break;
       }
-      case 'hold_line': {
-        // Striker stays on shoulder - small checking run
-        const startX = s.x;
-        const startY = s.y;
-        const endX = Math.max(40, s.x - 30);
-        const endY = s.y + (isTop ? -15 : 15);
-        const ctrlX = s.x - 15;
+      case 'in_behind': {
+        // Striker piercing run
+        targetX = Math.max(50, startX - 180 * runDistFactor);
+        targetY = startY + (isTop ? -20 : 20);
+        const ctrlX = startX - 70;
         const ctrlY = startY;
-        path = quadraticBezier(startX, startY, ctrlX, ctrlY, endX, endY);
-        color = 'rgba(249,115,22,0.7)'; // orange
-        dashArray = '4 3';
-        label = 'Shoulder Check';
+        path = quadraticBezier(startX, startY, ctrlX, ctrlY, targetX, targetY);
+        color = '#f59e0b'; // Amber
+        markerId = 'arrow-amber';
+        label = `In Behind (${s.position})`;
+        midX = ctrlX;
+        midY = ctrlY;
         break;
       }
       case 'drop_deep': {
-        // False 9, DLF drops deep
-        const startX = s.x;
-        const startY = s.y;
-        const endX = Math.min(VB_W / 2, s.x + 100); // Drop back (right)
-        const endY = s.y;
-        const ctrlX = (startX + endX) / 2;
-        const ctrlY = s.y + sign * 20;
-        path = quadraticBezier(startX, startY, ctrlX, ctrlY, endX, endY);
-        color = 'rgba(236,72,153,0.75)'; // pink
-        strokeWidth = 2;
-        dashArray = '6 3';
-        label = 'Drop Deep';
+        // False 9 dropping deep to create space (positive x = dropping towards own half!)
+        targetX = Math.min(540, startX + 110);
+        targetY = startY;
+        const ctrlX = (startX + targetX) / 2;
+        const ctrlY = startY + sign * 25;
+        path = quadraticBezier(startX, startY, ctrlX, ctrlY, targetX, targetY);
+        color = '#ec4899'; // Pink
+        markerId = 'arrow-rose';
+        label = `Drop Deep (${s.position})`;
+        midX = ctrlX;
+        midY = ctrlY;
+        break;
+      }
+      case 'hold_line': {
+        // Target forward holding defender
+        targetX = Math.max(45, startX - 40);
+        targetY = startY;
+        path = `M ${startX} ${startY} L ${targetX} ${targetY}`;
+        color = '#eab308'; // Yellow
+        markerId = 'arrow-amber';
+        label = 'Pin Defender';
+        midX = (startX + targetX) / 2;
+        midY = startY;
+        break;
+      }
+      case 'split_build_up': {
+        // CB splitting wide for build-up
+        targetX = startX + 25;
+        targetY = startY + sign * 75;
+        path = quadraticBezier(startX, startY, startX + 10, targetY, targetX, targetY);
+        color = '#10b981';
+        markerId = 'arrow-emerald';
+        label = 'Split Build-Up';
+        midX = (startX + targetX) / 2;
+        midY = (startY + targetY) / 2;
+        break;
+      }
+      case 'channel': {
+        // BPD/Libero progressive carry
+        targetX = startX - 130 * runDistFactor;
+        targetY = startY;
+        path = `M ${startX} ${startY} L ${targetX} ${targetY}`;
+        color = '#06b6d4';
+        markerId = 'arrow-cyan';
+        label = 'Progressive Carry';
+        midX = (startX + targetX) / 2;
+        midY = startY;
         break;
       }
       case 'cover': {
-        // Carrilero, libero, cover defender - lateral shift
-        const startX = s.x;
-        const startY = s.y;
-        const endX = s.x + (isAttackingHalf ? 40 : -40);
-        const endY = s.y + sign * 80;
-        const ctrlX = startX + (isAttackingHalf ? -20 : 20);
-        const ctrlY = (startY + endY) / 2;
-        path = quadraticBezier(startX, startY, ctrlX, ctrlY, endX, endY);
-        color = 'rgba(100,116,139,0.6)'; // slate
-        dashArray = '5 4';
-        label = 'Cover Shift';
+        // Defensive sliding cover
+        targetX = startX + 45;
+        targetY = startY + sign * 45;
+        path = quadraticBezier(startX, startY, startX + 20, startY + sign * 20, targetX, targetY);
+        color = '#64748b'; // Slate
+        markerId = 'arrow-white';
+        label = 'Rest Defense';
+        midX = (startX + targetX) / 2;
+        midY = (startY + targetY) / 2;
         break;
       }
       case 'sweep': {
         // Sweeper keeper
-        const startX = s.x;
-        const startY = s.y;
-        const endX = s.x - 60;
-        const endY = s.y + (Math.random() - 0.5) * 100;
-        path = quadraticBezier(startX, startY, s.x - 30, (startY + endY) / 2, endX, endY);
-        color = 'rgba(251,191,36,0.6)';
-        dashArray = '8 6';
-        label = 'Sweep';
+        targetX = startX - 95;
+        targetY = startY;
+        path = `M ${startX} ${startY} L ${targetX} ${targetY}`;
+        color = '#fbbf24';
+        markerId = 'arrow-amber';
+        label = 'Sweeper Line';
+        midX = (startX + targetX) / 2;
+        midY = startY;
         break;
+      }
+      default: {
+        // Gentle tactical support vector
+        targetX = startX - 80 * runDistFactor;
+        targetY = startY;
+        path = `M ${startX} ${startY} L ${targetX} ${targetY}`;
+        color = '#94a3b8';
+        markerId = 'arrow-white';
+        label = 'Support';
+        midX = (startX + targetX) / 2;
+        midY = startY;
       }
     }
 
     if (path) {
-      runs.push({ slot: s, path, color, strokeWidth, dashArray, label });
+      runs.push({
+        slot: s,
+        path,
+        color,
+        markerId,
+        strokeWidth,
+        dashArray,
+        label,
+        targetX,
+        targetY,
+        midX,
+        midY,
+      });
     }
   });
 
@@ -591,28 +736,89 @@ function PitchOverlays({
   showOverlays = [],
   ipSlots,
   oopSlots,
+  teamInstructions,
+  phase,
   transitionProgress = 0,
 }: {
-  slots: Array<{ x: number; y: number; group: PositionGroup; position: string; roleId?: string; duty?: Duty }>;
+  slots: Array<{
+    x: number;
+    y: number;
+    group: PositionGroup;
+    position: string;
+    slotId: string;
+    roleId?: string;
+    duty?: Duty;
+    instructions?: string[];
+    playerId?: string;
+    playerName?: string;
+    shirtNumber?: number;
+  }>;
   visualMode: VisualizationMode;
   showOverlays?: string[];
-  ipSlots?: Array<{ x: number; y: number; group: PositionGroup; position: string; roleId?: string; duty?: Duty; slotId?: string }>;
-  oopSlots?: Array<{ x: number; y: number; group: PositionGroup; position: string; roleId?: string; duty?: Duty; slotId?: string }>;
+  ipSlots?: Array<{
+    x: number;
+    y: number;
+    group: PositionGroup;
+    position: string;
+    slotId: string;
+    roleId?: string;
+    duty?: Duty;
+    playerId?: string;
+    playerName?: string;
+    shirtNumber?: number;
+  }>;
+  oopSlots?: Array<{
+    x: number;
+    y: number;
+    group: PositionGroup;
+    position: string;
+    slotId: string;
+    roleId?: string;
+    duty?: Duty;
+    playerId?: string;
+    playerName?: string;
+    shirtNumber?: number;
+  }>;
+  teamInstructions?: TeamInstructionState;
+  phase: 'ip' | 'oop' | 'transition';
   transitionProgress?: number;
 }) {
-  const showLanes = visualMode === 'passing_lanes' || showOverlays.includes('passing') || showOverlays.includes('passing_lanes');
-  const showZones = visualMode === 'pressing_zones' || showOverlays.includes('zones') || showOverlays.includes('pressing_zones');
+  const showLanes =
+    visualMode === 'passing_lanes' || showOverlays.includes('passing') || showOverlays.includes('passing_lanes');
+  const showZones =
+    visualMode === 'pressing_zones' || showOverlays.includes('zones') || showOverlays.includes('pressing_zones');
   const showCoverage = visualMode === 'coverage' || showOverlays.includes('coverage');
-  const showMovement = visualMode === 'movement' || showOverlays.includes('arrows') || showOverlays.includes('movement');
+  const showMovement =
+    visualMode === 'movement' || showOverlays.includes('arrows') || showOverlays.includes('movement');
   const isTransition = visualMode === 'transition';
 
-  // Enhance slots with role/duty data
-  const enhancedSlots = getEnhancedSlots(slots);
-  const passingLanes = computePassingLanes(enhancedSlots);
-  const movementRuns = computeMovementRuns(enhancedSlots);
-  const coverageZones = computeCoverageZones(enhancedSlots);
+  // Enhanced slots with tactical instructions
+  const enhancedSlots = useMemo(
+    () => getEnhancedSlots(slots, teamInstructions, phase),
+    [slots, teamInstructions, phase]
+  );
 
-  // ─── TRANSITION MORPH COMPUTATION ───
+  const { lanes: passingLanes, triangles: passingTriangles } = useMemo(
+    () => computePassingLanes(enhancedSlots, teamInstructions),
+    [enhancedSlots, teamInstructions]
+  );
+
+  const movementRuns = useMemo(
+    () => computeMovementRuns(enhancedSlots, teamInstructions),
+    [enhancedSlots, teamInstructions]
+  );
+
+  // Landscape: own goal is at PITCH_RIGHT (~990), opponent goal at PITCH_LEFT (~30)
+  // High defensive line pushes leftward (lower x). Deep line stays near right goal (higher x).
+  const defLineSlider = teamInstructions?.oopSliders?.def_line ?? 10;
+  const lineEngageSlider = teamInstructions?.oopSliders?.line_engage ?? 10;
+
+  // def_line: 1 (deep) = 870, 20 (step up) = 610
+  const defLineX = 870 - ((defLineSlider - 1) / 19) * 260;
+
+  // line_engage: 1 (low block) = 540, 20 (high press) = 260
+  const lineEngageX = 540 - ((lineEngageSlider - 1) / 19) * 280;
+
   interface TransitionMorph {
     fromX: number;
     fromY: number;
@@ -621,167 +827,326 @@ function PitchOverlays({
     fromSlotId: string;
     toSlotId: string;
     position: string;
+    roleId?: string;
     playerName?: string;
+    shirtNumber?: number;
+    group: PositionGroup;
   }
 
-  const transitionMorphs = React.useMemo((): TransitionMorph[] => {
+  const transitionMorphs = useMemo((): TransitionMorph[] => {
     if (!ipSlots || !oopSlots) return [];
 
+    const matchedOopSlotIds = new Set<string>();
     const morphs: TransitionMorph[] = [];
 
-    // Match IP slots to OOP slots by position
-    ipSlots.forEach(ipSlot => {
-      const oopMatch = oopSlots.find(o => o.position === ipSlot.position);
+    // Step 1: Match by assigned playerId if available
+    ipSlots.forEach(ip => {
+      if (ip.playerId) {
+        const oopMatch = oopSlots.find(
+          o => !matchedOopSlotIds.has(o.slotId) && o.playerId && o.playerId === ip.playerId
+        );
+        if (oopMatch) {
+          matchedOopSlotIds.add(oopMatch.slotId);
+          morphs.push({
+            fromX: ip.x,
+            fromY: ip.y,
+            toX: oopMatch.x,
+            toY: oopMatch.y,
+            fromSlotId: ip.slotId,
+            toSlotId: oopMatch.slotId,
+            position: ip.position,
+            roleId: ip.roleId,
+            playerName: ip.playerName,
+            shirtNumber: ip.shirtNumber,
+            group: ip.group,
+          });
+        }
+      }
+    });
+
+    // Step 2: Match remaining by exact position string
+    ipSlots.forEach(ip => {
+      const alreadyMatched = morphs.some(m => m.fromSlotId === ip.slotId);
+      if (alreadyMatched) return;
+
+      const oopMatch = oopSlots.find(o => !matchedOopSlotIds.has(o.slotId) && o.position === ip.position);
       if (oopMatch) {
+        matchedOopSlotIds.add(oopMatch.slotId);
         morphs.push({
-          fromX: ipSlot.x,
-          fromY: ipSlot.y,
+          fromX: ip.x,
+          fromY: ip.y,
           toX: oopMatch.x,
           toY: oopMatch.y,
-          fromSlotId: ipSlot.slotId || '',
-          toSlotId: oopMatch.slotId || '',
-          position: ipSlot.position,
+          fromSlotId: ip.slotId,
+          toSlotId: oopMatch.slotId,
+          position: ip.position,
+          roleId: ip.roleId,
+          playerName: ip.playerName,
+          shirtNumber: ip.shirtNumber,
+          group: ip.group,
         });
+      }
+    });
+
+    // Step 3: Match remaining by Position Group hierarchy
+    ipSlots.forEach(ip => {
+      const alreadyMatched = morphs.some(m => m.fromSlotId === ip.slotId);
+      if (alreadyMatched) return;
+
+      const groupMatch = oopSlots.find(o => !matchedOopSlotIds.has(o.slotId) && o.group === ip.group);
+      if (groupMatch) {
+        matchedOopSlotIds.add(groupMatch.slotId);
+        morphs.push({
+          fromX: ip.x,
+          fromY: ip.y,
+          toX: groupMatch.x,
+          toY: groupMatch.y,
+          fromSlotId: ip.slotId,
+          toSlotId: groupMatch.slotId,
+          position: ip.position,
+          roleId: ip.roleId,
+          playerName: ip.playerName,
+          shirtNumber: ip.shirtNumber,
+          group: ip.group,
+        });
+      } else {
+        // Nearest available unmatched slot
+        const fallback = oopSlots.find(o => !matchedOopSlotIds.has(o.slotId));
+        if (fallback) {
+          matchedOopSlotIds.add(fallback.slotId);
+          morphs.push({
+            fromX: ip.x,
+            fromY: ip.y,
+            toX: fallback.x,
+            toY: fallback.y,
+            fromSlotId: ip.slotId,
+            toSlotId: fallback.slotId,
+            position: ip.position,
+            roleId: ip.roleId,
+            playerName: ip.playerName,
+            shirtNumber: ip.shirtNumber,
+            group: ip.group,
+          });
+        }
       }
     });
 
     return morphs;
   }, [ipSlots, oopSlots]);
 
-  // Compute press shape for OOP (pressing zones in defensive shape)
-  const pressShapeZones = React.useMemo(() => {
-    if (!oopSlots) return [];
-
-    const enhancedOopSlots = getEnhancedSlots(oopSlots);
-    return enhancedOopSlots
-      .filter(s => s.pressingIntensity > 0.15 && s.group !== 'GK')
-      .map(s => ({
-        slot: s,
-        radius: s.coverageRadius * (0.7 + s.pressingIntensity * 0.6),
-        intensity: s.pressingIntensity,
-      }));
-  }, [oopSlots]);
-
   return (
     <g>
-      {/* ─── PASSING LANES ─── */}
+      {/* ─── PASSING LANES OVERLAY ─── */}
       {showLanes && (
         <g clipPath="url(#pitchClip)">
+          {/* Subtle Translucent Passing Triangles */}
+          {passingTriangles.map((tri, idx) => (
+            <polygon
+              key={`tri-${idx}`}
+              points={`${tri.p1.x},${tri.p1.y} ${tri.p2.x},${tri.p2.y} ${tri.p3.x},${tri.p3.y}`}
+              fill="rgba(16, 185, 129, 0.08)"
+              stroke="rgba(16, 185, 129, 0.35)"
+              strokeWidth={1.2}
+              strokeDasharray="4 3"
+            />
+          ))}
+
+          {/* Dynamic Passing Lanes */}
           {passingLanes.map((lane, idx) => {
             const { from, to, weight, style, isBackward, isSideways } = lane;
 
-            // Determine curve control points for natural passing arcs (landscape)
-            const dx = to.x - from.x;
-            const dy = to.y - from.y;
             const midX = (from.x + to.x) / 2;
             const midY = (from.y + to.y) / 2;
-
-            // Progressive passes curve forward (left), backward passes straighter
-            const curveAmount = isBackward ? 0 : (isSideways ? 15 : 30);
-            // Curve upward if in top half, downward if in bottom half
+            const curveAmount = isBackward ? 8 : isSideways ? 18 : 28;
             const curveDirection = from.y < VB_H / 2 ? -1 : 1;
             const ctrlX = midX + (isBackward ? 10 : -10);
             const ctrlY = midY + curveDirection * curveAmount;
 
             const path = quadraticBezier(from.x, from.y, ctrlX, ctrlY, to.x, to.y);
 
-            // Color by style
-            let strokeColor = 'rgba(255,255,255,0.3)';
-            let strokeDash: string | undefined;
+            let strokeColor = '#10b981';
+            let strokeDash = undefined;
+            let strokeWidth = 2 + weight * 2.8;
 
             switch (style) {
               case 'progressive':
-                strokeColor = `rgba(34,197,94,${0.25 + weight * 0.35})`;
-                break;
-              case 'recycle':
-                strokeColor = `rgba(96,165,250,${0.2 + weight * 0.3})`;
-                strokeDash = '6 4';
+                strokeColor = '#10b981'; // Emerald
                 break;
               case 'direct':
-                strokeColor = `rgba(249,115,22,${0.3 + weight * 0.4})`;
-                strokeDash = '10 2';
+                strokeColor = '#f59e0b'; // Amber
+                strokeDash = '12 3';
+                strokeWidth = 2.8 + weight * 3;
+                break;
+              case 'recycle':
+                strokeColor = '#38bdf8'; // Sky Blue
+                strokeDash = '6 4';
                 break;
               case 'wide':
-                strokeColor = `rgba(251,191,36,${0.2 + weight * 0.35})`;
-                strokeDash = '4 3';
+                strokeColor = '#38bdf8';
+                strokeDash = '5 3';
+                break;
+              case 'switch':
+                strokeColor = '#c084fc'; // Purple
+                strokeDash = '8 4';
+                strokeWidth = 2.5 + weight * 2;
                 break;
             }
 
-            const strokeWidth = 1 + weight * 2.5;
-
             return (
-              <path
-                key={`lane-${idx}`}
-                d={path}
-                fill="none"
-                stroke={strokeColor}
-                strokeWidth={strokeWidth}
-                strokeDasharray={strokeDash}
-                opacity={0.6 + weight * 0.4}
-              />
+              <g key={`lane-${idx}`}>
+                {/* Glow backdrop */}
+                <path
+                  d={path}
+                  fill="none"
+                  stroke={strokeColor}
+                  strokeWidth={strokeWidth + 2.5}
+                  strokeOpacity={0.25}
+                  strokeDasharray={strokeDash}
+                />
+                {/* Active animated foreground path */}
+                <path
+                  d={path}
+                  fill="none"
+                  stroke={strokeColor}
+                  strokeWidth={strokeWidth}
+                  strokeOpacity={0.88}
+                  strokeDasharray={strokeDash}
+                  className="animate-pass-flow"
+                />
+              </g>
             );
           })}
 
-          {/* Node highlights for playmakers */}
-          {enhancedSlots.filter(s => s.isPlaymaker).map((s, idx) => (
-            <circle
-              key={`pm-node-${idx}`}
-              cx={s.x} cy={s.y} r={8 + s.passingWeight * 1.5}
-              fill="rgba(34,197,94,0.15)"
-              stroke="rgba(34,197,94,0.5)"
-              strokeWidth={1.5}
-              strokeDasharray="3 3"
-            />
-          ))}
+          {/* Sonar Pulsing Radar Rings on Playmakers */}
+          {enhancedSlots
+            .filter(s => s.isPlaymaker)
+            .map((s, idx) => (
+              <g key={`pm-${idx}`}>
+                <circle
+                  cx={s.x}
+                  cy={s.y}
+                  r={32}
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 4"
+                  opacity={0.65}
+                />
+                <circle
+                  cx={s.x}
+                  cy={s.y}
+                  r={46}
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth={1}
+                  strokeDasharray="2 3"
+                  opacity={0.35}
+                />
+                <text
+                  x={s.x}
+                  y={s.y - 34}
+                  textAnchor="middle"
+                  fontSize={8.5}
+                  fontWeight="700"
+                  fill="#10b981"
+                  style={{ textShadow: '0 1px 3px rgba(0,0,0,0.9)', letterSpacing: '0.05em' }}
+                >
+                  PLAYMAKER
+                </text>
+              </g>
+            ))}
         </g>
       )}
 
-      {/* ─── PRESSING ZONES ─── */}
+      {/* ─── PRESSING ZONES & DEFENSIVE COMPACTNESS OVERLAY ─── */}
       {showZones && (
         <g clipPath="url(#pitchClip)">
+          {/* Team Compactness Shaded Corridor */}
+          <rect
+            x={lineEngageX}
+            y={PITCH_TOP}
+            width={Math.max(10, defLineX - lineEngageX)}
+            height={PITCH_HEIGHT}
+            fill="url(#compactnessGrad)"
+            stroke="rgba(56, 189, 248, 0.2)"
+            strokeWidth={1}
+            strokeDasharray="6 4"
+          />
+
+          {/* Line of Engagement (LoE) */}
+          <line
+            x1={lineEngageX}
+            y1={PITCH_TOP}
+            x2={lineEngageX}
+            y2={PITCH_BOTTOM}
+            stroke="#f43f5e"
+            strokeWidth={2.5}
+            strokeDasharray="8 4"
+            style={{ filter: 'drop-shadow(0 0 6px #f43f5e)' }}
+          />
+          {/* LoE Pill Badge */}
+          <g transform={`translate(${lineEngageX}, ${PITCH_TOP + 20})`}>
+            <rect x={-80} y={-12} width={160} height={22} rx={11} fill="rgba(15, 23, 42, 0.88)" stroke="#f43f5e" strokeWidth={1.5} />
+            <text x={0} y={3} textAnchor="middle" fontSize={9} fontWeight="700" fill="#f43f5e">
+              ENGAGEMENT LINE ({lineEngageSlider}/20)
+            </text>
+          </g>
+
+          {/* Defensive Line (DL) */}
+          <line
+            x1={defLineX}
+            y1={PITCH_TOP}
+            x2={defLineX}
+            y2={PITCH_BOTTOM}
+            stroke="#38bdf8"
+            strokeWidth={2.5}
+            strokeDasharray="8 4"
+            style={{ filter: 'drop-shadow(0 0 6px #38bdf8)' }}
+          />
+          {/* DL Pill Badge */}
+          <g transform={`translate(${defLineX}, ${PITCH_TOP + 20})`}>
+            <rect x={-75} y={-12} width={150} height={22} rx={11} fill="rgba(15, 23, 42, 0.88)" stroke="#38bdf8" strokeWidth={1.5} />
+            <text x={0} y={3} textAnchor="middle" fontSize={9} fontWeight="700" fill="#38bdf8">
+              DEFENSIVE LINE ({defLineSlider}/20)
+            </text>
+          </g>
+
+          {/* Pressing Zones Heatmaps around Players */}
           {enhancedSlots
-            .filter(s => s.pressingIntensity > 0.15 && s.group !== 'GK')
+            .filter(s => s.group !== 'GK' && s.pressingIntensity > 0.2)
             .map((s, idx) => {
-              const intensity = s.pressingIntensity;
-              const radius = s.coverageRadius * (0.7 + intensity * 0.6);
+              const radius = s.coverageRadius * (0.8 + s.pressingIntensity * 0.7);
+              const isHigh = s.pressingIntensity > 0.65;
+              const isMedium = s.pressingIntensity > 0.45;
+              const gradId = isHigh ? 'pressGradRed' : isMedium ? 'pressGradOrange' : 'pressGradBlue';
+              const ringColor = isHigh ? '#ef4444' : isMedium ? '#f97316' : '#38bdf8';
 
-              // Multi-layer gradient effect using multiple circles
-              const layers = 3;
               return (
-                <g key={`press-${idx}`}>
-                  {Array.from({ length: layers }).map((_, i) => {
-                    const layerIntensity = intensity * (1 - i * 0.25);
-                    const layerRadius = radius * (1 - i * 0.25);
-                    const opacity = layerIntensity * 0.15 * (1 - i * 0.2);
-
-                    // Color by role type
-                    let baseColor = 'rgba(74,144,226,'; // blue for defenders
-                    if (s.group === 'ATT' || s.runPattern === 'hold_line' || s.runPattern === 'drop_deep') {
-                      baseColor = 'rgba(239,68,68,'; // red for attackers
-                    } else if (s.group === 'MID' && s.pressingIntensity > 0.6) {
-                      baseColor = 'rgba(249,115,22,'; // orange for high-press midfield
-                    } else if (s.group === 'MID') {
-                      baseColor = 'rgba(74,222,128,'; // green for midfield
-                    }
-
-                    return (
-                      <circle
-                        key={`layer-${i}`}
-                        cx={s.x} cy={s.y} r={layerRadius}
-                        fill={`${baseColor}${opacity})`}
-                        stroke={`${baseColor}${layerIntensity * 0.3})`}
-                        strokeWidth={i === 0 ? 1.5 : 0.5}
-                      />
-                    );
-                  })}
-
-                  {/* Center indicator for high-intensity pressers */}
-                  {intensity > 0.7 && (
+                <g key={`pz-${idx}`}>
+                  {/* Radial Heat Aura */}
+                  <circle cx={s.x} cy={s.y} r={radius} fill={`url(#${gradId})`} />
+                  {/* Outer Pulsing Contour */}
+                  <circle
+                    cx={s.x}
+                    cy={s.y}
+                    r={radius}
+                    fill="none"
+                    stroke={ringColor}
+                    strokeWidth={1.5}
+                    strokeOpacity={0.45 + s.pressingIntensity * 0.35}
+                    strokeDasharray="6 4"
+                  />
+                  {/* High Intensity Sonar Center */}
+                  {isHigh && (
                     <circle
-                      cx={s.x} cy={s.y} r={6}
-                      fill="rgba(255,255,255,0.3)"
-                      stroke="rgba(255,255,255,0.8)"
+                      cx={s.x}
+                      cy={s.y}
+                      r={18}
+                      fill="none"
+                      stroke="#ef4444"
                       strokeWidth={1.5}
+                      strokeOpacity={0.8}
+                      strokeDasharray="3 3"
                     />
                   )}
                 </g>
@@ -790,279 +1155,318 @@ function PitchOverlays({
         </g>
       )}
 
-      {/* ─── COVERAGE ZONES ─── */}
+      {/* ─── COVERAGE ZONES OVERLAY ─── */}
       {showCoverage && (
         <g clipPath="url(#pitchClip)">
-          {coverageZones.map((zone, idx) => (
-            <path
-              key={`cov-${idx}`}
-              d={`M ${zone.polygon.map(p => `${p.x} ${p.y}`).join(' L ')} Z`}
-              fill={zone.color}
-              stroke="rgba(255,255,255,0.12)"
-              strokeWidth={1}
-              strokeDasharray="6 4"
+          {/* Five Broadcast Tactical Corridors */}
+          {/* Flank 1: y=40 to y=160 */}
+          {/* Half-Space 1: y=160 to y=280 */}
+          {/* Central: y=280 to y=400 */}
+          {/* Half-Space 2: y=400 to y=520 */}
+          {/* Flank 2: y=520 to y=640 */}
+          <rect x={PITCH_LEFT} y={160} width={PITCH_WIDTH} height={120} fill="rgba(168, 85, 247, 0.08)" />
+          <rect x={PITCH_LEFT} y={400} width={PITCH_WIDTH} height={120} fill="rgba(168, 85, 247, 0.08)" />
+
+          {/* Corridor Boundaries */}
+          {[160, 280, 400, 520].map((yVal, idx) => (
+            <line
+              key={`corr-${idx}`}
+              x1={PITCH_LEFT}
+              y1={yVal}
+              x2={PITCH_RIGHT}
+              y2={yVal}
+              stroke="rgba(255, 255, 255, 0.2)"
+              strokeWidth={1.2}
+              strokeDasharray="8 6"
             />
           ))}
 
-          {/* Channel markers for CBs */}
-          {enhancedSlots.filter(s => s.position === 'CB').map((s, idx) => (
-            <g key={`cb-channel-${idx}`}>
-              <line
-                x1={30} y1={s.y - 50}
-                x2={VB_W - 30} y2={s.y - 50}
-                stroke="rgba(74,144,226,0.25)"
-                strokeWidth={1}
-                strokeDasharray="8 6"
-              />
-              <line
-                x1={30} y1={s.y + 50}
-                x2={VB_W - 30} y2={s.y + 50}
-                stroke="rgba(74,144,226,0.25)"
-                strokeWidth={1}
-                strokeDasharray="8 6"
-              />
-            </g>
-          ))}
+          {/* Tactical Thirds Dividers */}
+          <line x1={PITCH_LEFT + PITCH_WIDTH * 0.33} y1={PITCH_TOP} x2={PITCH_LEFT + PITCH_WIDTH * 0.33} y2={PITCH_BOTTOM} stroke="rgba(255, 255, 255, 0.22)" strokeWidth={1.2} strokeDasharray="10 8" />
+          <line x1={PITCH_LEFT + PITCH_WIDTH * 0.66} y1={PITCH_TOP} x2={PITCH_LEFT + PITCH_WIDTH * 0.66} y2={PITCH_BOTTOM} stroke="rgba(255, 255, 255, 0.22)" strokeWidth={1.2} strokeDasharray="10 8" />
 
-          {/* Half-space markers for midfielders */}
-          {enhancedSlots.filter(s => s.group === 'MID' && s.runPattern === 'half_space').map((s, idx) => {
-            const hsY = s.y < VB_H / 2 ? VB_H * 0.35 : VB_H * 0.65;
+          {/* Channel Labels */}
+          <text x={PITCH_LEFT + 25} y={105} fontSize={10} fontWeight="700" fill="rgba(255,255,255,0.45)">LEFT FLANK</text>
+          <text x={PITCH_LEFT + 25} y={225} fontSize={10} fontWeight="700" fill="#c084fc" opacity={0.8}>LEFT HALF-SPACE</text>
+          <text x={PITCH_LEFT + 25} y={345} fontSize={10} fontWeight="700" fill="rgba(255,255,255,0.5)">CENTRAL CORRIDOR</text>
+          <text x={PITCH_LEFT + 25} y={465} fontSize={10} fontWeight="700" fill="#c084fc" opacity={0.8}>RIGHT HALF-SPACE</text>
+          <text x={PITCH_LEFT + 25} y={585} fontSize={10} fontWeight="700" fill="rgba(255,255,255,0.45)">RIGHT FLANK</text>
+
+          {/* Individual Zonal Defensive Territory Polygons */}
+          {enhancedSlots.map((s, idx) => {
+            const rx = s.coverageRadius * 0.85;
+            const ry = s.coverageRadius * 0.65;
             return (
-              <g key={`hs-${idx}`}>
-                <line
-                  x1={VB_W * 0.2} y1={hsY}
-                  x2={VB_W * 0.6} y2={hsY}
-                  stroke="rgba(34,197,94,0.25)"
+              <g key={`cov-node-${idx}`}>
+                <ellipse
+                  cx={s.x}
+                  cy={s.y}
+                  rx={rx}
+                  ry={ry}
+                  fill="rgba(56, 189, 248, 0.12)"
+                  stroke="#38bdf8"
                   strokeWidth={1.5}
+                  strokeOpacity={0.6}
                   strokeDasharray="6 4"
                 />
-                <circle cx={VB_W * 0.35} cy={hsY} r={4} fill="rgba(34,197,94,0.4)" />
               </g>
             );
           })}
         </g>
       )}
 
-      {/* ─── MOVEMENT / ATTACKING RUNS ─── */}
+      {/* ─── MOVEMENT & ATTACKING RUNS OVERLAY ─── */}
       {showMovement && (
         <g clipPath="url(#pitchClip)">
           {movementRuns.map((run, idx) => (
             <g key={`run-${idx}`}>
+              {/* Outer Glow Halo */}
+              <path
+                d={run.path}
+                fill="none"
+                stroke={run.color}
+                strokeWidth={run.strokeWidth + 3.5}
+                strokeOpacity={0.25}
+                strokeDasharray={run.dashArray}
+              />
+              {/* Animated Main Vector Line */}
               <path
                 d={run.path}
                 fill="none"
                 stroke={run.color}
                 strokeWidth={run.strokeWidth}
+                strokeOpacity={0.95}
                 strokeDasharray={run.dashArray}
-                markerEnd="url(#arrowhead)"
-                style={{ filter: 'drop-shadow(0 0 3px rgba(0,0,0,0.4))' }}
+                markerEnd={`url(#${run.markerId})`}
+                className="animate-run-flow"
+                style={{ filter: `drop-shadow(0 0 5px ${run.color})` }}
               />
+              {/* Destination Landing Node Target */}
+              <circle
+                cx={run.targetX}
+                cy={run.targetY}
+                r={6}
+                fill="rgba(15, 23, 42, 0.9)"
+                stroke={run.color}
+                strokeWidth={2}
+              />
+              <circle
+                cx={run.targetX}
+                cy={run.targetY}
+                r={2.5}
+                fill={run.color}
+              />
+
+              {/* Tactical Badge Pill */}
               {run.label && (
-                <text
-                  x={run.slot.x}
-                  y={run.slot.y - 40}
-                  textAnchor="middle"
-                  fontSize={9}
-                  fontWeight={600}
-                  fill={run.color}
-                  style={{ textShadow: '0 1px 2px rgba(0,0,0,0.8)', fontFamily: 'var(--font-display, sans-serif)' }}
-                >
-                  {run.label}
-                </text>
+                <g transform={`translate(${run.midX}, ${run.midY - 14})`}>
+                  <rect
+                    x={-45}
+                    y={-10}
+                    width={90}
+                    height={18}
+                    rx={9}
+                    fill="rgba(15, 23, 42, 0.88)"
+                    stroke={run.color}
+                    strokeWidth={1}
+                    style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.7))' }}
+                  />
+                  <text
+                    x={0}
+                    y={3}
+                    textAnchor="middle"
+                    fontSize={8.5}
+                    fontWeight="700"
+                    fill={run.color}
+                    style={{ fontFamily: 'var(--font-display, sans-serif)' }}
+                  >
+                    {run.label}
+                  </text>
+                </g>
               )}
             </g>
           ))}
         </g>
       )}
 
-      {/* ─── TRANSITION MORPH (IP → OOP) ─── */}
+      {/* ─── SEAMLESS ANIMATED TRANSITION OVERLAY (IP ⇄ OOP) ─── */}
       {isTransition && (
         <g clipPath="url(#pitchClip)">
-          {/* IP Formation - Ghosted (green tint) */}
-          {ipSlots && ipSlots.map((slot, idx) => (
-            <g key={`ip-slot-${idx}`} opacity={0.3 + transitionProgress * 0.2}>
-              <circle
-                cx={slot.x} cy={slot.y} r={R}
-                fill="rgba(34,197,94,0.15)"
-                stroke="#4ade80"
-                strokeWidth={1.5}
-                strokeDasharray="6 4"
-              />
-              <text
-                x={slot.x} y={slot.y + 4}
-                textAnchor="middle" fontSize={12} fontWeight="700"
-                fill="#4ade80" opacity={0.7}
-                style={{ fontFamily: 'var(--font-display, sans-serif)' }}
-              >
-                {slot.position}
-              </text>
-              <text
-                x={slot.x} y={slot.y - R - 8}
-                textAnchor="middle" fontSize={8} fontWeight="600"
-                fill="#4ade80" opacity={0.6}
-              >
-                IP
-              </text>
+          {/* Ghosted In Possession (IP) Shape (Emerald) */}
+          {ipSlots && (
+            <g opacity={Math.max(0.18, 1 - transitionProgress * 0.75)}>
+              {/* Connecting formation lines */}
+              {ipSlots.slice(1).map((s, idx) => {
+                const partner = ipSlots[idx];
+                if (!partner) return null;
+                return (
+                  <line
+                    key={`ip-conn-${idx}`}
+                    x1={s.x}
+                    y1={s.y}
+                    x2={partner.x}
+                    y2={partner.y}
+                    stroke="#10b981"
+                    strokeWidth={1.2}
+                    strokeDasharray="4 4"
+                    strokeOpacity={0.4}
+                  />
+                );
+              })}
+              {/* Ghosted slot circles */}
+              {ipSlots.map((slot, idx) => (
+                <g key={`ip-slot-${idx}`}>
+                  <circle
+                    cx={slot.x}
+                    cy={slot.y}
+                    r={R}
+                    fill="rgba(16, 185, 129, 0.12)"
+                    stroke="#10b981"
+                    strokeWidth={1.5}
+                    strokeDasharray="5 3"
+                  />
+                  <text
+                    x={slot.x}
+                    y={slot.y + 4}
+                    textAnchor="middle"
+                    fontSize={11}
+                    fontWeight="700"
+                    fill="#10b981"
+                  >
+                    {slot.position}
+                  </text>
+                  <text x={slot.x} y={slot.y - R - 6} textAnchor="middle" fontSize={8} fontWeight="700" fill="#10b981">
+                    IP ATTACK
+                  </text>
+                </g>
+              ))}
             </g>
-          ))}
+          )}
 
-          {/* OOP Formation - Ghosted (blue tint) */}
-          {oopSlots && oopSlots.map((slot, idx) => (
-            <g key={`oop-slot-${idx}`} opacity={0.3 + (1 - transitionProgress) * 0.2}>
-              <circle
-                cx={slot.x} cy={slot.y} r={R}
-                fill="rgba(96,165,250,0.15)"
-                stroke="#60a5fa"
-                strokeWidth={1.5}
-                strokeDasharray="6 4"
-              />
-              <text
-                x={slot.x} y={slot.y + 4}
-                textAnchor="middle" fontSize={12} fontWeight="700"
-                fill="#60a5fa" opacity={0.7}
-                style={{ fontFamily: 'var(--font-display, sans-serif)' }}
-              >
-                {slot.position}
-              </text>
-              <text
-                x={slot.x} y={slot.y - R - 8}
-                textAnchor="middle" fontSize={8} fontWeight="600"
-                fill="#60a5fa" opacity={0.6}
-              >
-                OOP
-              </text>
+          {/* Ghosted Out of Possession (OOP) Shape (Blue) */}
+          {oopSlots && (
+            <g opacity={Math.max(0.18, 0.25 + transitionProgress * 0.75)}>
+              {/* Connecting formation lines */}
+              {oopSlots.slice(1).map((s, idx) => {
+                const partner = oopSlots[idx];
+                if (!partner) return null;
+                return (
+                  <line
+                    key={`oop-conn-${idx}`}
+                    x1={s.x}
+                    y1={s.y}
+                    x2={partner.x}
+                    y2={partner.y}
+                    stroke="#38bdf8"
+                    strokeWidth={1.2}
+                    strokeDasharray="4 4"
+                    strokeOpacity={0.4}
+                  />
+                );
+              })}
+              {/* Ghosted slot circles */}
+              {oopSlots.map((slot, idx) => (
+                <g key={`oop-slot-${idx}`}>
+                  <circle
+                    cx={slot.x}
+                    cy={slot.y}
+                    r={R}
+                    fill="rgba(56, 189, 248, 0.12)"
+                    stroke="#38bdf8"
+                    strokeWidth={1.5}
+                    strokeDasharray="5 3"
+                  />
+                  <text
+                    x={slot.x}
+                    y={slot.y + 4}
+                    textAnchor="middle"
+                    fontSize={11}
+                    fontWeight="700"
+                    fill="#38bdf8"
+                  >
+                    {slot.position}
+                  </text>
+                  <text x={slot.x} y={slot.y - R - 6} textAnchor="middle" fontSize={8} fontWeight="700" fill="#38bdf8">
+                    OOP BLOCK
+                  </text>
+                </g>
+              ))}
             </g>
-          ))}
+          )}
 
-          {/* Morph Arrows - Animated transition paths */}
+          {/* Dynamic Vector Trajectories & Gliding Active Player Tokens */}
           {transitionMorphs.map((morph, idx) => {
-            const progress = transitionProgress;
-            const currentX = morph.fromX + (morph.toX - morph.fromX) * progress;
-            const currentY = morph.fromY + (morph.toY - morph.fromY) * progress;
+            // Sinusoidal easing for fluid organic movement
+            const easedT = (1 - Math.cos(transitionProgress * Math.PI)) / 2;
+            const currentX = morph.fromX + (morph.toX - morph.fromX) * easedT;
+            const currentY = morph.fromY + (morph.toY - morph.fromY) * easedT;
 
-            // Curved path for visual appeal
-            const ctrlX = (morph.fromX + morph.toX) / 2 + (morph.fromY < VB_H / 2 ? -30 : 30);
-            const ctrlY = (morph.fromY + morph.toY) / 2;
-            const path = `M ${morph.fromX} ${morph.fromY} Q ${ctrlX} ${ctrlY} ${morph.toX} ${morph.toY}`;
+            // Curved trajectory path
+            const midX = (morph.fromX + morph.toX) / 2;
+            const midY = (morph.fromY + morph.toY) / 2 + (morph.fromY < VB_H / 2 ? -25 : 25);
+            const path = `M ${morph.fromX} ${morph.fromY} Q ${midX} ${midY} ${morph.toX} ${morph.toY}`;
+
+            // Interpolate color from Emerald (#10b981) to Sky Blue (#38bdf8)
+            const tokenStroke = transitionProgress < 0.5 ? '#10b981' : '#38bdf8';
+            const tokenFill = transitionProgress < 0.5 ? 'rgba(16, 185, 129, 0.85)' : 'rgba(56, 189, 248, 0.85)';
 
             return (
               <g key={`morph-${idx}`}>
-                {/* Full path (faded) */}
+                {/* Full Curved Path Trail */}
                 <path
                   d={path}
                   fill="none"
-                  stroke="rgba(251,191,36,0.3)"
-                  strokeWidth={2}
-                  strokeDasharray="8 4"
-                  opacity={0.5}
-                />
-
-                {/* Animated player marker moving along path */}
-                <motion.circle
-                  cx={currentX} cy={currentY} r={R * 0.85}
-                  fill="rgba(251,191,36,0.25)"
                   stroke="#fbbf24"
                   strokeWidth={2}
-                  animate={{ opacity: [0.6, 1, 0.6] }}
-                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                  strokeDasharray="6 4"
+                  strokeOpacity={0.65}
+                  className="animate-run-flow"
                 />
 
-                {/* Position label at midpoint */}
-                <text
-                  x={ctrlX} y={ctrlY - 15}
-                  textAnchor="middle" fontSize={8} fontWeight="600"
-                  fill="#fbbf24" opacity={0.8 + progress * 0.2}
-                  style={{ textShadow: '0 1px 2px rgba(0,0,0,0.6)' }}
-                >
-                  {morph.position}
-                </text>
+                {/* Gliding Active Player Token */}
+                <g transform={`translate(${currentX}, ${currentY})`}>
+                  {/* Outer pulse aura */}
+                  <circle cx={0} cy={0} r={R + 4} fill="none" stroke={tokenStroke} strokeWidth={1.5} opacity={0.6} />
+                  {/* Token Body */}
+                  <circle
+                    cx={0}
+                    cy={0}
+                    r={R}
+                    fill={tokenFill}
+                    stroke="#ffffff"
+                    strokeWidth={2}
+                    style={{ filter: `drop-shadow(0 0 10px ${tokenStroke})` }}
+                  />
+                  {/* Number or Position */}
+                  <text
+                    x={0}
+                    y={5}
+                    textAnchor="middle"
+                    fontSize={morph.shirtNumber ? 15 : 12}
+                    fontWeight="800"
+                    fill="#ffffff"
+                    style={{ fontFamily: 'var(--font-display, sans-serif)' }}
+                  >
+                    {morph.shirtNumber ?? morph.position}
+                  </text>
+                  {/* Player Name Pill */}
+                  {morph.playerName && (
+                    <text
+                      x={0}
+                      y={R + 15}
+                      textAnchor="middle"
+                      fontSize={10}
+                      fontWeight="700"
+                      fill="#ffffff"
+                      style={{ textShadow: '0 2px 4px rgba(0,0,0,0.9)' }}
+                    >
+                      {morph.playerName.length > 12 ? `${morph.playerName.slice(0, 11)}...` : morph.playerName}
+                    </text>
+                  )}
+                </g>
               </g>
             );
           })}
-
-          {/* Press Shape Overlay - OOP Pressing Net (only show in OOP or pressing_zones mode) */}
-          {(['pressing_zones', 'transition'] as const).includes(visualMode) && (
-            <>
-              {/* Press Shape Net - Connect nearby pressing players to form a press "net" */}
-              <g clipPath="url(#pitchClip)">
-                {pressShapeZones.map((zoneA, idxA) => {
-                  const connections = pressShapeZones
-                    .slice(idxA + 1)
-                    .map((zoneB, idxB) => ({
-                      zoneB,
-                      idxB: idxA + 1 + idxB,
-                      distance: Math.hypot(zoneA.slot.x - zoneB.slot.x, zoneA.slot.y - zoneB.slot.y),
-                    }))
-                    .filter(c => c.distance < 200) // Connect players within ~200px
-                    .sort((a, b) => a.distance - b.distance)
-                    .slice(0, 3); // Max 3 connections per player
-
-                  return connections.map((conn, connIdx) => {
-                    const opacity = Math.max(0.15, 0.5 - conn.distance / 400);
-                    const strokeWidth = Math.max(0.8, 2 - conn.distance / 150);
-                    return (
-                      <line
-                        key={`press-line-${idxA}-${conn.idxB}`}
-                        x1={zoneA.slot.x} y1={zoneA.slot.y}
-                        x2={conn.zoneB.slot.x} y2={conn.zoneB.slot.y}
-                        stroke="rgba(239,68,68,0.6)"
-                        strokeWidth={strokeWidth}
-                        strokeDasharray="6 4"
-                        opacity={opacity}
-                      />
-                    );
-                  });
-                })}
-              </g>
-
-              {/* Press Shape Nodes - Small indicators at player positions */}
-              {pressShapeZones.map((zone, idx) => {
-                const { slot, intensity } = zone;
-                return (
-                  <g key={`press-node-${idx}`} clipPath="url(#pitchClip)">
-                    {/* Subtle pulse ring at high intensity */}
-                    {intensity > 0.5 && (
-                      <motion.circle
-                        cx={slot.x} cy={slot.y} r={12}
-                        fill="none"
-                        stroke="#ef4444"
-                        strokeWidth={1.5}
-                        strokeDasharray="4 4"
-                        opacity={0.25 + intensity * 0.2}
-                        animate={{ r: [10, 18, 10], opacity: [0.15, 0.4, 0.15] }}
-                        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                      />
-                    )}
-                    {/* Small center dot */}
-                    <circle
-                      cx={slot.x} cy={slot.y} r={4}
-                      fill="rgba(239,68,68,0.7)"
-                      stroke="#fff"
-                      strokeWidth={1}
-                    />
-                  </g>
-                );
-              })}
-            </>
-          )}
-
-          {/* Transition Phase Label - inside pitch bounds */}
-          <text
-            x={PITCH_LEFT + PITCH_WIDTH / 2} y={PITCH_TOP + 30}
-            textAnchor="middle" fontSize={14} fontWeight="700"
-            fill="#fbbf24"
-            style={{ textShadow: '0 2px 4px rgba(0,0,0,0.8)', fontFamily: 'var(--font-display, sans-serif)' }}
-          >
-            TRANSITION: In Possession ⇄ Out of Possession
-          </text>
-          <text
-            x={PITCH_LEFT + PITCH_WIDTH / 2} y={PITCH_TOP + 48}
-            textAnchor="middle" fontSize={10} fontWeight="500"
-            fill="rgba(251,191,36,0.8)"
-            style={{ fontFamily: 'var(--font-display, sans-serif)' }}
-          >
-            Press Shape Preview • Morphing Player Positions
-          </text>
         </g>
       )}
     </g>
@@ -1100,8 +1504,8 @@ function PlayerMarker({
   y: number;
   // Swap mode
   swapMode?: SwapModeState;
-  swapSelection?: string | null;
-  onSwapSelect?: (slotId: string) => void;
+  swapSelection?: { type: 'slot'; id: string } | { type: 'player'; id: string } | null;
+  onSwapSelect?: (selection: { type: 'slot'; id: string } | { type: 'player'; id: string }) => void;
   // Pool player assignment
   isPoolDragTarget?: boolean;
   onPoolDrop?: (playerId: string) => void;
@@ -1117,13 +1521,19 @@ function PlayerMarker({
   const displayName = player?.shortName || (player ? `${player.firstName[0]}. ${player.lastName}` : '');
   const shirtNum = player?.shirtNumber ?? null;
 
-  const isSelectedForSwap = swapMode !== 'idle' && swapSelection === slot.id;
-  const isSecondSelection = swapMode === 'selecting_second' && swapSelection !== slot.id && hasPlayer;
+  const isSelectedForSwap = swapMode !== 'idle' && swapSelection?.type === 'slot' && swapSelection.id === slot.id;
+  const isPlayerSelectedForSwap = swapMode !== 'idle' && swapSelection?.type === 'player' && player && swapSelection.id === player.id;
+
+  const isSecondSelectionTarget =
+    swapMode === 'selecting_second' &&
+    swapSelection != null &&
+    ((swapSelection.type === 'player' && !hasPlayer) ||
+      (swapSelection.type === 'slot' && hasPlayer && swapSelection.id !== slot.id) ||
+      (swapSelection.type === 'player' && hasPlayer && player && swapSelection.id !== player.id));
+
   const isFirstSelection = swapMode === 'selecting_first' && !hasPlayer;
 
-  // Drag handlers - use native HTML5 drag via foreignObject with HTML div
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
-    // Only start drag if there's a player
     if (!hasPlayer) return;
     e.dataTransfer.setData('slotId', slot.id);
     e.dataTransfer.setData('text/plain', slot.id);
@@ -1136,7 +1546,6 @@ function PlayerMarker({
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    // Only allow drop on empty slots (for swapping players)
     if (hasPlayer) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
@@ -1148,7 +1557,6 @@ function PlayerMarker({
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    // Only allow drop on empty slots
     if (hasPlayer) return;
     e.preventDefault();
     setDragOver(false);
@@ -1159,18 +1567,18 @@ function PlayerMarker({
 
   const isActiveDragSource = isDragging && hasPlayer;
 
-  // Click handler for swap mode
   const handleClick = () => {
     if (swapMode === 'idle') {
       onSelect();
       return;
     }
-    if (onSwapSelect) {
-      onSwapSelect(slot.id);
+    if (onSwapSelect && hasPlayer && player) {
+      onSwapSelect({ type: 'player', id: player.id });
+    } else if (onSwapSelect) {
+      onSwapSelect({ type: 'slot', id: slot.id });
     }
   };
 
-  // Pool player drop handler
   const handlePoolDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragOver(false);
@@ -1191,21 +1599,20 @@ function PlayerMarker({
   };
 
   return (
-    <g
-      transform={`translate(${x}, ${y})`}
-    >
+    <g transform={`translate(${x}, ${y})`}>
       <g className="cursor-pointer select-none" onClick={handleClick}>
-        {/* Transparent drag handle using foreignObject with div for native drag support */}
         <foreignObject
-          x={-R - 12} y={-R - 12}
-          width={2 * R + 24} height={2 * R + 24}
+          x={-R - 12}
+          y={-R - 12}
+          width={2 * R + 24}
+          height={2 * R + 24}
           style={{ pointerEvents: 'all' }}
         >
           <div
             style={{
               width: '100%',
               height: '100%',
-              cursor: hasPlayer ? 'grab' : (isPoolDragTarget ? 'copy' : 'default'),
+              cursor: hasPlayer ? 'grab' : isPoolDragTarget ? 'copy' : 'default',
             }}
             draggable={hasPlayer}
             onDragStart={handleDragStart}
@@ -1215,93 +1622,206 @@ function PlayerMarker({
           />
         </foreignObject>
 
-        {/* Swap mode: first selection indicator (player to move) */}
         {isSelectedForSwap && swapMode === 'selecting_first' && (
-          <g>
-            <circle cx={0} cy={0} r={R + 14} fill="none" stroke="#4ade80" strokeWidth={3} strokeDasharray="8 4" opacity={0.8} style={{ filter: 'drop-shadow(0 0 10px #4ade80)' }} />
-            <text x={0} y={-R - 18} textAnchor="middle" fontSize={10} fontWeight="700" fill="#4ade80" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.8)', fontFamily: 'var(--font-display, sans-serif)' }}>
-              SELECT DESTINATION
-            </text>
-          </g>
+          <circle
+            cx={0}
+            cy={0}
+            r={R + 14}
+            fill="none"
+            stroke="#4ade80"
+            strokeWidth={3}
+            strokeDasharray="8 4"
+            opacity={0.8}
+            style={{ filter: 'drop-shadow(0 0 10px #4ade80)' }}
+          />
         )}
 
-        {/* Swap mode: second selection indicator (target slot) */}
-        {isSecondSelection && (
-          <circle cx={0} cy={0} r={R + 14} fill="none" stroke="#60a5fa" strokeWidth={3} strokeDasharray="6 4" opacity={0.8} style={{ filter: 'drop-shadow(0 0 10px #60a5fa)' }} />
+        {isPlayerSelectedForSwap && swapMode === 'selecting_first' && (
+          <circle
+            cx={0}
+            cy={0}
+            r={R + 14}
+            fill="none"
+            stroke="#4ade80"
+            strokeWidth={3}
+            strokeDasharray="8 4"
+            opacity={0.8}
+            style={{ filter: 'drop-shadow(0 0 10px #4ade80)' }}
+          />
         )}
 
-        {/* Swap mode: empty slot as first selection target */}
+        {isSecondSelectionTarget && (
+          <circle
+            cx={0}
+            cy={0}
+            r={R + 14}
+            fill="none"
+            stroke="#60a5fa"
+            strokeWidth={3}
+            strokeDasharray="6 4"
+            opacity={0.8}
+            style={{ filter: 'drop-shadow(0 0 10px #60a5fa)' }}
+          />
+        )}
+
         {isFirstSelection && !hasPlayer && (
-          <circle cx={0} cy={0} r={R + 10} fill="rgba(34,197,94,0.2)" stroke="#4ade80" strokeWidth={2.5} strokeDasharray="5 3" />
+          <circle
+            cx={0}
+            cy={0}
+            r={R + 10}
+            fill="rgba(34,197,94,0.2)"
+            stroke="#4ade80"
+            strokeWidth={2.5}
+            strokeDasharray="5 3"
+          />
         )}
 
-        {/* Pool player drag target indicator (empty slot) */}
         {isPoolDragTarget && !hasPlayer && dragOver && (
-          <circle cx={0} cy={0} r={R + 10} fill="rgba(96,165,250,0.25)" stroke="#60a5fa" strokeWidth={2.5} strokeDasharray="4 3" />
+          <circle
+            cx={0}
+            cy={0}
+            r={R + 10}
+            fill="rgba(96,165,250,0.25)"
+            stroke="#60a5fa"
+            strokeWidth={2.5}
+            strokeDasharray="4 3"
+          />
         )}
 
-        {/* Selected glow ring */}
         {selected && !isDragging && swapMode === 'idle' && (
-          <circle cx={0} cy={0} r={R + 7} fill="none" stroke={colors.border} strokeWidth={2.5} opacity={0.85} style={{ filter: `drop-shadow(0 0 8px ${colors.border})` }} />
+          <circle
+            cx={0}
+            cy={0}
+            r={R + 7}
+            fill="none"
+            stroke={colors.border}
+            strokeWidth={2.5}
+            opacity={0.85}
+            style={{ filter: `drop-shadow(0 0 8px ${colors.border})` }}
+          />
         )}
 
-        {/* Drag-over indicator - only on slot being hovered, using position color */}
         {dragOver && !isDragging && !isPoolDragTarget && (
-          <circle cx={0} cy={0} r={R + 10} fill={`${colors.bg}40`} stroke={colors.border} strokeWidth={2} strokeDasharray="4 3" opacity={0.8} />
+          <circle
+            cx={0}
+            cy={0}
+            r={R + 10}
+            fill={`${colors.bg}40`}
+            stroke={colors.border}
+            strokeWidth={2}
+            strokeDasharray="4 3"
+            opacity={0.8}
+          />
         )}
 
-        {/* Drag preview - only show on empty slots when dragging a player (not on occupied slots) */}
         {isDragging && !hasPlayer && !isPoolDragTarget && (
-          <circle cx={0} cy={0} r={R + 10} fill="rgba(251,191,36,0.15)" stroke="#fbbf24" strokeWidth={2} strokeDasharray="5 3" opacity={0.9} style={{ filter: 'drop-shadow(0 0 8px #fbbf24)' }} />
+          <circle
+            cx={0}
+            cy={0}
+            r={R + 10}
+            fill="rgba(251,191,36,0.15)"
+            stroke="#fbbf24"
+            strokeWidth={2}
+            strokeDasharray="5 3"
+            opacity={0.9}
+            style={{ filter: 'drop-shadow(0 0 8px #fbbf24)' }}
+          />
         )}
 
-        {/* Main player circle */}
+        {/* Main Player Circle */}
         <circle
-          cx={0} cy={0} r={R}
+          cx={0}
+          cy={0}
+          r={R}
           fill={hasPlayer ? colors.bg : 'rgba(15,23,42,0.7)'}
-          stroke={isOop ? '#f97316' : isActiveDragSource ? '#fbbf24' : isSelectedForSwap ? '#4ade80' : hasPlayer ? colors.border : 'rgba(255,255,255,0.35)'}
-          strokeWidth={isActiveDragSource ? 3 : isSelectedForSwap ? 3 : selected ? 2.5 : isOop ? 2.5 : 1.5}
+          stroke={
+            isOop
+              ? '#f97316'
+              : isActiveDragSource
+              ? '#fbbf24'
+              : isSelectedForSwap || isPlayerSelectedForSwap
+              ? '#4ade80'
+              : hasPlayer
+              ? colors.border
+              : 'rgba(255,255,255,0.35)'
+          }
+          strokeWidth={
+            isActiveDragSource || isSelectedForSwap || isPlayerSelectedForSwap ? 3 : selected || isOop ? 2.5 : 1.5
+          }
           strokeDasharray={hasPlayer ? undefined : '5 3'}
           opacity={isActiveDragSource ? 0.9 : hasPlayer ? 1 : 0.65}
-          style={isActiveDragSource
-            ? { filter: 'drop-shadow(0 0 12px #fbbf24) drop-shadow(0 4px 8px rgba(0,0,0,0.3))' }
-            : isSelectedForSwap
+          style={
+            isActiveDragSource
+              ? { filter: 'drop-shadow(0 0 12px #fbbf24) drop-shadow(0 4px 8px rgba(0,0,0,0.3))' }
+              : isSelectedForSwap || isPlayerSelectedForSwap
               ? { filter: 'drop-shadow(0 0 10px #4ade80)' }
               : selected
-                ? { filter: `drop-shadow(0 0 6px ${colors.border})` }
-                : undefined}
+              ? { filter: `drop-shadow(0 0 6px ${colors.border})` }
+              : undefined
+          }
         />
 
-        {/* Out of position subtle warning halo */}
-        {isOop && !isActiveDragSource && !isSelectedForSwap && <circle cx={0} cy={0} r={R + 3} fill="none" stroke="#f97316" strokeWidth={1.5} strokeDasharray="3 2" />}
+        {isOop && !isActiveDragSource && !isSelectedForSwap && (
+          <circle cx={0} cy={0} r={R + 3} fill="none" stroke="#f97316" strokeWidth={1.5} strokeDasharray="3 2" />
+        )}
 
-        {/* Drag source indicator badge */}
         {isActiveDragSource && (
-          <text x={R + 8} y={-R - 8} textAnchor="start" fontSize={10} fontWeight="700" fill="#fbbf24" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.8)', fontFamily: 'var(--font-display, sans-serif)' }}>
+          <text
+            x={R + 8}
+            y={-R - 8}
+            textAnchor="start"
+            fontSize={10}
+            fontWeight="700"
+            fill="#fbbf24"
+            style={{ textShadow: '0 1px 3px rgba(0,0,0,0.8)', fontFamily: 'var(--font-display, sans-serif)' }}
+          >
             DRAGGING
           </text>
         )}
 
-        {/* Shirt number or position code */}
+        {/* Shirt Number or Position */}
         <text
-          x={0} y={5} textAnchor="middle"
-          fontSize={shirtNum !== null ? 15 : 12} fontWeight="700"
+          x={0}
+          y={5}
+          textAnchor="middle"
+          fontSize={shirtNum !== null ? 15 : 12}
+          fontWeight="700"
           fill={hasPlayer ? colors.text : 'rgba(255,255,255,0.6)'}
           style={{ fontFamily: 'var(--font-display, sans-serif)' }}
         >
-        {shirtNum !== null ? shirtNum : slot.position}
-      </text>
+          {shirtNum !== null ? shirtNum : slot.position}
+        </text>
 
-        {/* Role / position indicator above circle */}
-        <text x={0} y={-R - 6} textAnchor="middle" fontSize={9} fontWeight="600" fill={isOop ? '#fb923c' : isActiveDragSource ? '#fbbf24' : isSelectedForSwap ? '#4ade80' : 'rgba(255,255,255,0.7)'}>
+        {/* Role Indicator Above */}
+        <text
+          x={0}
+          y={-R - 6}
+          textAnchor="middle"
+          fontSize={9}
+          fontWeight="600"
+          fill={
+            isOop
+              ? '#fb923c'
+              : isActiveDragSource
+              ? '#fbbf24'
+              : isSelectedForSwap
+              ? '#4ade80'
+              : 'rgba(255,255,255,0.7)'
+          }
+        >
           {roleDisplay}
         </text>
 
-        {/* Player name below circle */}
+        {/* Player Name Below */}
         {displayName && (
           <text
-            x={0} y={R + 14} textAnchor="middle" fontSize={10} fontWeight="600"
-            fill="rgba(255,255,255,0.92)" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}
+            x={0}
+            y={R + 14}
+            textAnchor="middle"
+            fontSize={10}
+            fontWeight="600"
+            fill="rgba(255,255,255,0.92)"
+            style={{ textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}
           >
             {displayName.length > 12 ? `${displayName.slice(0, 11)}...` : displayName}
           </text>
@@ -1310,6 +1830,7 @@ function PlayerMarker({
     </g>
   );
 }
+
 export default function TacticalPitch({
   phase,
   formation,
@@ -1320,6 +1841,7 @@ export default function TacticalPitch({
   onMovePlayer,
   onDropPlayerToSlot,
   visualMode,
+  onSelectVisualMode,
   showOverlays = [],
   clubColors,
   // For transition view
@@ -1328,6 +1850,7 @@ export default function TacticalPitch({
   oopFormation,
   oopAssignments,
   transitionProgress = 0,
+  teamInstructions,
   // Swap mode
   swapMode = 'idle',
   swapSelection = null,
@@ -1339,103 +1862,265 @@ export default function TacticalPitch({
   onAssignPoolPlayer,
 }: TacticalPitchProps) {
   const [draggingSlotId, setDraggingSlotId] = useState<string | null>(null);
-  const [animProgress, setAnimProgress] = useState(0);
 
-  // Animate transition progress
-  React.useEffect(() => {
-    if (visualMode === 'transition') {
-      const timer = setInterval(() => {
-        setAnimProgress(p => (p >= 1 ? 0 : p + 0.008)); // ~2 min cycle
-      }, 50);
-      return () => clearInterval(timer);
-    } else {
-      setAnimProgress(0);
-    }
-  }, [visualMode]);
+  // Transition Animation State & Controls
+  const [isTransitionPlaying, setIsTransitionPlaying] = useState(true);
+  const [localTransitionProgress, setLocalTransitionProgress] = useState(0);
 
-  const assignmentMap = Object.fromEntries(assignments.map(a => [a.slotId, a]));
-  const playerMap = Object.fromEntries(players.map(p => [p.id, p]));
+  useEffect(() => {
+    if (visualMode !== 'transition' || !isTransitionPlaying) return;
 
-  const slotCoords = formation.slots.map(s => {
-    const { x, y } = toSvg(s.x, s.y);
-    return { ...s, svgX: x, svgY: y };
-  });
+    let startTime = performance.now();
+    const cycleDuration = 4200; // 4.2s seamless ping-pong cycle
 
-  const overlaySlots = slotCoords.map(s => ({
-    x: s.svgX,
-    y: s.svgY,
-    group: groupFromPosition(s.position),
-    position: s.position,
-    slotId: s.id,
-  }));
+    const interval = setInterval(() => {
+      const elapsed = (performance.now() - startTime) % cycleDuration;
+      // 0 -> 1 -> 0 ping pong
+      const half = cycleDuration / 2;
+      const t = elapsed < half ? elapsed / half : (cycleDuration - elapsed) / half;
+      setLocalTransitionProgress(t);
+    }, 30);
+
+    return () => clearInterval(interval);
+  }, [visualMode, isTransitionPlaying]);
+
+  const effectiveTransitionProgress = visualMode === 'transition' ? localTransitionProgress : transitionProgress;
+
+  const assignmentMap = useMemo(() => Object.fromEntries(assignments.map(a => [a.slotId, a])), [assignments]);
+  const playerMap = useMemo(() => Object.fromEntries(players.map(p => [p.id, p])), [players]);
+
+  const slotCoords = useMemo(
+    () =>
+      formation.slots.map(s => {
+        const { x, y } = toSvg(s.x, s.y);
+        return { ...s, svgX: x, svgY: y };
+      }),
+    [formation]
+  );
+
+  // Enhanced overlay slots containing full player assignment info
+  const overlaySlots = useMemo(
+    () =>
+      slotCoords.map(s => {
+        const assignment = assignmentMap[s.id];
+        const roleId = assignment?.roleId || getDefaultRole(s.position);
+        const duty = assignment?.duty || 'support';
+        const instructions =
+          phase === 'ip' ? assignment?.instructionsIP || [] : assignment?.instructionsOOP || [];
+        const player = assignment?.playerId ? playerMap[assignment.playerId] : undefined;
+
+        return {
+          x: s.svgX,
+          y: s.svgY,
+          group: groupFromPosition(s.position),
+          position: s.position,
+          slotId: s.id,
+          roleId,
+          duty,
+          instructions,
+          playerId: assignment?.playerId || undefined,
+          playerName: player?.shortName || (player ? `${player.firstName[0]}. ${player.lastName}` : undefined),
+          shirtNumber: player?.shirtNumber,
+        };
+      }),
+    [slotCoords, assignmentMap, playerMap, phase]
+  );
 
   // Compute IP and OOP slots for transition morph
-  const ipSlots = React.useMemo(() => {
+  const ipSlots = useMemo(() => {
     if (!ipFormation) return undefined;
     return ipFormation.slots.map(s => {
       const { x, y } = toSvg(s.x, s.y);
-      return { ...s, svgX: x, svgY: y, slotId: s.id };
-    }).map(s => ({
-      x: s.svgX,
-      y: s.svgY,
-      group: groupFromPosition(s.position),
-      position: s.position,
-      slotId: s.id,
-      roleId: ipAssignments?.find(a => a.slotId === s.id)?.roleId,
-      duty: ipAssignments?.find(a => a.slotId === s.id)?.duty,
-    }));
-  }, [ipFormation, ipAssignments]);
+      const assignment = ipAssignments?.find(a => a.slotId === s.id);
+      const player = assignment?.playerId ? playerMap[assignment.playerId] : undefined;
+      return {
+        x,
+        y,
+        group: groupFromPosition(s.position),
+        position: s.position,
+        slotId: s.id,
+        roleId: assignment?.roleId || getDefaultRole(s.position),
+        duty: assignment?.duty || 'support',
+        playerId: assignment?.playerId || undefined,
+        playerName: player?.shortName || (player ? `${player.firstName[0]}. ${player.lastName}` : undefined),
+        shirtNumber: player?.shirtNumber,
+      };
+    });
+  }, [ipFormation, ipAssignments, playerMap]);
 
-  const oopSlots = React.useMemo(() => {
+  const oopSlots = useMemo(() => {
     if (!oopFormation) return undefined;
     return oopFormation.slots.map(s => {
       const { x, y } = toSvg(s.x, s.y);
-      return { ...s, svgX: x, svgY: y, slotId: s.id };
-    }).map(s => ({
-      x: s.svgX,
-      y: s.svgY,
-      group: groupFromPosition(s.position),
-      position: s.position,
-      slotId: s.id,
-      roleId: oopAssignments?.find(a => a.slotId === s.id)?.roleId,
-      duty: oopAssignments?.find(a => a.slotId === s.id)?.duty,
-    }));
-  }, [oopFormation, oopAssignments]);
+      const assignment = oopAssignments?.find(a => a.slotId === s.id);
+      const player = assignment?.playerId ? playerMap[assignment.playerId] : undefined;
+      return {
+        x,
+        y,
+        group: groupFromPosition(s.position),
+        position: s.position,
+        slotId: s.id,
+        roleId: assignment?.roleId || getDefaultRole(s.position),
+        duty: assignment?.duty || 'support',
+        playerId: assignment?.playerId || undefined,
+        playerName: player?.shortName || (player ? `${player.firstName[0]}. ${player.lastName}` : undefined),
+        shirtNumber: player?.shirtNumber,
+      };
+    });
+  }, [oopFormation, oopAssignments, playerMap]);
 
-  // Handle swap selection
-  const handleSwapSelect = (slotId: string) => {
-    if (swapMode === 'selecting_first') {
-      const assignment = assignmentMap[slotId];
-      if (assignment?.playerId) {
-        onSwapSelect?.(slotId);
-      }
-    } else if (swapMode === 'selecting_second' && swapSelection !== null && slotId !== swapSelection) {
-      onSwapConfirm?.(swapSelection, slotId);
-    }
-  };
-
-  // Handle pool player drop
   const handlePoolDrop = (playerId: string, slotId: string) => {
     if (onAssignPoolPlayer) {
       onAssignPoolPlayer(playerId, slotId);
     }
   };
 
-  // Get unassigned pool players
-  const assignedPlayerIds = new Set(assignments.map(a => a.playerId).filter(Boolean));
-  const availablePoolPlayers = poolPlayers.filter(p => !assignedPlayerIds.has(p.id));
+  const assignedPlayerIds = useMemo(
+    () => new Set(assignments.map(a => a.playerId).filter(Boolean)),
+    [assignments]
+  );
 
   return (
-    <div className={cn('relative w-full h-full min-h-[600px] flex items-center justify-center select-none')}>
-      <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid meet" className="w-full h-full max-h-[90vh] drop-shadow-2xl">
+    <div className={cn('relative w-full h-full flex items-center justify-center select-none')}>
+      {/* Bottom-Left Minimal Transition Dock (Only when transition overlay is selected) */}
+      {visualMode === 'transition' && (
+        <div className="absolute bottom-3 left-3 z-40 flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950/90 backdrop-blur-md border border-white/20 shadow-2xl select-none">
+          {/* Pause / Play Button */}
+          <button
+            type="button"
+            onClick={() => setIsTransitionPlaying(prev => !prev)}
+            className={cn(
+              'flex items-center justify-center w-7 h-7 rounded-lg border transition-all shrink-0 cursor-pointer',
+              isTransitionPlaying
+                ? 'bg-amber-500/20 text-amber-400 border-amber-500/40 hover:bg-amber-500/30'
+                : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/30'
+            )}
+            title={isTransitionPlaying ? 'Pause' : 'Play Transition'}
+          >
+            {isTransitionPlaying ? (
+              <Pause className="h-3.5 w-3.5" />
+            ) : (
+              <Play className="h-3.5 w-3.5 ml-0.5" />
+            )}
+          </button>
+
+          <div className="h-5 w-px bg-white/15 shrink-0" />
+
+          {/* Slider with 0%, 25%, 50%, 75%, 100% Markers */}
+          <div className="flex flex-col gap-1 w-36 sm:w-44">
+            <div className="relative flex items-center h-3">
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={effectiveTransitionProgress}
+                onChange={e => {
+                  setIsTransitionPlaying(false);
+                  setLocalTransitionProgress(parseFloat(e.target.value));
+                }}
+                className="w-full h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-emerald-400 hover:accent-emerald-300 transition-all"
+              />
+            </div>
+            <div className="flex justify-between items-center text-[9px] font-mono text-white/50 px-0.5 leading-none">
+              {[0, 0.25, 0.5, 0.75, 1].map(pct => {
+                const isCurrent = Math.abs(effectiveTransitionProgress - pct) < 0.12;
+                return (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => {
+                      setIsTransitionPlaying(false);
+                      setLocalTransitionProgress(pct);
+                    }}
+                    className={cn(
+                      'hover:text-emerald-300 transition-colors cursor-pointer',
+                      isCurrent ? 'text-emerald-400 font-bold' : 'text-white/45'
+                    )}
+                    title={`Jump to ${Math.round(pct * 100)}%`}
+                  >
+                    {Math.round(pct * 100)}%
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid meet" className="w-full h-full drop-shadow-2xl">
         <defs>
-          <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-            <path d="M 0 0 L 6 3 L 0 6 Z" fill="rgba(255,255,255,0.5)" />
+          {/* Arrowhead Markers for All Tactical Colors */}
+          <marker id="arrow-amber" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M 0 1 L 6 3.5 L 0 6 Z" fill="#f59e0b" />
           </marker>
-          {/* Clip path for pitch bounds - prevents overlays from exceeding pitch boundaries */}
+          <marker id="arrow-emerald" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M 0 1 L 6 3.5 L 0 6 Z" fill="#10b981" />
+          </marker>
+          <marker id="arrow-cyan" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M 0 1 L 6 3.5 L 0 6 Z" fill="#06b6d4" />
+          </marker>
+          <marker id="arrow-rose" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M 0 1 L 6 3.5 L 0 6 Z" fill="#f43f5e" />
+          </marker>
+          <marker id="arrow-purple" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M 0 1 L 6 3.5 L 0 6 Z" fill="#c084fc" />
+          </marker>
+          <marker id="arrow-blue" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M 0 1 L 6 3.5 L 0 6 Z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrow-white" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M 0 1 L 6 3.5 L 0 6 Z" fill="#ffffff" />
+          </marker>
+
+          {/* Pressing Zones Radial Gradients */}
+          <radialGradient id="pressGradRed" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#ef4444" stopOpacity="0.55" />
+            <stop offset="50%" stopColor="#ef4444" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#ef4444" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="pressGradOrange" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#f97316" stopOpacity="0.5" />
+            <stop offset="55%" stopColor="#f97316" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="pressGradBlue" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.45" />
+            <stop offset="60%" stopColor="#38bdf8" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+          </radialGradient>
+
+          {/* Compactness Corridor Gradient */}
+          <linearGradient id="compactnessGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="rgba(244, 63, 94, 0.12)" />
+            <stop offset="50%" stopColor="rgba(56, 189, 248, 0.06)" />
+            <stop offset="100%" stopColor="rgba(56, 189, 248, 0.14)" />
+          </linearGradient>
+
+          {/* Clip path for pitch bounds */}
           <clipPath id="pitchClip">
             <rect x={PITCH_LEFT} y={PITCH_TOP} width={PITCH_WIDTH} height={PITCH_HEIGHT} />
           </clipPath>
+
+          {/* Embedded Flow Animations */}
+          <style>{`
+            @keyframes passFlow {
+              to {
+                stroke-dashoffset: -32;
+              }
+            }
+            @keyframes runFlow {
+              to {
+                stroke-dashoffset: -28;
+              }
+            }
+            .animate-pass-flow {
+              animation: passFlow 1.3s linear infinite;
+            }
+            .animate-run-flow {
+              animation: runFlow 1.6s linear infinite;
+            }
+          `}</style>
         </defs>
 
         <PitchBackground />
@@ -1448,45 +2133,48 @@ export default function TacticalPitch({
             slots={overlaySlots}
             ipSlots={ipSlots}
             oopSlots={oopSlots}
-            transitionProgress={animProgress}
+            teamInstructions={teamInstructions}
+            phase={phase}
+            transitionProgress={effectiveTransitionProgress}
           />
         </AnimatePresence>
 
-        {/* Only show player markers in non-transition modes */}
-        {visualMode !== 'transition' && slotCoords.map(slot => {
-          const assignment = assignmentMap[slot.id];
-          const player = assignment?.playerId ? playerMap[assignment.playerId] : undefined;
-          const isEmptySlot = !player;
-          return (
-            <PlayerMarker
-              key={slot.id}
-              slot={slot}
-              assignment={assignment}
-              player={player}
-              selected={selectedSlotId === slot.id}
-              isDragging={draggingSlotId === slot.id}
-              x={slot.svgX}
-              y={slot.svgY}
-              onSelect={() => onSelectSlot(slot.id)}
-              onDragStart={() => setDraggingSlotId(slot.id)}
-              onDrop={(draggedSlotId, draggedPlayerId) => {
-                if (draggedSlotId && draggedSlotId !== slot.id) {
-                  onMovePlayer(draggedSlotId, slot.id);
-                } else if (draggedPlayerId) {
-                  onDropPlayerToSlot(draggedPlayerId, slot.id);
-                }
-                setDraggingSlotId(null);
-              }}
-              // Swap mode
-              swapMode={swapMode}
-              swapSelection={swapSelection}
-              onSwapSelect={handleSwapSelect}
-              // Pool player assignment
-              isPoolDragTarget={isEmptySlot}
-              onPoolDrop={(playerId) => handlePoolDrop(playerId, slot.id)}
-            />
-          );
-        })}
+        {/* Only show standard player markers in non-transition modes */}
+        {visualMode !== 'transition' &&
+          slotCoords.map(slot => {
+            const assignment = assignmentMap[slot.id];
+            const player = assignment?.playerId ? playerMap[assignment.playerId] : undefined;
+            const isEmptySlot = !player;
+            return (
+              <PlayerMarker
+                key={slot.id}
+                slot={slot}
+                assignment={assignment}
+                player={player}
+                selected={selectedSlotId === slot.id}
+                isDragging={draggingSlotId === slot.id}
+                x={slot.svgX}
+                y={slot.svgY}
+                onSelect={() => onSelectSlot(slot.id)}
+                onDragStart={() => setDraggingSlotId(slot.id)}
+                onDrop={(draggedSlotId, draggedPlayerId) => {
+                  if (draggedSlotId && draggedSlotId !== slot.id) {
+                    onMovePlayer(draggedSlotId, slot.id);
+                  } else if (draggedPlayerId) {
+                    onDropPlayerToSlot(draggedPlayerId, slot.id);
+                  }
+                  setDraggingSlotId(null);
+                }}
+                // Swap mode
+                swapMode={swapMode}
+                swapSelection={swapSelection}
+                onSwapSelect={onSwapSelect}
+                // Pool player assignment
+                isPoolDragTarget={isEmptySlot}
+                onPoolDrop={playerId => handlePoolDrop(playerId, slot.id)}
+              />
+            );
+          })}
       </svg>
     </div>
   );

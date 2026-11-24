@@ -7,7 +7,7 @@ import { immer } from 'zustand/middleware/immer';
 // (without this a browser keeps its old ids and shows the wrong/no crests)
 const CLUBS_DATASET_VERSION = 11;
 
-interface Club {
+export interface Club {
   id: string;
   name: string;
   shortName: string;

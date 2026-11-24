@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ChevronRight, Info, AlertCircle, Lock, Shield, Layout, Move, AlertTriangle, Target, CornerDownRight, Zap, MapPin, Settings, HelpCircle, Star, TrendingUp, TrendingDown } from 'lucide-react';
+import { X, ChevronRight, Info, AlertCircle, Lock, Shield, Layout, Move, AlertTriangle, Target, CornerDownRight, Zap, MapPin, Settings, HelpCircle, Star, TrendingUp, TrendingDown, Brain, Flag, Activity } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -18,47 +18,24 @@ import {
   POSITION_ROLES,
   PLAYER_INSTRUCTIONS_IP,
   PLAYER_INSTRUCTIONS_OOP,
+  GK_INSTRUCTIONS_IP,
+  GK_INSTRUCTIONS_OOP,
   getRoleDef,
   canPlayPosition,
   calculateRoleSuitability,
   FC_IQ_TO_TACTICAL_ROLE,
   POSITION_COLORS,
   getPositionGroup,
+  MUTUALLY_EXCLUSIVE_GROUPS,
+  getConflictsForInstruction,
 } from '@/lib/tactics';
 import { Player } from '@/store';
 
-// ─── Mutually Exclusive Instruction Groups ─────────────────────────
-
-const MUTUALLY_EXCLUSIVE_GROUPS: string[][] = [
-  ['stay_wider', 'sit_narrower'],
-  ['get_further_fwd', 'hold_position'],
-  ['cut_inside', 'run_wide'],
-  ['take_risks', 'fewer_risks'],
-  ['shoot_more', 'shoot_less'],
-  ['dribble_more', 'dribble_less'],
-  ['cross_more', 'cross_less'],
-  ['cross_byline', 'cross_early'],
-  ['press_more', 'press_less'],
-  // GK-specific
-  ['gk_distribute_throws', 'gk_distribute_feet'],
-  ['gk_rush_out', 'gk_punch_clear'],
-];
-
 function getConflictingInstructions(activeInstructions: Set<string>, instructionId: string): string[] {
-  const conflicts: string[] = [];
-  for (const group of MUTUALLY_EXCLUSIVE_GROUPS) {
-    if (group.includes(instructionId)) {
-      for (const otherId of group) {
-        if (otherId !== instructionId && activeInstructions.has(otherId)) {
-          conflicts.push(otherId);
-        }
-      }
-    }
-  }
-  return conflicts;
+  const allConflicts = getConflictsForInstruction(instructionId);
+  return allConflicts.filter(id => activeInstructions.has(id));
 }
 
-// ─── Helpers ───────────────────────────────────────────────────────
 
 function getPositionGroupColor(group: string) {
   if (group === 'GK') return 'bg-yellow-500';
@@ -83,7 +60,6 @@ function getSuitabilityColor(suitability: string) {
   }
 }
 
-// ─── Sub-components ────────────────────────────────────────────────
 
 function RoleCard({
   role,
@@ -92,6 +68,7 @@ function RoleCard({
   suitability,
   accentColor,
   isRecommended,
+  player,
 }: {
   role: RoleDefinition;
   isActive: boolean;
@@ -99,6 +76,7 @@ function RoleCard({
   suitability: { label: string; colorClass: string; score: number };
   accentColor: string;
   isRecommended: boolean;
+  player: Player | null;
 }) {
   return (
     <motion.button
@@ -107,13 +85,13 @@ function RoleCard({
       className={cn(
         'relative text-left p-4 rounded-xl border transition-all duration-200 overflow-hidden',
         isActive
-          ? `border-${accentColor.replace('bg-', '')}/60 bg-[${accentColor}/0.12] shadow-[0_0_0_1px_${accentColor.replace('bg-', '')}/0.3]_0_4px_12px_${accentColor.replace('bg-', '')}/0.15`
-          : 'border-white/10 bg-white/5 text-white/70 hover:border-white/20 hover:bg-white/10'
+          ? 'border-emerald-500/60 bg-gradient-to-r from-emerald-500/15 via-emerald-500/5 to-transparent text-white shadow-[0_0_0_1px_rgba(16,185,129,0.4)] shadow-lg hover:border-emerald-500/80 hover:shadow-[0_0_0_1px_rgba(16,185,129,0.6)]_0_8px_24px_rgba(16,185,129,0.3)'
+          : 'border-white/10 bg-white/5 text-white/70 hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:shadow-[0_0_8px_rgba(16,185,129,0.15)]'
       )}
-      whileHover={{ y: -1, boxShadow: isActive ? '0 8px 24px -4px' : '0 4px 16px -4px' }}
+      whileHover={{ y: -1, boxShadow: isActive ? '0 12px 32px -4px rgba(16,185,129,0.3)' : '0 4px 16px -4px' }}
       whileTap={{ scale: 0.98 }}
       style={{
-        boxShadow: isActive ? `0 4px 16px -4px ${accentColor.replace('bg-', '')}/0.2` : undefined
+        boxShadow: isActive ? '0 4px 16px -4px rgba(16,185,129,0.2)' : undefined
       }}
     >
       <div className="absolute inset-0" aria-hidden="true">
@@ -121,7 +99,7 @@ function RoleCard({
           <div
             className="absolute inset-0"
             style={{
-              background: `linear-gradient(135deg, ${accentColor.replace('bg-', '')}/0.08 0%, transparent 50%)`
+              background: 'linear-gradient(135deg, rgba(16,185,129,0.08) 0%, transparent 50%)'
             }}
           />
         )}
@@ -135,7 +113,7 @@ function RoleCard({
               <motion.div
                 initial={{ scale: 0, rotate: -180 }}
                 animate={{ scale: 1, rotate: 0 }}
-                className={cn('flex-shrink-0', `text-${accentColor.replace('bg-', '')}-400`)}
+                className="flex-shrink-0 text-emerald-400"
               >
                 <ChevronRight className="h-4 w-4" />
               </motion.div>
@@ -151,7 +129,7 @@ function RoleCard({
               </motion.span>
             )}
           </div>
-          <p className="text-[11px] text-white/50 leading-snug line-clamp-2 mb-2">
+          <p className="text-[11px] text-white/50 leading-snug line-clamp-2 mb-2 min-h-[2.75rem]" style={{ minHeight: '2.75rem' }}>
             {role.description}
           </p>
 
@@ -163,6 +141,11 @@ function RoleCard({
             >
               {suitability.label} ({suitability.score}%)
             </Badge>
+            {player && suitability.score > 0 && (
+              <span className="text-[10px] text-white/40">
+                {player.fcIqRoles?.some(r => FC_IQ_TO_TACTICAL_ROLE[r.toLowerCase().replace(/\s+/g, '_')]?.includes(role.id)) ? '🎯 FC IQ Match' : ''}
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-1">
@@ -175,8 +158,8 @@ function RoleCard({
                 className={cn(
                   'text-[10px] px-2 py-0.5 rounded-full font-medium border transition-all',
                   isActive
-                    ? `border-${accentColor.replace('bg-', '')}/40 text-${accentColor.replace('bg-', '')}-300 bg-[${accentColor}/0.15]`
-                    : 'border-white/10 text-white/40 bg-white/5 hover:border-white/20 hover:text-white/60'
+                    ? 'border-emerald-500/40 text-emerald-300 bg-emerald-500/15'
+                    : 'border-white/10 text-white/40 bg-white/5 hover:border-emerald-500/40 hover:text-emerald-300'
                 )}
               >
                 {attr}
@@ -212,11 +195,11 @@ function DutyButton({
       className={cn(
         'flex-1 py-2.5 text-[11px] font-semibold capitalize rounded-lg border transition-all duration-200 relative overflow-hidden',
         isActive && isValid
-          ? `border-${accentColor.replace('bg-', '')}/60 bg-[${accentColor}/0.15] text-${accentColor.replace('bg-', '')}-400 shadow-[0_0_0_1px_${accentColor.replace('bg-', '')}/0.2]_0_2px_8px_${accentColor.replace('bg-', '')}/0.1`
-          : isDefault
-          ? 'border-primary/40 bg-primary/5 text-primary-foreground/80 hover:bg-primary/10'
+          ? 'border-emerald-500 bg-gradient-to-r from-emerald-500/25 via-emerald-500/10 to-emerald-500/25 text-white shadow-[0_0_0_2px_rgba(16,185,129,0.5)] shadow-lg ring-1 ring-emerald-500/30 hover:border-emerald-400 hover:shadow-[0_0_0_2px_rgba(16,185,129,0.7),0_8px_24px_rgba(16,185,129,0.3)]'
+          : isDefault && !isActive
+          ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300/80 hover:bg-emerald-500/10 hover:border-emerald-500/50'
           : isValid
-            ? 'border-white/10 bg-white/5 text-white/70 hover:border-white/20 hover:bg-white/10'
+            ? 'border-white/10 bg-white/5 text-white/70 hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:shadow-[0_0_8px_rgba(16,185,129,0.15)]'
             : 'border-white/5 bg-white/2 text-white/20 cursor-not-allowed'
       )}
       whileHover={isValid ? { y: -1 } : {}}
@@ -227,23 +210,19 @@ function DutyButton({
         aria-hidden="true"
         style={{
           background: isActive && isValid
-            ? `linear-gradient(135deg, ${accentColor.replace('bg-', '')}/0.1 0%, transparent 60%)`
-            : isDefault
-            ? 'linear-gradient(135deg, hsl(var(--primary))/0.05 0%, transparent 60%)'
+            ? 'linear-gradient(135deg, rgba(16,185,129,0.15) 0%, transparent 60%)'
+            : isDefault && !isActive
+            ? 'linear-gradient(135deg, rgba(16,185,129,0.05) 0%, transparent 60%)'
             : undefined
         }}
       />
       <div className="relative z-10 flex flex-col items-center gap-0.5">
         <span>{duty}</span>
         {isDefault && !isActive && (
-          <span className="text-[9px] font-medium text-primary-foreground/70 flex items-center gap-0.5">
-            <Star className="h-2.5 w-2.5" /> Default
-          </span>
+          <span className="text-[9px] font-medium text-emerald-400/70">Default</span>
         )}
         {isActive && isDefault && (
-          <span className="text-[9px] font-medium flex items-center gap-0.5" style={{ color: `${accentColor.replace('bg-', '')}-400` }}>
-            <Star className="h-2.5 w-2.5" fill="currentColor" /> Active
-          </span>
+          <span className="text-[9px] font-medium text-white/90 bg-emerald-500/30 px-1.5 py-0.5 rounded">Active</span>
         )}
         {!isValid && (
           <span className="text-[9px] font-medium text-white/20">N/A</span>
@@ -277,7 +256,7 @@ function InstructionItem({
     return instr?.label || id;
   });
 
-  const getCategoryIcon = (id: string) => {
+  const getCategoryIcon = (id: string): string => {
     const widthInstructions = ['stay_wider', 'sit_narrower'];
     const movementInstructions = ['get_further_fwd', 'hold_position', 'roam', 'fwd_runs', 'move_to_channels', 'cut_inside', 'run_wide'];
     const riskInstructions = ['take_risks', 'fewer_risks'];
@@ -287,7 +266,14 @@ function InstructionItem({
     const pressingInstructions = ['press_more', 'press_less'];
     const markingInstructions = ['tight_mark', 'tackle_harder', 'track_runners'];
     const positioningInstructions = ['hold_def', 'cover_wide', 'protect_centre'];
-    const gkInstructions = ['gk_distribute_throws', 'gk_distribute_feet', 'gk_come_crosses', 'gk_rush_out', 'gk_claim_crosses', 'gk_punch_clear'];
+    // GK IP
+    const gkDistInstructions = ['gk_play_short', 'gk_long_kicks', 'gk_targeted_distribution'];
+    const gkBuildupInstructions = ['gk_sweeper_keeper'];
+    const gkLateGameInstructions = ['gk_attack_corners'];
+    // GK OOP
+    const gkStyleInstructions = ['gk_rush_out', 'gk_stay_on_line'];
+    const gkCrossInstructions = ['gk_claim_crosses', 'gk_punch_clear'];
+    const gkPsychInstructions = ['gk_mind_games'];
 
     if (widthInstructions.includes(id)) return 'layout';
     if (movementInstructions.includes(id)) return 'move';
@@ -298,7 +284,13 @@ function InstructionItem({
     if (pressingInstructions.includes(id)) return 'zap';
     if (markingInstructions.includes(id)) return 'shield';
     if (positioningInstructions.includes(id)) return 'map-pin';
-    if (gkInstructions.includes(id)) return 'help-circle';
+    // GK subcategories with distinct icons
+    if (gkDistInstructions.includes(id)) return 'corner-down-right'; // distribution
+    if (gkBuildupInstructions.includes(id)) return 'move'; // build-up
+    if (gkLateGameInstructions.includes(id)) return 'flag'; // late game
+    if (gkStyleInstructions.includes(id)) return 'activity'; // style - activity/monitor
+    if (gkCrossInstructions.includes(id)) return 'shield'; // crosses
+    if (gkPsychInstructions.includes(id)) return 'brain'; // psychological
     return 'settings';
   };
 
@@ -317,7 +309,7 @@ function InstructionItem({
           : isDisabled
           ? 'border-white/10 bg-white/3 text-white/30 cursor-not-allowed opacity-50'
           : isOn
-          ? 'border-primary/60 bg-gradient-to-r from-primary/15 via-primary/5 to-transparent text-primary-foreground shadow-sm shadow-primary/10'
+          ? 'border-emerald-500/60 bg-gradient-to-r from-emerald-500/15 via-emerald-500/5 to-transparent text-emerald-50 shadow-sm shadow-emerald-500/20'
           : hasConflict
           ? 'border-amber-500/40 bg-gradient-to-r from-amber-500/5 via-amber-500/2 to-transparent text-white/70 hover:border-amber-500/60 hover:bg-amber-500/10'
           : 'border-white/10 bg-white/5 text-white/60 hover:border-white/20 hover:text-white/80 hover:bg-white/10 hover:shadow-md hover:shadow-black/20'
@@ -331,10 +323,15 @@ function InstructionItem({
           {CategoryIcon === 'alert' && <AlertTriangle className="h-3 w-3 text-white/60" />}
           {CategoryIcon === 'target' && <Target className="h-3 w-3 text-white/60" />}
           {CategoryIcon === 'corner' && <CornerDownRight className="h-3 w-3 text-white/60" />}
+          {CategoryIcon === 'corner-down-right' && <CornerDownRight className="h-3 w-3 text-white/60" />}
           {CategoryIcon === 'zap' && <Zap className="h-3 w-3 text-white/60" />}
           {CategoryIcon === 'shield' && <Shield className="h-3 w-3 text-white/60" />}
           {CategoryIcon === 'map-pin' && <MapPin className="h-3 w-3 text-white/60" />}
           {CategoryIcon === 'settings' && <Settings className="h-3 w-3 text-white/60" />}
+          {CategoryIcon === 'help-circle' && <HelpCircle className="h-3 w-3 text-white/60" />}
+          {CategoryIcon === 'brain' && <Brain className="h-3 w-3 text-white/60" />}
+          {CategoryIcon === 'flag' && <Flag className="h-3 w-3 text-white/60" />}
+          {CategoryIcon === 'activity' && <Activity className="h-3 w-3 text-white/60" />}
           {CategoryIcon === 'help-circle' && <HelpCircle className="h-3 w-3 text-white/60" />}
         </div>
 
@@ -345,7 +342,7 @@ function InstructionItem({
             isDefault
               ? 'bg-emerald-500/20 border-emerald-500'
               : isOn
-              ? 'bg-primary border-primary'
+              ? 'bg-emerald-500 border-emerald-500'
               : hasConflict
               ? 'border-amber-500/60'
               : 'bg-transparent border-white/30'
@@ -358,7 +355,7 @@ function InstructionItem({
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-              className="w-2 h-2 rounded-full bg-primary-foreground"
+              className="w-2 h-2 rounded-full bg-emerald-50"
             />
           )}
         </div>
@@ -367,7 +364,7 @@ function InstructionItem({
           <div className="flex items-center gap-1.5">
             <p className={cn(
               'text-sm font-medium truncate',
-              isDefault ? 'text-emerald-400' : isOn ? 'text-primary-foreground' : hasConflict ? 'text-amber-300' : 'text-white/90'
+              isDefault ? 'text-emerald-400' : isOn ? 'text-emerald-50' : hasConflict ? 'text-amber-300' : 'text-white/90'
             )}>
               {instruction.label}
             </p>
@@ -388,17 +385,16 @@ function InstructionItem({
           )}
         </div>
 
-        <button
-          type="button"
+        <div
           title={instruction.tooltip}
           className={cn(
             'h-4 w-4 shrink-0 cursor-help flex items-center justify-center rounded-full hover:bg-white/10 transition-colors',
-            isDefault ? 'text-emerald-500/50' : isOn ? 'text-primary-foreground/50' : 'text-white/20'
+            isDefault ? 'text-emerald-500/50' : isOn ? 'text-emerald-500/50' : 'text-white/20'
           )}
           aria-label={instruction.tooltip}
         >
           <Info className="h-3.5 w-3.5" />
-        </button>
+        </div>
       </div>
     </motion.button>
   );
@@ -416,7 +412,7 @@ function InstructionCategory({
   category: string;
   instructions: any[];
   activeInstructions: Set<string>;
-  onToggle: (instr: any) => void;
+  onToggle: (instr: any, phase: 'ip' | 'oop') => void;
   slotId: string;
   activeTab: 'ip' | 'oop';
   isDefaultInstruction: (id: string) => boolean;
@@ -431,6 +427,13 @@ function InstructionCategory({
     pressing: 'Pressing',
     marking: 'Marking',
     positioning: 'Positioning',
+    // GK subcategories
+    gk_distribution: 'Distribution',
+    gk_buildup: 'Build-up',
+    gk_lategame: 'Late Game',
+    gk_style: 'Style',
+    gk_crosses: 'Crosses',
+    gk_psych: 'Psychological',
   };
 
   return (
@@ -454,9 +457,9 @@ function InstructionCategory({
               isDefault={isDefault}
               hasConflict={hasConflict}
               conflictIds={conflicts}
-              onToggle={onToggle}
+              onToggle={() => onToggle(instr, activeTab)}
               isDisabled={isDisabled}
-              accentColor="" // Not used in InstructionItem anymore, but kept for compatibility
+              accentColor=""
             />
           );
         })}
@@ -476,6 +479,16 @@ function getInstructionCategory(instructionId: string): string {
   const markingInstructions = ['tight_mark', 'tackle_harder', 'track_runners'];
   const positioningInstructions = ['hold_def', 'cover_wide', 'protect_centre'];
 
+  // GK IP subcategories
+  const gkDistInstructions = ['gk_play_short', 'gk_long_kicks', 'gk_targeted_distribution'];
+  const gkBuildupInstructions = ['gk_sweeper_keeper'];
+  const gkLateGameInstructions = ['gk_attack_corners'];
+
+  // GK OOP subcategories
+  const gkStyleInstructions = ['gk_rush_out', 'gk_stay_on_line'];
+  const gkCrossInstructions = ['gk_claim_crosses', 'gk_punch_clear'];
+  const gkPsychInstructions = ['gk_mind_games'];
+
   if (widthInstructions.includes(instructionId)) return 'width';
   if (movementInstructions.includes(instructionId)) return 'movement';
   if (riskInstructions.includes(instructionId)) return 'risk';
@@ -485,12 +498,64 @@ function getInstructionCategory(instructionId: string): string {
   if (pressingInstructions.includes(instructionId)) return 'pressing';
   if (markingInstructions.includes(instructionId)) return 'marking';
   if (positioningInstructions.includes(instructionId)) return 'positioning';
+  // GK subcategories
+  if (gkDistInstructions.includes(instructionId)) return 'gk_distribution';
+  if (gkBuildupInstructions.includes(instructionId)) return 'gk_buildup';
+  if (gkLateGameInstructions.includes(instructionId)) return 'gk_lategame';
+  if (gkStyleInstructions.includes(instructionId)) return 'gk_style';
+  if (gkCrossInstructions.includes(instructionId)) return 'gk_crosses';
+  if (gkPsychInstructions.includes(instructionId)) return 'gk_psych';
   return 'other';
 }
 
-// ─── Role Responsibilities Display ────────────────────────────────
 
 function RoleResponsibilities({ roleDef, accentColor }: { roleDef: RoleDefinition; accentColor: string }) {
+  const accentHex = accentColor.replace('bg-', '');
+
+  const renderResponsibilityCard = (
+    title: string,
+    icon: React.ReactNode,
+    items: string[],
+    iconBgColor: string,
+    iconColor: string,
+    bulletColor: string,
+    bulletChar: string,
+    accentHex: string
+  ) => (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="group relative overflow-hidden rounded-xl border border-white/10 bg-white/5 hover:border-primary/30 hover:bg-white/10 transition-all duration-300"
+    >
+      {/* Accent border top */}
+      <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+
+      <div className="p-4">
+        {/* Header with icon */}
+        <div className="flex items-center gap-2.5 mb-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg shrink-0" style={{ backgroundColor: iconBgColor }}>
+            <div style={{ color: iconColor }}>{icon}</div>
+          </div>
+          <p className="text-[10px] uppercase tracking-widest text-white/50 font-semibold">{title}</p>
+        </div>
+
+        <ul className="space-y-2">
+          {items.map((t, i) => (
+            <li key={i} className="relative pl-5 text-sm text-white/70 leading-snug group-hover:text-white/90 transition-colors">
+              <span className="absolute left-0 top-0.5 flex-shrink-0 font-medium" style={{ color: bulletColor }}>
+                {bulletChar}
+              </span>
+              <span className="block">{t}</span>
+            </li>
+          ))}
+        </ul>
+
+        {/* Hover glow effect */}
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-xl" />
+      </div>
+    </motion.div>
+  );
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -498,61 +563,46 @@ function RoleResponsibilities({ roleDef, accentColor }: { roleDef: RoleDefinitio
       className="space-y-4"
     >
       <div className="flex items-center gap-2">
-        <div
-          className="w-1.5 h-5 rounded-full"
-          style={{ backgroundColor: accentColor.replace('bg-', '') }}
-        />
+        <div className="w-1.5 h-5 rounded-full bg-primary-500" />
         <p className="text-[10px] uppercase tracking-widest text-white/40 font-semibold">Role Responsibilities</p>
       </div>
-      <div className="space-y-3">
-        <div className="p-3 rounded-xl bg-white/3 border border-white/5">
-          <p className="text-[10px] font-semibold text-white/60 mb-2 flex items-center gap-1.5">
-            <Target className="h-3.5 w-3.5" style={{ color: accentColor.replace('bg-', '') }} />
-            Movement Tendencies
-          </p>
-          <ul className="space-y-1.5">
-            {roleDef.movementTendencies.map((t, i) => (
-              <li key={i} className="text-[11px] text-white/60 flex gap-2">
-                <span className={cn('flex-shrink-0 mt-0.5', `text-[${accentColor.replace('bg-', '')}-400]/80`)}>•</span>
-                <span className="leading-snug">{t}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="p-3 rounded-xl bg-white/3 border border-white/5">
-          <p className="text-[10px] font-semibold mb-2 flex items-center gap-1.5" style={{ color: `${accentColor.replace('bg-', '')}-400` }}>
-            <TrendingUp className="h-3.5 w-3.5" />
-            Attacking Responsibilities
-          </p>
-          <ul className="space-y-1.5">
-            {roleDef.attackingResponsibilities.map((t, i) => (
-              <li key={i} className="text-[11px] text-white/60 flex gap-2">
-                <span className={cn('flex-shrink-0 mt-0.5', `text-[${accentColor.replace('bg-', '')}-400]/60`)}>↑</span>
-                <span className="leading-snug">{t}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="p-3 rounded-xl bg-white/3 border border-white/5">
-          <p className="text-[10px] font-semibold mb-2 flex items-center gap-1.5" style={{ color: 'rgb(56,189,248)' }}>
-            <Shield className="h-3.5 w-3.5" />
-            Defensive Responsibilities
-          </p>
-          <ul className="space-y-1.5">
-            {roleDef.defensiveResponsibilities.map((t, i) => (
-              <li key={i} className="text-[11px] text-white/60 flex gap-2">
-                <span className="flex-shrink-0 mt-0.5 text-sky-400/60">↓</span>
-                <span className="leading-snug">{t}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {renderResponsibilityCard(
+          'Movement Tendencies',
+          <Target className="h-4 w-4" />,
+          roleDef.movementTendencies,
+          'rgba(99,102,241,0.15)',
+          'rgb(99,102,241)',
+          'rgb(99,102,241)',
+          '▸',
+          accentHex
+        )}
+        {renderResponsibilityCard(
+          'Attacking Responsibilities',
+          <TrendingUp className="h-4 w-4" />,
+          roleDef.attackingResponsibilities,
+          'rgba(16,185,129,0.15)',
+          'rgb(16,185,129)',
+          'rgb(16,185,129)',
+          '▸',
+          accentHex
+        )}
+        {renderResponsibilityCard(
+          'Defensive Responsibilities',
+          <Shield className="h-4 w-4" />,
+          roleDef.defensiveResponsibilities,
+          'rgba(56,189,248,0.15)',
+          'rgb(56,189,248)',
+          'rgb(56,189,248)',
+          '▸',
+          accentHex
+        )}
       </div>
     </motion.div>
   );
 }
 
-// ─── Main Component ────────────────────────────────────────────────
 
 interface PlayerRoleInstructionModalProps {
   isOpen: boolean;
@@ -582,9 +632,6 @@ export default function PlayerRoleInstructionModal({
   const [activeTab, setActiveTab] = React.useState<'roles' | 'instructions'>('roles');
   const [instructionSubTab, setInstructionSubTab] = React.useState<'ip' | 'oop'>(phase);
 
-  // Derive the display phase for header
-  const displayPhase = activeTab === 'roles' ? 'roles' : instructionSubTab;
-
   if (!isOpen) return null;
 
   const roleId = assignment?.roleId ?? (POSITION_ROLES[slot.position]?.[0] ?? '');
@@ -600,12 +647,15 @@ export default function PlayerRoleInstructionModal({
   const defaultIPInstructions = roleDef?.defaultInstructionsIP ?? [];
   const defaultOOPInstructions = roleDef?.defaultInstructionsOOP ?? [];
 
-  const ipInstructions = PLAYER_INSTRUCTIONS_IP.filter(
-    (i) => !i.positions || i.positions.includes(slot.position)
-  );
-  const oopInstructions = PLAYER_INSTRUCTIONS_OOP.filter(
-    (i) => !i.positions || i.positions.includes(slot.position))
-  ;
+  const isGK = slot.position === 'GK';
+
+  // Use GK-specific instruction lists for goalkeepers, otherwise filter universal lists
+  const ipInstructions = isGK
+    ? GK_INSTRUCTIONS_IP
+    : PLAYER_INSTRUCTIONS_IP.filter((i) => !i.positions || i.positions.includes(slot.position));
+  const oopInstructions = isGK
+    ? GK_INSTRUCTIONS_OOP
+    : PLAYER_INSTRUCTIONS_OOP.filter((i) => !i.positions || i.positions.includes(slot.position));
 
   const isDefaultIP = (id: string) => defaultIPInstructions.includes(id);
   const isDefaultOOP = (id: string) => defaultOOPInstructions.includes(id);
@@ -674,7 +724,7 @@ export default function PlayerRoleInstructionModal({
 
   const instructionData = getInstructionsForPhase(instructionSubTab);
 
-  const categoryOrder = ['width', 'movement', 'risk', 'shooting', 'crossing', 'dribbling', 'pressing', 'marking', 'positioning'];
+  const categoryOrder = ['width', 'movement', 'risk', 'shooting', 'crossing', 'dribbling', 'pressing', 'marking', 'positioning', 'gk_distribution', 'gk_buildup', 'gk_lategame', 'gk_style', 'gk_crosses', 'gk_psych'];
 
   const toggleInstruction = (instr: any, instrPhase: 'ip' | 'oop') => {
     const data = getInstructionsForPhase(instrPhase);
@@ -685,7 +735,7 @@ export default function PlayerRoleInstructionModal({
       return;
     }
 
-    // If trying to enable an instruction that conflicts with a DEFAULT instruction, block it
+    // If trying to enable an instruction that conflicts with a role DEFAULT instruction, block it
     if (!activeInstructions.has(instr.id)) {
       const conflicts = getConflictingInstructions(activeInstructions, instr.id);
       const defaultConflicts = conflicts.filter(id => isDefaultInstruction(id));
@@ -696,25 +746,8 @@ export default function PlayerRoleInstructionModal({
       }
     }
 
-    const conflicts = getConflictingInstructions(activeInstructions, instr.id);
-
-    if (activeInstructions.has(instr.id)) {
-      // Simply remove if already active (user instruction)
-      onToggleInstruction(slot.id, instr.id, instrPhase);
-    } else if (conflicts.length > 0) {
-      // Turn off conflicting USER instructions first, then turn on this one
-      conflicts.forEach(conflictId => {
-        if (!isDefaultInstruction(conflictId)) {
-          onToggleInstruction(slot.id, conflictId, instrPhase);
-        }
-      });
-      // Small delay to let state update, then toggle
-      setTimeout(() => {
-        onToggleInstruction(slot.id, instr.id, instrPhase);
-      }, 50);
-    } else {
-      onToggleInstruction(slot.id, instr.id, instrPhase);
-    }
+    // Call onToggleInstruction directly; the parent atomically removes conflicts and sets state
+    onToggleInstruction(slot.id, instr.id, instrPhase);
   };
 
   return (
@@ -752,17 +785,15 @@ export default function PlayerRoleInstructionModal({
                 </p>
                 <p className="text-[11px] text-white/50 flex items-center gap-1.5">
                   <span className="relative">
-                    {displayPhase === 'ip' ? (
-                      <span className="text-green-400 font-medium">In Possession</span>
-                    ) : displayPhase === 'oop' ? (
-                      <span className="text-blue-400 font-medium">Out of Possession</span>
-                    ) : (
+                    {activeTab === 'roles' ? (
                       <span className="text-amber-400 font-medium">Roles</span>
+                    ) : (
+                      <span className="text-primary-foreground font-medium">Instructions</span>
                     )}
                   </span>
                   <span className="text-white/20">·</span>
                   <span>{instructionData.instructions.length} available</span>
-                  {instructionData.defaultInstructions.length > 0 && activeTab !== 'roles' && (
+                  {instructionData.defaultInstructions.length > 0 && activeTab === 'instructions' && (
                     <>
                       <span className="text-white/20">·</span>
                       <span className="flex items-center gap-1 text-emerald-400">
@@ -775,40 +806,30 @@ export default function PlayerRoleInstructionModal({
               </div>
             </div>
 
-            {/* Tab Navigation */}
+            {/* Tab Navigation - ROLES | INSTRUCTIONS only */}
             <div className="flex items-center gap-1 p-1 rounded-lg bg-white/5 border border-white/10">
               {(['roles', 'instructions'] as const).map(tab => (
-                <button
+                <motion.button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
+                  whileTap={{ scale: 0.95 }}
                   className={cn(
-                    'px-3 py-1.5 text-xs font-semibold rounded-md transition-all relative overflow-hidden',
+                    'px-4 py-2 text-xs font-semibold rounded-md transition-all relative overflow-hidden flex items-center gap-1.5',
                     activeTab === tab
-                      ? 'bg-gradient-to-r from-primary/30 to-primary/10 text-primary-foreground shadow-sm shadow-primary/10'
-                      : 'text-white/50 hover:text-white hover:bg-white/5'
+                      ? 'bg-gradient-to-r from-primary/30 via-primary/10 to-transparent text-primary-foreground shadow-[0_0_0_1px_rgba(99,102,241,0.4)] shadow-lg'
+                      : 'text-white/50 hover:text-white hover:bg-white/10'
                   )}
                 >
-                  {tab.toUpperCase()}
-                </button>
+                  <span className="relative z-10">{tab.toUpperCase()}</span>
+                  {activeTab === tab && (
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: '100%' }}
+                      className="absolute inset-0 bg-gradient-to-r from-primary/20 to-primary/5 rounded-md"
+                    />
+                  )}
+                </motion.button>
               ))}
-              {activeTab === 'instructions' && (
-                <div className="flex items-center gap-1 ml-2 p-0.5 rounded-md bg-white/5 border border-white/10">
-                  {(['ip', 'oop'] as const).map(tab => (
-                    <button
-                      key={tab}
-                      onClick={() => setInstructionSubTab(tab)}
-                      className={cn(
-                        'px-2.5 py-1 text-xs font-semibold rounded transition-all',
-                        instructionSubTab === tab
-                          ? 'bg-primary/20 text-primary-foreground'
-                          : 'text-white/50 hover:text-white hover:bg-white/5'
-                      )}
-                    >
-                      {tab.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
 
             <button
@@ -850,6 +871,7 @@ export default function PlayerRoleInstructionModal({
                           suitability={suitability}
                           accentColor={accentColor}
                           isRecommended={isRecommended}
+                          player={player}
                         />
                       );
                     })}
@@ -893,31 +915,56 @@ export default function PlayerRoleInstructionModal({
             {/* Instructions Tab (with IP/OOP subtabs) */}
             {activeTab === 'instructions' && (
               <>
-                {/* Role Default Instructions Banner */}
+                {/* IP/OOP Sub-tabs - Center aligned with better UI + bar beneath like Team Instructions */}
+                <div className="flex justify-center gap-3 mb-6">
+                  {([
+                    { key: 'ip' as const, label: 'In Possession', icon: <TrendingUp className="h-3.5 w-3.5" />, color: 'from-emerald-500/30 via-emerald-500/10 to-transparent', border: 'border-emerald-500/40', text: 'text-emerald-300', hover: 'hover:text-emerald-400', shadow: 'shadow-emerald-500/20', barColor: 'rgb(16,185,129)' },
+                    { key: 'oop' as const, label: 'Out of Possession', icon: <Shield className="h-3.5 w-3.5" />, color: 'from-sky-500/30 via-sky-500/10 to-transparent', border: 'border-sky-500/40', text: 'text-sky-300', hover: 'hover:text-sky-400', shadow: 'shadow-sky-500/20', barColor: 'rgb(56,189,248)' },
+                  ]).map(tab => (
+                    <motion.button
+                      key={tab.key}
+                      onClick={() => setInstructionSubTab(tab.key)}
+                      whileTap={{ scale: 0.95 }}
+                      className={cn(
+                        'flex flex-col items-center gap-2 px-6 py-3 text-xs font-semibold rounded-xl transition-all relative overflow-hidden border',
+                        instructionSubTab === tab.key
+                          ? `bg-gradient-to-r ${tab.color} ${tab.text} ${tab.border} shadow-lg ${tab.shadow}`
+                          : `text-white/50 ${tab.hover} hover:bg-white/10 border-white/10`
+                      )}
+                    >
+                      <span className="relative z-10 flex items-center gap-2">{tab.icon}{tab.label}</span>
+                      {/* Active indicator bar beneath like Team Instructions modal */}
+                      <motion.div
+                        initial={{ width: 0, opacity: 0 }}
+                        animate={{ width: instructionSubTab === tab.key ? '24px' : 0, opacity: instructionSubTab === tab.key ? 1 : 0 }}
+                        transition={{ duration: 0.2, ease: 'easeOut' }}
+                        className="h-1 rounded-full mt-1"
+                        style={{ backgroundColor: tab.barColor }}
+                      />
+                    </motion.button>
+                  ))}
+                </div>
+
+                {/* Role Default Instructions Badges (without the text) */}
                 {instructionData.defaultInstructions.length > 0 && (
                   <motion.div
                     initial={{ opacity: 0, y: -10, height: 0 }}
                     animate={{ opacity: 1, y: 0, height: 'auto' }}
-                    className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20"
+                    className="mb-4 flex flex-wrap gap-1.5 justify-center"
                   >
-                    <div className="flex items-center gap-2 text-emerald-300 text-xs font-medium mb-2">
-                      <Shield className="h-3.5 w-3.5" />
-                      <span>Role Default Instructions (cannot be removed)</span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {instructionData.defaultInstructions.map(instrId => {
-                        const instr = [...PLAYER_INSTRUCTIONS_IP, ...PLAYER_INSTRUCTIONS_OOP].find(i => i.id === instrId);
-                        return instr ? (
-                          <Badge
-                            key={instrId}
-                            variant="outline"
-                            className="h-5 text-[10px] border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-medium"
-                          >
-                            {instr.label}
-                          </Badge>
-                        ) : null;
-                      })}
-                    </div>
+                    {instructionData.defaultInstructions.map(instrId => {
+                      const instr = [...PLAYER_INSTRUCTIONS_IP, ...PLAYER_INSTRUCTIONS_OOP, ...GK_INSTRUCTIONS_IP, ...GK_INSTRUCTIONS_OOP].find(i => i.id === instrId);
+                      return instr ? (
+                        <Badge
+                          key={instrId}
+                          variant="outline"
+                          className="h-5 text-[10px] border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-medium"
+                        >
+                          <Shield className="h-3 w-3 mr-1" />
+                          {instr.label}
+                        </Badge>
+                      ) : null;
+                    })}
                   </motion.div>
                 )}
 

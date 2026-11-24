@@ -41,8 +41,6 @@ import {
 } from '@/lib/tactics';
 import { Player } from '@/store';
 
-// ─── Types ───────────────────────────────────────────────────
-
 interface PlayerConfigPanelProps {
   slot: FormationSlot | null;
   assignment: PlayerAssignment | null;
@@ -58,8 +56,6 @@ interface PlayerConfigPanelProps {
   onOpenAssignModal?: (slotId: string, position: string) => void;
   onOpenRoleInstructionModal?: () => void;
 }
-
-// ─── Helpers ─────────────────────────────────────────────────
 
 function formatSlotLabel(id: string): string {
   const map: Record<string, string> = {
@@ -108,31 +104,6 @@ function getConditionColor(condition: number) {
   return 'bg-red-500';
 }
 
-function getSuitability(player: Player, position: string): 'Good' | 'Okay' | 'Poor' {
-  const compat = canPlayPosition(player, position);
-  const roleSuit = calculateRoleSuitability(player, position, position);
-
-  if (compat.suitability === 'natural' || compat.suitability === 'accomplished') return 'Good';
-  if (compat.suitability === 'competent' && roleSuit.score > 40) return 'Good';
-  if (compat.suitability === 'competent') return 'Okay';
-  if (compat.suitability === 'awkward') return 'Okay';
-  return 'Poor';
-}
-
-function getBestTacticalRoleFromFcIq(player: Player, validRoles: string[]): string | null {
-  const fcIqRoles = (player.fcIqRoles || []).map(r => r.toLowerCase().replace(/\s+/g, '_'));
-
-  for (const fcRole of fcIqRoles) {
-    const tacticalRoles = FC_IQ_TO_TACTICAL_ROLE[fcRole] || [];
-    for (const tacticalRole of tacticalRoles) {
-      if (validRoles.includes(tacticalRole)) {
-        return tacticalRole;
-      }
-    }
-  }
-  return null;
-}
-
 const POSITION_ATTRIBUTES: Record<string, { label: string; key: keyof Player['attributes'] }[]> = {
   GK: [
     { label: 'Reflexes', key: 'gkReflexes' },
@@ -173,8 +144,6 @@ function getPositionGroupColor(group: string) {
   if (group === 'MID') return 'bg-emerald-500';
   return 'bg-red-500';
 }
-
-// ─── Sub-components ───────────────────────────────────────────
 
 function AttributeBar({ label, value, accentColor }: { label: string; value: number; accentColor?: string }) {
   // Player attributes in store are 0-99 scale (EA FC/FIFA style)
@@ -237,232 +206,6 @@ function Tip({ tip, children }: { tip: string; children: React.ReactNode }) {
   );
 }
 
-function RoleCard({
-  role,
-  isActive,
-  onClick,
-  accentColor
-}: {
-  role: RoleDefinition;
-  isActive: boolean;
-  onClick: () => void;
-  accentColor: string;
-}) {
-  return (
-    <motion.button
-      key={role.id}
-      onClick={onClick}
-      className={cn(
-        'relative text-left p-3.5 rounded-xl border transition-all duration-200 overflow-hidden',
-        isActive
-          ? `border-${accentColor.replace('bg-', '')}/60 bg-[${accentColor}/0.12] shadow-[0_0_0_1px_${accentColor.replace('bg-', '')}/0.3]_0_4px_12px_${accentColor.replace('bg-', '')}/0.15`
-          : 'border-white/10 bg-white/5 text-white/70 hover:border-white/20 hover:bg-white/10'
-      )}
-      whileHover={{ y: -1, boxShadow: isActive ? '0 8px 24px -4px' : '0 4px 16px -4px' }}
-      whileTap={{ scale: 0.98 }}
-      style={{
-        boxShadow: isActive ? `0 4px 16px -4px ${accentColor.replace('bg-', '')}/0.2` : undefined
-      }}
-    >
-      <div className="absolute inset-0" aria-hidden="true">
-        {isActive && (
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(135deg, ${accentColor.replace('bg-', '')}/0.08 0%, transparent 50%)`
-            }}
-          />
-        )}
-      </div>
-
-      <div className="relative flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="text-sm font-semibold text-white truncate">{role.name}</span>
-            {isActive && (
-              <motion.div
-                initial={{ scale: 0, rotate: -180 }}
-                animate={{ scale: 1, rotate: 0 }}
-                className={cn('flex-shrink-0', `text-${accentColor.replace('bg-', '')}-400`)}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </motion.div>
-            )}
-          </div>
-          <p className="text-[11px] text-white/50 leading-snug line-clamp-2 mb-2">
-            {role.description}
-          </p>
-          <div className="flex flex-wrap gap-1">
-            {role.keyAttributes.slice(0, 4).map((attr) => (
-              <motion.span
-                key={attr}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.05 }}
-                className={cn(
-                  'text-[10px] px-2 py-0.5 rounded-full font-medium border transition-all',
-                  isActive
-                    ? `border-${accentColor.replace('bg-', '')}/40 text-${accentColor.replace('bg-', '')}-300 bg-[${accentColor}/0.15]`
-                    : 'border-white/10 text-white/40 bg-white/5 hover:border-white/20 hover:text-white/60'
-                )}
-              >
-                {attr}
-              </motion.span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </motion.button>
-  );
-}
-
-function DutyButton({
-  duty,
-  isActive,
-  isValid,
-  isDefault,
-  onClick,
-  accentColor
-}: {
-  duty: Duty;
-  isActive: boolean;
-  isValid: boolean;
-  isDefault: boolean;
-  onClick: () => void;
-  accentColor: string;
-}) {
-  return (
-    <motion.button
-      key={duty}
-      disabled={!isValid}
-      onClick={onClick}
-      className={cn(
-        'flex-1 py-2.5 text-[11px] font-semibold capitalize rounded-lg border transition-all duration-200 relative overflow-hidden',
-        isActive && isValid
-          ? `border-${accentColor.replace('bg-', '')}/60 bg-[${accentColor}/0.15] text-${accentColor.replace('bg-', '')}-400 shadow-[0_0_0_1px_${accentColor.replace('bg-', '')}/0.2]_0_2px_8px_${accentColor.replace('bg-', '')}/0.1`
-          : isDefault
-          ? 'border-primary/40 bg-primary/5 text-primary-foreground/80 hover:bg-primary/10'  // Default/recommended duty
-          : isValid
-            ? 'border-white/10 bg-white/5 text-white/70 hover:border-white/20 hover:bg-white/10'
-            : 'border-white/5 bg-white/2 text-white/20 cursor-not-allowed'
-      )}
-      whileHover={isValid ? { y: -1 } : {}}
-      whileTap={isValid ? { scale: 0.97 } : {}}
-    >
-      <div
-        className="absolute inset-0"
-        aria-hidden="true"
-        style={{
-          background: isActive && isValid
-            ? `linear-gradient(135deg, ${accentColor.replace('bg-', '')}/0.1 0%, transparent 60%)`
-            : isDefault
-            ? 'linear-gradient(135deg, hsl(var(--primary))/0.05 0%, transparent 60%)'
-            : undefined
-        }}
-      />
-      <div className="relative z-10 flex flex-col items-center gap-0.5">
-        <span>{duty}</span>
-        {isDefault && !isActive && (
-          <span className="text-[9px] font-medium text-primary-foreground/70 flex items-center gap-0.5">
-            <Star className="h-2.5 w-2.5" /> Default
-          </span>
-        )}
-        {isActive && isDefault && (
-          <span className="text-[9px] font-medium flex items-center gap-0.5" style={{ color: `${accentColor.replace('bg-', '')}-400` }}>
-            <Star className="h-2.5 w-2.5" fill="currentColor" /> Active
-          </span>
-        )}
-      </div>
-    </motion.button>
-  );
-}
-
-function InstructionItem({
-  instruction,
-  isOn,
-  isDefault,
-  onToggle,
-  accentColor,
-  phase
-}: {
-  instruction: any;
-  isOn: boolean;
-  isDefault: boolean;
-  onToggle: () => void;
-  accentColor: string;
-  phase: 'ip' | 'oop';
-}) {
-  return (
-    <Tip key={instruction.id} tip={instruction.tooltip}>
-      <motion.button
-        onClick={onToggle}
-        disabled={isDefault}
-        className={cn(
-          'w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-xs transition-all duration-200 relative overflow-hidden',
-          isDefault
-            ? `border-${accentColor.replace('bg-', '')}/40 bg-[${accentColor}/0.08] text-${accentColor.replace('bg-', '')}-400 cursor-default`
-            : isOn
-              ? `border-${accentColor.replace('bg-', '')}/50 bg-[${accentColor}/0.12] text-${accentColor.replace('bg-', '')}-400`
-              : 'border-white/10 bg-white/5 text-white/60 hover:border-white/20 hover:bg-white/10 hover:text-white/80'
-        )}
-        whileHover={!isDefault ? { x: 2 } : {}}
-        whileTap={!isDefault ? { scale: 0.98 } : {}}
-      >
-        <div className="absolute inset-0" aria-hidden="true">
-          {isOn && !isDefault && (
-            <div
-              style={{
-                background: `linear-gradient(90deg, ${accentColor.replace('bg-', '')}/0.15 0%, transparent 100%)`
-              }}
-            />
-          )}
-        </div>
-
-        <div className="relative flex items-center gap-2.5">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className={cn(
-              'flex-shrink-0 w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all duration-200',
-              isDefault
-                ? `border-${accentColor.replace('bg-', '')} bg-[${accentColor}/0.2]`
-                : isOn
-                  ? `bg-${accentColor.replace('bg-', '')}-400 border-${accentColor.replace('bg-', '')}-400`
-                  : 'bg-transparent border-white/30 hover:border-white/50'
-            )}
-          >
-            {isDefault && (
-              <Lock className={cn('h-2.5 w-2.5 mx-auto', `text-${accentColor.replace('bg-', '')}-400`)} />
-            )}
-            {isOn && !isDefault && (
-              <motion.span
-                initial={{ scale: 0, rotate: -45 }}
-                animate={{ scale: 1, rotate: 0 }}
-                className="text-white mx-auto my-[-0.5px]"
-              >✓</motion.span>
-            )}
-          </motion.div>
-          <span className="relative truncate font-medium">{instruction.label}</span>
-        </div>
-
-        <div className="flex items-center gap-1.5 relative">
-          {isDefault && (
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="flex items-center justify-center"
-              style={{ width: 20 }}
-            >
-              <Shield className={cn('h-3.5 w-3.5', `text-${accentColor.replace('bg-', '')}-500/80`)} aria-label="Role default instruction" />
-            </motion.div>
-          )}
-          <Info className="h-3.5 w-3.5 text-white/25 shrink-0" />
-        </div>
-      </motion.button>
-    </Tip>
-  );
-}
-
 function EmptyState({ onAssign, slot, allPlayers, accentColor }: {
   onAssign: (slotId: string, position: string) => void;
   slot: FormationSlot;
@@ -521,8 +264,6 @@ function EmptyState({ onAssign, slot, allPlayers, accentColor }: {
   );
 }
 
-// ─── Main Component ───────────────────────────────────────────
-
 export default function PlayerConfigPanel({
   slot,
   assignment,
@@ -553,8 +294,6 @@ export default function PlayerConfigPanel({
   const roleId = assignment?.roleId ?? (POSITION_ROLES[slot.position]?.[0] ?? '');
   const duty = assignment?.duty ?? 'support';
   const roleDef: RoleDefinition | undefined = getRoleDef(roleId);
-  const validRoles = POSITION_ROLES[slot.position] ?? [];
-  const validDuties: Duty[] = roleDef?.duties ?? ['support'];
 
   const activeIPInstructions = new Set(assignment?.instructionsIP ?? []);
   const activeOOPInstructions = new Set(assignment?.instructionsOOP ?? []);
@@ -563,33 +302,28 @@ export default function PlayerConfigPanel({
   const defaultIPInstructions = roleDef?.defaultInstructionsIP ?? [];
   const defaultOOPInstructions = roleDef?.defaultInstructionsOOP ?? [];
 
-  const ipInstructions = PLAYER_INSTRUCTIONS_IP.filter(
-    (i) => !i.positions || i.positions.includes(slot.position)
-  );
-  const oopInstructions = PLAYER_INSTRUCTIONS_OOP.filter(
-    (i) => !i.positions || i.positions.includes(slot.position)
-  );
-
-  const isDefaultIP = (id: string) => defaultIPInstructions.includes(id);
-  const isDefaultOOP = (id: string) => defaultOOPInstructions.includes(id);
-
-  // Players eligible for replacement - respect position restrictions
-  const sameGroup = allPlayers.filter(
-    (p) =>
-      p.id !== player?.id &&
-      canPlayPosition(p, slot.position).canPlay
-  );
-
-  const suitability = player ? getSuitability(player, slot.position) : null;
-  const suitabilityColor =
-    suitability === 'Good'
-      ? 'text-emerald-400'
-      : suitability === 'Okay'
-      ? 'text-yellow-400'
-      : 'text-red-400';
+  // Calculate role suitability
+  const suitability = player ? calculateRoleSuitability(player, roleId, slot.position) : null;
 
   const attrGroup = getAttrGroup(slot.group);
   const accentColor = getPositionGroupColor(slot.group);
+
+  // Helper functions for suitability display
+  function getSuitabilityColor(suit: string): string {
+    switch (suit) {
+      case 'ideal': return '#4ade80'; // emerald
+      case 'good': return '#22d3ee'; // cyan
+      case 'adequate': return '#fbbf24'; // amber
+      default: return '#f87171'; // red
+    }
+  }
+  function getAttrImportanceColor(imp: string): string {
+    switch (imp) {
+      case 'critical': return '#f87171'; // red
+      case 'important': return '#fbbf24'; // amber
+      default: return '#4ade80'; // emerald
+    }
+  }
 
   return (
     <aside
@@ -633,7 +367,11 @@ export default function PlayerConfigPanel({
           >
             {/* Player name row with profile & remove buttons on same line */}
             <div className="flex items-center justify-between gap-3">
-              <div className="flex-1 min-w-0 flex items-center gap-2.5" onClick={onOpenProfile ?? (() => {})}>
+              <div
+                className="flex-1 min-w-0 flex items-center gap-2.5 cursor-pointer group"
+                onClick={onOpenProfile}
+                title="Click to view player profile"
+              >
                 <div
                   className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
                   style={{
@@ -644,7 +382,7 @@ export default function PlayerConfigPanel({
                   <Star className="h-4 w-4" style={{ color: accentColor.replace('bg-', '') }} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white leading-tight truncate hover:text-primary transition-colors cursor-pointer">
+                  <p className="text-sm font-semibold text-white leading-tight truncate group-hover:text-primary transition-colors">
                     {player.shortName ?? player.fullName ?? `${player.firstName} ${player.lastName}`}
                   </p>
                   <p className="text-[11px] text-white/40">
@@ -714,6 +452,80 @@ export default function PlayerConfigPanel({
               </div>
             </div>
 
+            {/* Configure Role & Instructions Button */}
+            {onOpenRoleInstructionModal && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="pt-3 border-t border-white/10"
+              >
+                <div className="space-y-2.5">
+                  {/* Current Role Card - Compact & Polished */}
+                  <div className="relative rounded-xl border border-emerald-500/20 bg-emerald-500/[0.05] overflow-hidden">
+                    <div className="relative p-3 space-y-2">
+                      {/* Role header line */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <div className={cn("w-1.5 h-5 rounded-full flex-shrink-0", accentColor)} />
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-white truncate pr-2">{roleDef?.name ?? '—'}</p>
+                            <p className="text-[10px] uppercase tracking-widest text-white/40 font-medium">
+                              {duty.charAt(0).toUpperCase() + duty.slice(1)}
+                            </p>
+                          </div>
+                        </div>
+                        {suitability && (
+                          <div
+                            className="flex items-center gap-1.5 px-2 py-1 rounded-full border text-[10px] font-medium flex-shrink-0"
+                            style={{
+                              backgroundColor: `${getSuitabilityColor(suitability.suitability)}22`,
+                              borderColor: `${getSuitabilityColor(suitability.suitability)}55`,
+                              color: getSuitabilityColor(suitability.suitability),
+                            }}
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: getSuitabilityColor(suitability.suitability) }} />
+                            <span className="font-mono">{suitability.score}%</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Instructions count - numbered badges (total counts) */}
+                      <div className="flex items-start gap-4 pt-1">
+                        <div className="flex flex-col items-center gap-1 flex-1">
+                          <span className="w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold text-emerald-300 bg-emerald-500/20 border border-emerald-500/40">
+                            {activeIPInstructions.size}
+                          </span>
+                          <span className="text-[10px] font-medium text-white/60 text-center whitespace-nowrap">In Possession</span>
+                        </div>
+                        <div className="flex flex-col items-center gap-1 flex-1">
+                          <span className="w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold text-sky-300 bg-sky-500/20 border border-sky-500/40">
+                            {activeOOPInstructions.size}
+                          </span>
+                          <span className="text-[10px] font-medium text-white/60 text-center whitespace-nowrap">Out of Possession</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Open Full Modal Button */}
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenRoleInstructionModal?.();
+                    }}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm transition-all border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 hover:border-emerald-400 cursor-pointer shadow-sm"
+                    title="Open full role & instruction editor"
+                  >
+                    <Settings className="h-3.5 w-3.5" />
+                    <span>Configure Role & Instructions</span>
+                    <ListFilter className="h-3 w-3 opacity-70" />
+                  </motion.button>
+                </div>
+              </motion.div>
+            )}
           </motion.div>
         ) : (
           <EmptyState
@@ -724,213 +536,6 @@ export default function PlayerConfigPanel({
           />
         )}
       </div>
-
-      {player && (
-        <div className="flex-1 overflow-hidden">
-          <ScrollArea className="h-full px-4 py-3">
-            <div className="space-y-6 pb-4">
-              {/* Role Selector */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <div
-                    className="w-1.5 h-5 rounded-full"
-                    style={{ backgroundColor: accentColor.replace('bg-', '') }}
-                  />
-                  <p className="text-[10px] uppercase tracking-widest text-white/40 font-semibold">Select Role</p>
-                </div>
-                <div className="grid grid-cols-1 gap-1.5">
-                  {validRoles.map((rid) => {
-                    const rd = getRoleDef(rid);
-                    if (!rd) return null;
-                    const isActive = rid === roleId;
-                    return (
-                      <RoleCard
-                        key={rid}
-                        role={rd}
-                        isActive={isActive}
-                        onClick={() => onRoleChange(slot.id, rid)}
-                        accentColor={accentColor}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Duty Selector */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <div
-                    className="w-1.5 h-5 rounded-full"
-                    style={{ backgroundColor: accentColor.replace('bg-', '') }}
-                  />
-                  <p className="text-[10px] uppercase tracking-widest text-white/40 font-semibold">Duty</p>
-                </div>
-                <div className="flex gap-1.5">
-                  {(['defend', 'support', 'attack'] as Duty[]).map((d) => {
-                    const isValid = validDuties.includes(d);
-                    const isActive = d === duty;
-                    const isDefault = roleDef?.duties?.[0] === d;
-                    return (
-                      <DutyButton
-                        key={d}
-                        duty={d}
-                        isActive={isActive}
-                        isValid={isValid}
-                        isDefault={isDefault}
-                        onClick={() => isValid && onDutyChange(slot.id, d)}
-                        accentColor={accentColor}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Role Responsibilities Summary */}
-              {roleDef && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="space-y-3"
-                >
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-1.5 h-5 rounded-full"
-                      style={{ backgroundColor: accentColor.replace('bg-', '') }}
-                    />
-                    <p className="text-[10px] uppercase tracking-widest text-white/40 font-semibold">Role Responsibilities</p>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="p-2.5 rounded-lg bg-white/3 border border-white/5">
-                      <p className="text-[10px] font-semibold text-white/60 mb-1.5 flex items-center gap-1.5">
-                        <Target className="h-3.5 w-3.5" style={{ color: accentColor.replace('bg-', '') }} />
-                        Movement Tendencies
-                      </p>
-                      <ul className="space-y-1">
-                        {roleDef.movementTendencies.slice(0, 3).map((t, i) => (
-                          <li key={i} className="text-[10px] text-white/50 flex gap-1.5">
-                            <span className={cn('flex-shrink-0 mt-0.5', `text-[${accentColor.replace('bg-', '')}-400]/80`)}>•</span>
-                            <span className="leading-snug truncate">{t}</span>
-                          </li>
-                        ))}
-                        {roleDef.movementTendencies.length > 3 && (
-                          <li className="text-[10px] text-white/40 flex gap-1.5">
-                            <span className="flex-shrink-0 mt-0.5">•</span>
-                            <span className="leading-snug">+{roleDef.movementTendencies.length - 3} more...</span>
-                          </li>
-                        )}
-                      </ul>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-white/3 border border-white/5">
-                      <p className="text-[10px] font-semibold mb-1.5 flex items-center gap-1.5" style={{ color: `${accentColor.replace('bg-', '')}-400` }}>
-                        <TrendingUp className="h-3.5 w-3.5" />
-                        Attacking Responsibilities
-                      </p>
-                      <ul className="space-y-1">
-                        {roleDef.attackingResponsibilities.slice(0, 3).map((t, i) => (
-                          <li key={i} className="text-[10px] text-white/50 flex gap-1.5">
-                            <span className={cn('flex-shrink-0 mt-0.5', `text-[${accentColor.replace('bg-', '')}-400]/60`)}>↑</span>
-                            <span className="leading-snug truncate">{t}</span>
-                          </li>
-                        ))}
-                        {roleDef.attackingResponsibilities.length > 3 && (
-                          <li className="text-[10px] text-white/40 flex gap-1.5">
-                            <span className="flex-shrink-0 mt-0.5">•</span>
-                            <span className="leading-snug">+{roleDef.attackingResponsibilities.length - 3} more...</span>
-                          </li>
-                        )}
-                      </ul>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-white/3 border border-white/5">
-                      <p className="text-[10px] font-semibold mb-1.5 flex items-center gap-1.5" style={{ color: 'rgb(56,189,248)' }}>
-                        <Shield className="h-3.5 w-3.5" />
-                        Defensive Responsibilities
-                      </p>
-                      <ul className="space-y-1">
-                        {roleDef.defensiveResponsibilities.slice(0, 3).map((t, i) => (
-                          <li key={i} className="text-[10px] text-white/50 flex gap-1.5">
-                            <span className="flex-shrink-0 mt-0.5 text-sky-400/60">↓</span>
-                            <span className="leading-snug truncate">{t}</span>
-                          </li>
-                        ))}
-                        {roleDef.defensiveResponsibilities.length > 3 && (
-                          <li className="text-[10px] text-white/40 flex gap-1.5">
-                            <span className="flex-shrink-0 mt-0.5">•</span>
-                            <span className="leading-snug">+{roleDef.defensiveResponsibilities.length - 3} more...</span>
-                          </li>
-                        )}
-                      </ul>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* Configure Role & Instructions Button */}
-              {player && onOpenRoleInstructionModal && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="pt-4 border-t border-white/10"
-                >
-                  <div className="space-y-3">
-                    {/* Current Role Summary */}
-                    <div className="p-3 rounded-xl bg-white/3 border border-white/5">
-                      <div className="flex items-center justify-between gap-3 mb-2">
-                        <div className="flex items-center gap-2">
-                          <div className="w-1.5 h-5 rounded-full" style={{ backgroundColor: accentColor.replace('bg-', '') }} />
-                          <div>
-                            <p className="text-[10px] uppercase tracking-widest text-white/40 font-semibold">Current Role</p>
-                            <p className="text-sm font-semibold text-white truncate">{roleDef?.name ?? '—'}</p>
-                          </div>
-                        </div>
-                        <Badge
-                          variant="outline"
-                          className={cn('text-[10px] h-5 px-2.5', `border-${accentColor.replace('bg-', '')}/40 text-[${accentColor.replace('bg-', '')}-400] bg-[${accentColor}/0.1]`)}
-                        >
-                          {duty} {roleDef?.duties?.[0] === duty && <Star className="h-2.5 w-2.5 fill-current ml-1" />}
-                        </Badge>
-                      </div>
-
-                      {/* Active Instructions Count */}
-                      <div className="flex items-center gap-4 text-[11px] text-white/60">
-                        <div className="flex items-center gap-1.5" style={{ color: '#4ade80' }}>
-                          <ChevronRight className="h-3 w-3" />
-                          <span>IP: {Array.from(activeIPInstructions).filter(id => !defaultIPInstructions.includes(id)).length} custom</span>
-                        </div>
-                        <div className="flex items-center gap-1.5" style={{ color: '#60a5fa' }}>
-                          <ChevronRight className="h-3 w-3" />
-                          <span>OOP: {Array.from(activeOOPInstructions).filter(id => !defaultOOPInstructions.includes(id)).length} custom</span>
-                        </div>
-                        <div className="flex items-center gap-1.5" style={{ color: '#4ade80' }}>
-                          <Shield className="h-3 w-3" />
-                          <span>{defaultIPInstructions.length + defaultOOPInstructions.length} locked</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Open Full Modal Button */}
-                    <motion.button
-                      whileHover={{ scale: 1.01 }}
-                      whileTap={{ scale: 0.99 }}
-                      onClick={onOpenRoleInstructionModal}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-medium text-sm transition-all border"
-                      style={{
-                        background: `linear-gradient(135deg, ${accentColor.replace('bg-', '')}/0.2 0%, ${accentColor.replace('bg-', '')}/0.05 100%)`,
-                        borderColor: `${accentColor.replace('bg-', '')}/40`,
-                        color: `${accentColor.replace('bg-', '')}-400`
-                      }}
-                      title="Open full role & instruction editor"
-                    >
-                      <Settings className="h-4 w-4" />
-                      <span>Configure Role & Instructions</span>
-                      <ListFilter className="h-3.5 w-3.5 opacity-70" />
-                    </motion.button>
-                  </div>
-                </motion.div>
-              )}
-            </div>
-          </ScrollArea>
-        </div>
-      )}
-      </aside>
+    </aside>
   );
 }

@@ -1,0 +1,1665 @@
+{
+  "roles": [
+    {
+      "id": "goalkeeper",
+      "name": "Goalkeeper",
+      "position": [
+        "GK"
+      ],
+      "duties": [
+        "defend"
+      ],
+      "description": "Standard shot-stopper. Stays on the line, distributes safely.",
+      "keyAttributes": [
+        "Reflexes",
+        "Handling",
+        "Positioning"
+      ],
+      "movementTendencies": [
+        "Stays on line",
+        "Limited sweeping"
+      ],
+      "attackingResponsibilities": [
+        "Short distribution",
+        "Safe outlets"
+      ],
+      "defensiveResponsibilities": [
+        "Shot-stopping",
+        "Command of area",
+        "Cross collection"
+      ],
+      "defaultInstructionsIP": [
+        "fewer_risks",
+        "cross_less",
+        "gk_play_short"
+      ],
+      "defaultInstructionsOOP": [
+        "gk_stay_on_line",
+        "gk_claim_crosses"
+      ]
+    },
+    {
+      "id": "sweeper_keeper",
+      "name": "Sweeper Keeper",
+      "position": [
+        "GK"
+      ],
+      "duties": [
+        "defend",
+        "support"
+      ],
+      "description": "Aggressive sweeping GK who acts as an extra defender outside the box.",
+      "keyAttributes": [
+        "Rushing Out",
+        "Anticipation",
+        "Kicking",
+        "Reflexes"
+      ],
+      "movementTendencies": [
+        "Sweeps behind defense",
+        "Aggressive line"
+      ],
+      "attackingResponsibilities": [
+        "Initiates build-up",
+        "Long distribution"
+      ],
+      "defensiveResponsibilities": [
+        "Aggressive sweeping",
+        "Cut out through balls"
+      ],
+      "defaultInstructionsIP": [
+        "take_risks",
+        "cross_more",
+        "gk_long_kicks",
+        "gk_sweeper_keeper"
+      ],
+      "defaultInstructionsOOP": [
+        "gk_rush_out",
+        "gk_claim_crosses",
+        "gk_mind_games"
+      ]
+    },
+    {
+      "id": "bpd",
+      "name": "Ball-Playing Goalkeeper",
+      "position": [
+        "GK"
+      ],
+      "duties": [
+        "defend",
+        "support"
+      ],
+      "description": "Technical GK who starts attacks with precise distribution.",
+      "keyAttributes": [
+        "Distribution",
+        "Vision",
+        "Kicking",
+        "Handling"
+      ],
+      "movementTendencies": [
+        "Positions to receive back-passes",
+        "Distributes accurately"
+      ],
+      "attackingResponsibilities": [
+        "Initiates possession",
+        "Precise distribution"
+      ],
+      "defensiveResponsibilities": [
+        "Standard shot-stopping",
+        "Positional play"
+      ],
+      "defaultInstructionsIP": [
+        "take_risks",
+        "cross_more",
+        "gk_targeted_distribution",
+        "gk_play_short"
+      ],
+      "defaultInstructionsOOP": [
+        "gk_stay_on_line",
+        "gk_claim_crosses",
+        "gk_mind_games"
+      ]
+    },
+    {
+      "id": "central_defender",
+      "name": "Central Defender",
+      "position": [
+        "CB"
+      ],
+      "duties": [
+        "defend",
+        "support"
+      ],
+      "description": "Disciplined defender who defends their zone and wins headers.",
+      "keyAttributes": [
+        "Marking",
+        "Tackling",
+        "Heading",
+        "Positioning"
+      ],
+      "movementTendencies": [
+        "Maintains defensive shape",
+        "Minimal forward runs"
+      ],
+      "attackingResponsibilities": [
+        "Supports build-up",
+        "Simple distribution"
+      ],
+      "defensiveResponsibilities": [
+        "Zonal marking",
+        "Aerial duels",
+        "Covering runs"
+      ],
+      "defaultInstructionsIP": [
+        "fewer_risks"
+      ],
+      "defaultInstructionsOOP": [
+        "tight_mark",
+        "tackle_harder",
+        "hold_def"
+      ]
+    },
+    {
+      "id": "bpd_cb",
+      "name": "Ball-Playing Defender",
+      "position": [
+        "CB"
+      ],
+      "duties": [
+        "defend",
+        "support"
+      ],
+      "description": "Progressive CB who carries or passes out of the back to start attacks.",
+      "keyAttributes": [
+        "Passing",
+        "Vision",
+        "Composure",
+        "Dribbling"
+      ],
+      "movementTendencies": [
+        "Steps forward with ball",
+        "Carries into midfield"
+      ],
+      "attackingResponsibilities": [
+        "Initiates attacks",
+        "Progressive passing"
+      ],
+      "defensiveResponsibilities": [
+        "Covers space behind midfield",
+        "Aerial duels"
+      ],
+      "defaultInstructionsIP": [
+        "take_risks",
+        "dribble_more"
+      ],
+      "defaultInstructionsOOP": [
+        "cover_wide"
+      ]
+    },
+    {
+      "id": "stopper",
+      "name": "Stopper",
+      "position": [
+        "CB"
+      ],
+      "duties": [
+        "defend"
+      ],
+      "description": "Aggressive CB who steps out to close down and win the ball early.",
+      "keyAttributes": [
+        "Tackling",
+        "Aggression",
+        "Bravery",
+        "Marking"
+      ],
+      "movementTendencies": [
+        "Steps out to press",
+        "Aggressive positioning"
+      ],
+      "attackingResponsibilities": [
+        "Minimal",
+        "Simple distribution"
+      ],
+      "defensiveResponsibilities": [
+        "Early pressure",
+        "Man-oriented",
+        "Aerial dominance"
+      ],
+      "defaultInstructionsIP": [
+        "fewer_risks"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "tackle_harder",
+        "tight_mark"
+      ]
+    },
+    {
+      "id": "libero",
+      "name": "Libero",
+      "position": [
+        "CB"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "Sweeper who roams freely, carries forward, and supports midfield.",
+      "keyAttributes": [
+        "Passing",
+        "Dribbling",
+        "Vision",
+        "Anticipation"
+      ],
+      "movementTendencies": [
+        "Roams forward",
+        "Supports midfield"
+      ],
+      "attackingResponsibilities": [
+        "Carries into midfield",
+        "Progressive dribbling"
+      ],
+      "defensiveResponsibilities": [
+        "Covers behind partners",
+        "Reads danger"
+      ],
+      "defaultInstructionsIP": [
+        "roam",
+        "dribble_more",
+        "take_risks"
+      ],
+      "defaultInstructionsOOP": [
+        "cover_wide",
+        "track_runners"
+      ]
+    },
+    {
+      "id": "cover",
+      "name": "Cover Defender",
+      "position": [
+        "CB"
+      ],
+      "duties": [
+        "defend"
+      ],
+      "description": "Provides cover behind the defensive line, reads danger and intercepts.",
+      "keyAttributes": [
+        "Anticipation",
+        "Positioning",
+        "Composure"
+      ],
+      "movementTendencies": [
+        "Drops deeper to cover",
+        "Rarely steps out"
+      ],
+      "attackingResponsibilities": [
+        "Simple distribution"
+      ],
+      "defensiveResponsibilities": [
+        "Deep cover",
+        "Interceptions",
+        "Recovery runs"
+      ],
+      "defaultInstructionsIP": [
+        "fewer_risks",
+        "hold_position"
+      ],
+      "defaultInstructionsOOP": [
+        "hold_def",
+        "protect_centre",
+        "track_runners"
+      ]
+    },
+    {
+      "id": "fullback",
+      "name": "Full-Back",
+      "position": [
+        "RB",
+        "LB"
+      ],
+      "duties": [
+        "defend",
+        "support",
+        "attack"
+      ],
+      "description": "Balanced wide defender with controllable attacking contribution.",
+      "keyAttributes": [
+        "Marking",
+        "Tackling",
+        "Crossing",
+        "Stamina"
+      ],
+      "movementTendencies": [
+        "Overlaps on support/attack duty",
+        "Tracks wingers"
+      ],
+      "attackingResponsibilities": [
+        "Overlapping runs",
+        "Crosses from byline"
+      ],
+      "defensiveResponsibilities": [
+        "Wide area coverage",
+        "Tracks opposition wingers"
+      ],
+      "defaultInstructionsIP": [
+        "cross_more",
+        "cross_byline"
+      ],
+      "defaultInstructionsOOP": [
+        "cover_wide",
+        "track_runners",
+        "tight_mark"
+      ]
+    },
+    {
+      "id": "wingback",
+      "name": "Wing-Back",
+      "position": [
+        "RB",
+        "LB",
+        "RWB",
+        "LWB"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "Wide midfielder hybrid who provides width and attacking thrust.",
+      "keyAttributes": [
+        "Crossing",
+        "Stamina",
+        "Pace",
+        "Dribbling"
+      ],
+      "movementTendencies": [
+        "High and wide",
+        "Aggressive overlaps"
+      ],
+      "attackingResponsibilities": [
+        "Width provider",
+        "Crosses",
+        "Underlapping runs"
+      ],
+      "defensiveResponsibilities": [
+        "Tracks back when needed",
+        "Wide defensive cover"
+      ],
+      "defaultInstructionsIP": [
+        "stay_wider",
+        "cross_more",
+        "get_further_fwd"
+      ],
+      "defaultInstructionsOOP": [
+        "cover_wide",
+        "track_runners",
+        "press_more"
+      ]
+    },
+    {
+      "id": "complete_wingback",
+      "name": "Complete Wing-Back",
+      "position": [
+        "RB",
+        "LB",
+        "RWB",
+        "LWB"
+      ],
+      "duties": [
+        "attack"
+      ],
+      "description": "Highly athletic wide player who contributes massively in both phases.",
+      "keyAttributes": [
+        "Crossing",
+        "Dribbling",
+        "Stamina",
+        "Tackling",
+        "Pace"
+      ],
+      "movementTendencies": [
+        "Acts as a winger",
+        "Provides constant width"
+      ],
+      "attackingResponsibilities": [
+        "Wide attacks",
+        "Cut inside",
+        "Crosses"
+      ],
+      "defensiveResponsibilities": [
+        "Tracks back",
+        "Wide defensive coverage"
+      ],
+      "defaultInstructionsIP": [
+        "stay_wider",
+        "cross_more",
+        "get_further_fwd",
+        "dribble_more"
+      ],
+      "defaultInstructionsOOP": [
+        "cover_wide",
+        "track_runners",
+        "tackle_harder",
+        "press_more"
+      ]
+    },
+    {
+      "id": "inverted_fullback",
+      "name": "Inverted Full-Back",
+      "position": [
+        "RB",
+        "LB"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "Cuts inside into midfield in possession to form overloads centrally.",
+      "keyAttributes": [
+        "Passing",
+        "Vision",
+        "Positioning",
+        "Composure"
+      ],
+      "movementTendencies": [
+        "Inverts into half-space",
+        "Central presence"
+      ],
+      "attackingResponsibilities": [
+        "Central combinations",
+        "Third-man runs",
+        "Switching play"
+      ],
+      "defensiveResponsibilities": [
+        "Wide coverage when tracking back"
+      ],
+      "defaultInstructionsIP": [
+        "sit_narrower",
+        "move_to_channels",
+        "take_risks"
+      ],
+      "defaultInstructionsOOP": [
+        "cover_wide",
+        "track_runners",
+        "protect_centre"
+      ]
+    },
+    {
+      "id": "inverted_wingback",
+      "name": "Inverted Wing-Back",
+      "position": [
+        "RB",
+        "LB",
+        "RWB",
+        "LWB"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "Attacks from wide but cuts inside to shoot or combine centrally.",
+      "keyAttributes": [
+        "Dribbling",
+        "Finishing",
+        "Crossing",
+        "Stamina"
+      ],
+      "movementTendencies": [
+        "Cuts inside",
+        "Half-space occupation"
+      ],
+      "attackingResponsibilities": [
+        "Shoots from half-space",
+        "Central combinations"
+      ],
+      "defensiveResponsibilities": [
+        "Recovery runs",
+        "Wide defensive duties when tracking back"
+      ],
+      "defaultInstructionsIP": [
+        "cut_inside",
+        "move_to_channels",
+        "shoot_more"
+      ],
+      "defaultInstructionsOOP": [
+        "cover_wide",
+        "track_runners",
+        "press_more"
+      ]
+    },
+    {
+      "id": "defensive_mid",
+      "name": "Defensive Midfielder",
+      "position": [
+        "CDM"
+      ],
+      "duties": [
+        "defend",
+        "support"
+      ],
+      "description": "Disciplined screen in front of defense. Wins ball and distributes simply.",
+      "keyAttributes": [
+        "Marking",
+        "Tackling",
+        "Positioning",
+        "Anticipation"
+      ],
+      "movementTendencies": [
+        "Shields back four",
+        "Minimal forward runs"
+      ],
+      "attackingResponsibilities": [
+        "Simple distribution",
+        "Recycling possession"
+      ],
+      "defensiveResponsibilities": [
+        "Screens",
+        "Interceptions",
+        "Ball-winning"
+      ],
+      "defaultInstructionsIP": [
+        "fewer_risks",
+        "hold_position"
+      ],
+      "defaultInstructionsOOP": [
+        "hold_def",
+        "protect_centre",
+        "tackle_harder"
+      ]
+    },
+    {
+      "id": "anchor",
+      "name": "Anchor Man",
+      "position": [
+        "CDM"
+      ],
+      "duties": [
+        "defend"
+      ],
+      "description": "Stays deep as the last outfield shield. Pure defensive pivot.",
+      "keyAttributes": [
+        "Marking",
+        "Tackling",
+        "Concentration",
+        "Interceptions"
+      ],
+      "movementTendencies": [
+        "Rarely advances",
+        "Positional discipline"
+      ],
+      "attackingResponsibilities": [
+        "Minimal",
+        "Short recycling"
+      ],
+      "defensiveResponsibilities": [
+        "Deep shield",
+        "Aerial duels",
+        "Positioning"
+      ],
+      "defaultInstructionsIP": [
+        "fewer_risks",
+        "hold_position"
+      ],
+      "defaultInstructionsOOP": [
+        "hold_def",
+        "protect_centre",
+        "tackle_harder",
+        "tight_mark"
+      ]
+    },
+    {
+      "id": "half_back",
+      "name": "Half-Back",
+      "position": [
+        "CDM"
+      ],
+      "duties": [
+        "defend"
+      ],
+      "description": "Drops between CBs when team attacks, creating 3-at-the-back structure.",
+      "keyAttributes": [
+        "Positioning",
+        "Anticipation",
+        "Marking",
+        "Composure"
+      ],
+      "movementTendencies": [
+        "Drops into back line in possession",
+        "Covers wide areas"
+      ],
+      "attackingResponsibilities": [
+        "Initiates from deep",
+        "First pass out"
+      ],
+      "defensiveResponsibilities": [
+        "Deep cover",
+        "Links with CBs"
+      ],
+      "defaultInstructionsIP": [
+        "fewer_risks",
+        "hold_position"
+      ],
+      "defaultInstructionsOOP": [
+        "hold_def",
+        "protect_centre",
+        "cover_wide"
+      ]
+    },
+    {
+      "id": "dlp_deep",
+      "name": "Deep-Lying Playmaker",
+      "position": [
+        "CDM",
+        "CM"
+      ],
+      "duties": [
+        "defend",
+        "support"
+      ],
+      "description": "Dictates tempo from deep. Finds pockets and distributes progressively.",
+      "keyAttributes": [
+        "Passing",
+        "Vision",
+        "Technique",
+        "Composure"
+      ],
+      "movementTendencies": [
+        "Drops for the ball",
+        "Central positioning"
+      ],
+      "attackingResponsibilities": [
+        "Long switch",
+        "Progressive passing",
+        "Tempo control"
+      ],
+      "defensiveResponsibilities": [
+        "Positional awareness",
+        "Ball recovery"
+      ],
+      "defaultInstructionsIP": [
+        "take_risks",
+        "roam",
+        "dribble_more"
+      ],
+      "defaultInstructionsOOP": [
+        "hold_def",
+        "track_runners",
+        "cover_wide"
+      ]
+    },
+    {
+      "id": "regista",
+      "name": "Regista",
+      "position": [
+        "CDM"
+      ],
+      "duties": [
+        "support"
+      ],
+      "description": "Free-roaming deep playmaker who carries, dribbles, and plays ambitious passes.",
+      "keyAttributes": [
+        "Passing",
+        "Vision",
+        "Dribbling",
+        "Technique",
+        "Flair"
+      ],
+      "movementTendencies": [
+        "Roams freely",
+        "Progressive carrier"
+      ],
+      "attackingResponsibilities": [
+        "Ambitious passes",
+        "Carries forward",
+        "Dictates tempo"
+      ],
+      "defensiveResponsibilities": [
+        "Positional rather than pressuring"
+      ],
+      "defaultInstructionsIP": [
+        "take_risks",
+        "roam",
+        "dribble_more",
+        "get_further_fwd"
+      ],
+      "defaultInstructionsOOP": [
+        "press_less",
+        "track_runners"
+      ]
+    },
+    {
+      "id": "bwm",
+      "name": "Ball-Winning Midfielder",
+      "position": [
+        "CDM",
+        "CM"
+      ],
+      "duties": [
+        "defend",
+        "support"
+      ],
+      "description": "Aggressive ball-hunter who hunts down opponents and wins possession.",
+      "keyAttributes": [
+        "Tackling",
+        "Aggression",
+        "Stamina",
+        "Anticipation"
+      ],
+      "movementTendencies": [
+        "Aggressive pressing",
+        "Chases opposition"
+      ],
+      "attackingResponsibilities": [
+        "Simple distribution after winning ball"
+      ],
+      "defensiveResponsibilities": [
+        "Aggressive ball-winning",
+        "Pressing triggers"
+      ],
+      "defaultInstructionsIP": [
+        "fewer_risks",
+        "hold_position"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "tackle_harder",
+        "tight_mark",
+        "track_runners"
+      ]
+    },
+    {
+      "id": "cm_central",
+      "name": "Central Midfielder",
+      "position": [
+        "CM"
+      ],
+      "duties": [
+        "defend",
+        "support",
+        "attack"
+      ],
+      "description": "Versatile engine. Duty determines how far forward or back they operate.",
+      "keyAttributes": [
+        "Passing",
+        "Stamina",
+        "Positioning",
+        "Decisions"
+      ],
+      "movementTendencies": [
+        "Balanced",
+        "Duty-driven positioning"
+      ],
+      "attackingResponsibilities": [
+        "Box arrivals",
+        "Combinations",
+        "Recycling"
+      ],
+      "defensiveResponsibilities": [
+        "Midfield shape",
+        "Tracking runners"
+      ],
+      "defaultInstructionsIP": [
+        "roam",
+        "take_risks"
+      ],
+      "defaultInstructionsOOP": [
+        "track_runners",
+        "cover_wide"
+      ]
+    },
+    {
+      "id": "box_to_box",
+      "name": "Box-to-Box Midfielder",
+      "position": [
+        "CM"
+      ],
+      "duties": [
+        "support"
+      ],
+      "description": "Dynamic all-action midfielder who covers every inch, scores, and defends.",
+      "keyAttributes": [
+        "Stamina",
+        "Work Rate",
+        "Passing",
+        "Finishing",
+        "Tackling"
+      ],
+      "movementTendencies": [
+        "High distance covered",
+        "Box arrivals from deep"
+      ],
+      "attackingResponsibilities": [
+        "Box arrivals",
+        "Second ball",
+        "Combinations"
+      ],
+      "defensiveResponsibilities": [
+        "Ball-winning",
+        "Tracks back",
+        "Recovery runs"
+      ],
+      "defaultInstructionsIP": [
+        "get_further_fwd",
+        "roam",
+        "fwd_runs",
+        "shoot_more"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "tackle_harder",
+        "track_runners",
+        "tight_mark"
+      ]
+    },
+    {
+      "id": "mezzala",
+      "name": "Mezzala",
+      "position": [
+        "CM"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "Attacks the half-space aggressively, arriving late from midfield.",
+      "keyAttributes": [
+        "Off-the-Ball",
+        "Dribbling",
+        "Finishing",
+        "Passing"
+      ],
+      "movementTendencies": [
+        "Half-space runs",
+        "Third-man into the box"
+      ],
+      "attackingResponsibilities": [
+        "Half-space occupation",
+        "Box arrivals",
+        "Cut inside"
+      ],
+      "defensiveResponsibilities": [
+        "Tracks back to midfield",
+        "Covers flank when WB attacks"
+      ],
+      "defaultInstructionsIP": [
+        "move_to_channels",
+        "get_further_fwd",
+        "cut_inside",
+        "shoot_more"
+      ],
+      "defaultInstructionsOOP": [
+        "track_runners",
+        "cover_wide",
+        "press_more"
+      ]
+    },
+    {
+      "id": "carrilero",
+      "name": "Carrilero",
+      "position": [
+        "CM"
+      ],
+      "duties": [
+        "support"
+      ],
+      "description": "Disciplined half-winger who covers wide areas and maintains shape.",
+      "keyAttributes": [
+        "Stamina",
+        "Work Rate",
+        "Passing",
+        "Off-the-Ball"
+      ],
+      "movementTendencies": [
+        "Covers wide areas",
+        "Covers for attacking full-back"
+      ],
+      "attackingResponsibilities": [
+        "Wide combinations",
+        "Support forward runs"
+      ],
+      "defensiveResponsibilities": [
+        "Wide defensive cover",
+        "Tracking runs"
+      ],
+      "defaultInstructionsIP": [
+        "stay_wider",
+        "hold_position",
+        "cross_more"
+      ],
+      "defaultInstructionsOOP": [
+        "cover_wide",
+        "track_runners",
+        "hold_def"
+      ]
+    },
+    {
+      "id": "adv_playmaker",
+      "name": "Advanced Playmaker",
+      "position": [
+        "CM",
+        "CAM"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "Creative hub who attracts the ball, plays penetrating passes, and sets tempo.",
+      "keyAttributes": [
+        "Passing",
+        "Vision",
+        "Technique",
+        "Composure",
+        "Flair"
+      ],
+      "movementTendencies": [
+        "Drops to receive",
+        "Half-space occupation"
+      ],
+      "attackingResponsibilities": [
+        "Key passes",
+        "Through balls",
+        "Tempo control",
+        "Set up chances"
+      ],
+      "defensiveResponsibilities": [
+        "Minimal pressing",
+        "Maintains positional shape"
+      ],
+      "defaultInstructionsIP": [
+        "take_risks",
+        "roam",
+        "move_to_channels",
+        "dribble_more"
+      ],
+      "defaultInstructionsOOP": [
+        "press_less",
+        "track_runners"
+      ]
+    },
+    {
+      "id": "shadow_striker",
+      "name": "Shadow Striker",
+      "position": [
+        "CAM"
+      ],
+      "duties": [
+        "attack"
+      ],
+      "description": "Second striker who makes aggressive forward runs and arrives late.",
+      "keyAttributes": [
+        "Off-the-Ball",
+        "Finishing",
+        "Anticipation",
+        "Composure"
+      ],
+      "movementTendencies": [
+        "Deep forward runs",
+        "Arrives in box",
+        "Exploits blind side"
+      ],
+      "attackingResponsibilities": [
+        "Box arrivals",
+        "Second striker",
+        "Runs in behind"
+      ],
+      "defensiveResponsibilities": [
+        "Initiates press from front"
+      ],
+      "defaultInstructionsIP": [
+        "get_further_fwd",
+        "move_to_channels",
+        "shoot_more",
+        "roam"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "tackle_harder",
+        "track_runners"
+      ]
+    },
+    {
+      "id": "trequartista",
+      "name": "Trequartista",
+      "position": [
+        "CAM"
+      ],
+      "duties": [
+        "attack"
+      ],
+      "description": "Free-roaming number 10 with minimal defensive duties and total creative freedom.",
+      "keyAttributes": [
+        "Flair",
+        "Dribbling",
+        "Vision",
+        "Technique",
+        "Passing"
+      ],
+      "movementTendencies": [
+        "Roams freely",
+        "No defensive responsibilities",
+        "Exploits pockets"
+      ],
+      "attackingResponsibilities": [
+        "Creative freedom",
+        "Links play",
+        "Shoots",
+        "Assists"
+      ],
+      "defensiveResponsibilities": [
+        "Effectively none"
+      ],
+      "defaultInstructionsIP": [
+        "roam",
+        "take_risks",
+        "dribble_more",
+        "shoot_more"
+      ],
+      "defaultInstructionsOOP": [
+        "press_less"
+      ]
+    },
+    {
+      "id": "enganche",
+      "name": "Enganche",
+      "position": [
+        "CAM"
+      ],
+      "duties": [
+        "support"
+      ],
+      "description": "Static but genius playmaker who holds position and distributes from the pocket.",
+      "keyAttributes": [
+        "Passing",
+        "Vision",
+        "Composure",
+        "Technique"
+      ],
+      "movementTendencies": [
+        "Minimal movement",
+        "Holds the 10 position"
+      ],
+      "attackingResponsibilities": [
+        "Key passes",
+        "Central orchestration"
+      ],
+      "defensiveResponsibilities": [
+        "Minimal"
+      ],
+      "defaultInstructionsIP": [
+        "hold_position",
+        "take_risks",
+        "roam"
+      ],
+      "defaultInstructionsOOP": [
+        "press_less",
+        "hold_def"
+      ]
+    },
+    {
+      "id": "winger",
+      "name": "Winger",
+      "position": [
+        "LW",
+        "RW",
+        "LM",
+        "RM"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "Wide attacker who runs at defenders and delivers from the byline.",
+      "keyAttributes": [
+        "Pace",
+        "Dribbling",
+        "Crossing",
+        "Off-the-Ball"
+      ],
+      "movementTendencies": [
+        "Hugs the touchline",
+        "Runs in behind"
+      ],
+      "attackingResponsibilities": [
+        "Width",
+        "Crosses",
+        "Dribbles",
+        "Byline delivery"
+      ],
+      "defensiveResponsibilities": [
+        "Tracks back",
+        "First line of press"
+      ],
+      "defaultInstructionsIP": [
+        "stay_wider",
+        "cross_more",
+        "cross_byline",
+        "dribble_more",
+        "get_further_fwd"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "track_runners",
+        "cover_wide"
+      ]
+    },
+    {
+      "id": "inside_forward",
+      "name": "Inside Forward",
+      "position": [
+        "LW",
+        "RW",
+        "LM",
+        "RM"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "Cuts inside onto strong foot to shoot or combine centrally.",
+      "keyAttributes": [
+        "Dribbling",
+        "Finishing",
+        "Pace",
+        "Off-the-Ball"
+      ],
+      "movementTendencies": [
+        "Cuts inside",
+        "Half-space occupation",
+        "Shoots on sight"
+      ],
+      "attackingResponsibilities": [
+        "Goal threat",
+        "Combinations",
+        "Crosses occasionally"
+      ],
+      "defensiveResponsibilities": [
+        "Sporadic pressing"
+      ],
+      "defaultInstructionsIP": [
+        "cut_inside",
+        "shoot_more",
+        "roam"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "track_runners"
+      ]
+    },
+    {
+      "id": "inverted_winger",
+      "name": "Inverted Winger",
+      "position": [
+        "LW",
+        "RW"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "Opposite-footed winger who consistently inverts and plays centrally.",
+      "keyAttributes": [
+        "Dribbling",
+        "Finishing",
+        "Flair",
+        "Pace"
+      ],
+      "movementTendencies": [
+        "Inverts into half-space",
+        "Central finishing position"
+      ],
+      "attackingResponsibilities": [
+        "Shoots from half-space",
+        "Combines centrally"
+      ],
+      "defensiveResponsibilities": [
+        "Minimal pressing"
+      ],
+      "defaultInstructionsIP": [
+        "cut_inside",
+        "get_further_fwd"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more"
+      ]
+    },
+    {
+      "id": "wide_playmaker",
+      "name": "Wide Playmaker",
+      "position": [
+        "LW",
+        "RW",
+        "LM",
+        "RM"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "Creates from wide areas, holding the ball and linking play.",
+      "keyAttributes": [
+        "Passing",
+        "Vision",
+        "Crossing",
+        "Technique"
+      ],
+      "movementTendencies": [
+        "Holds wide position",
+        "Links with full-back and striker"
+      ],
+      "attackingResponsibilities": [
+        "Key passes",
+        "Crosses",
+        "Combinations"
+      ],
+      "defensiveResponsibilities": [
+        "Tracks back",
+        "First press"
+      ],
+      "defaultInstructionsIP": [
+        "cross_more",
+        "cross_byline",
+        "take_risks"
+      ],
+      "defaultInstructionsOOP": [
+        "press_less",
+        "cover_wide"
+      ]
+    },
+    {
+      "id": "advanced_forward",
+      "name": "Advanced Forward",
+      "position": [
+        "ST",
+        "CF"
+      ],
+      "duties": [
+        "attack"
+      ],
+      "description": "Direct attacker who runs in behind, exploits the offside line and finishes.",
+      "keyAttributes": [
+        "Pace",
+        "Finishing",
+        "Off-the-Ball",
+        "Composure"
+      ],
+      "movementTendencies": [
+        "Runs in behind",
+        "Exploits defensive line",
+        "Stretches defense"
+      ],
+      "attackingResponsibilities": [
+        "Goal threat",
+        "Runs behind",
+        "Finishing"
+      ],
+      "defensiveResponsibilities": [
+        "Initiates press from front"
+      ],
+      "defaultInstructionsIP": [
+        "get_further_fwd",
+        "shoot_more",
+        "press_more"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "tackle_harder"
+      ]
+    },
+    {
+      "id": "complete_forward",
+      "name": "Complete Forward",
+      "position": [
+        "ST",
+        "CF"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "All-around striker who can hold up play, run in behind, dribble, and finish.",
+      "keyAttributes": [
+        "Finishing",
+        "Heading",
+        "Strength",
+        "Pace",
+        "Dribbling"
+      ],
+      "movementTendencies": [
+        "Varies movement",
+        "Holds up and runs behind"
+      ],
+      "attackingResponsibilities": [
+        "Finishing",
+        "Hold-up",
+        "Link play",
+        "Assists"
+      ],
+      "defensiveResponsibilities": [
+        "Leads press"
+      ],
+      "defaultInstructionsIP": [
+        "roam",
+        "get_further_fwd",
+        "shoot_more",
+        "hold_up",
+        "dribble_more"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "tackle_harder",
+        "track_runners"
+      ]
+    },
+    {
+      "id": "deep_lying_forward",
+      "name": "Deep-Lying Forward",
+      "position": [
+        "ST",
+        "CF"
+      ],
+      "duties": [
+        "support"
+      ],
+      "description": "Drops into midfield to link play and create space for runners.",
+      "keyAttributes": [
+        "Passing",
+        "Vision",
+        "First Touch",
+        "Dribbling"
+      ],
+      "movementTendencies": [
+        "Drops deep",
+        "Creates space for midfield runners"
+      ],
+      "attackingResponsibilities": [
+        "Link-up",
+        "Assists",
+        "Space creation"
+      ],
+      "defensiveResponsibilities": [
+        "Leads press",
+        "Cuts passing lanes"
+      ],
+      "defaultInstructionsIP": [
+        "hold_position",
+        "move_to_channels",
+        "take_risks",
+        "hold_up"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "track_runners",
+        "cover_wide"
+      ]
+    },
+    {
+      "id": "pressing_forward",
+      "name": "Pressing Forward",
+      "position": [
+        "ST",
+        "CF"
+      ],
+      "duties": [
+        "defend",
+        "support",
+        "attack"
+      ],
+      "description": "High-energy striker who leads the press aggressively and wins the ball high.",
+      "keyAttributes": [
+        "Work Rate",
+        "Stamina",
+        "Anticipation",
+        "Aggression"
+      ],
+      "movementTendencies": [
+        "Aggressive press",
+        "Covers CBs and GK"
+      ],
+      "attackingResponsibilities": [
+        "Disrupt build-up",
+        "Transition goals",
+        "Finishing"
+      ],
+      "defensiveResponsibilities": [
+        "Leads press",
+        "Cover shadows",
+        "Cuts passing lanes"
+      ],
+      "defaultInstructionsIP": [
+        "get_further_fwd",
+        "press_more",
+        "tackle_harder",
+        "shoot_more"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "tackle_harder",
+        "track_runners",
+        "tight_mark"
+      ]
+    },
+    {
+      "id": "target_forward",
+      "name": "Target Forward",
+      "position": [
+        "ST",
+        "CF"
+      ],
+      "duties": [
+        "support",
+        "attack"
+      ],
+      "description": "Physical aerial threat who holds up play and brings others into the game.",
+      "keyAttributes": [
+        "Heading",
+        "Strength",
+        "First Touch",
+        "Bravery"
+      ],
+      "movementTendencies": [
+        "Holds up ball",
+        "Aerial contests",
+        "Layoffs"
+      ],
+      "attackingResponsibilities": [
+        "Hold-up play",
+        "Aerial threat",
+        "Target for long balls"
+      ],
+      "defensiveResponsibilities": [
+        "Flick-ons at set pieces",
+        "Press high"
+      ],
+      "defaultInstructionsIP": [
+        "hold_up",
+        "shoot_more",
+        "cross_more",
+        "hold_position"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "tackle_harder",
+        "tight_mark"
+      ]
+    },
+    {
+      "id": "poacher",
+      "name": "Poacher",
+      "position": [
+        "ST",
+        "CF"
+      ],
+      "duties": [
+        "attack"
+      ],
+      "description": "Pure finisher who stays in the box waiting for the right moment.",
+      "keyAttributes": [
+        "Finishing",
+        "Composure",
+        "Anticipation",
+        "Reactions"
+      ],
+      "movementTendencies": [
+        "Stays in box",
+        "Minimal build-up"
+      ],
+      "attackingResponsibilities": [
+        "Finishing",
+        "Positional sense",
+        "Quick reactions"
+      ],
+      "defensiveResponsibilities": [
+        "Minimal pressing"
+      ],
+      "defaultInstructionsIP": [
+        "get_further_fwd",
+        "shoot_more"
+      ],
+      "defaultInstructionsOOP": [
+        "press_less",
+        "hold_def"
+      ]
+    },
+    {
+      "id": "false_nine",
+      "name": "False Nine",
+      "position": [
+        "ST",
+        "CF"
+      ],
+      "duties": [
+        "support"
+      ],
+      "description": "Drops deep to create numerical superiority in midfield, dragging CBs out.",
+      "keyAttributes": [
+        "Passing",
+        "Vision",
+        "Dribbling",
+        "Composure"
+      ],
+      "movementTendencies": [
+        "Drops into midfield",
+        "Creates space for runners"
+      ],
+      "attackingResponsibilities": [
+        "Deep combinations",
+        "Space creation",
+        "Assists"
+      ],
+      "defensiveResponsibilities": [
+        "Initiates press",
+        "Tracks back to midfield"
+      ],
+      "defaultInstructionsIP": [
+        "roam",
+        "move_to_channels",
+        "take_risks",
+        "dribble_more",
+        "hold_up"
+      ],
+      "defaultInstructionsOOP": [
+        "press_more",
+        "track_runners",
+        "protect_centre"
+      ]
+    }
+  ],
+  "positionRoles": {
+    "GK": [
+      "goalkeeper",
+      "sweeper_keeper",
+      "bpd"
+    ],
+    "CB": [
+      "central_defender",
+      "bpd_cb",
+      "stopper",
+      "libero",
+      "cover"
+    ],
+    "RB": [
+      "fullback",
+      "wingback",
+      "complete_wingback",
+      "inverted_fullback",
+      "inverted_wingback"
+    ],
+    "LB": [
+      "fullback",
+      "wingback",
+      "complete_wingback",
+      "inverted_fullback",
+      "inverted_wingback"
+    ],
+    "RWB": [
+      "wingback",
+      "complete_wingback",
+      "inverted_wingback"
+    ],
+    "LWB": [
+      "wingback",
+      "complete_wingback",
+      "inverted_wingback"
+    ],
+    "CDM": [
+      "defensive_mid",
+      "anchor",
+      "half_back",
+      "dlp_deep",
+      "regista",
+      "bwm"
+    ],
+    "CM": [
+      "cm_central",
+      "box_to_box",
+      "mezzala",
+      "carrilero",
+      "adv_playmaker",
+      "dlp_deep",
+      "bwm"
+    ],
+    "CAM": [
+      "adv_playmaker",
+      "shadow_striker",
+      "trequartista",
+      "enganche"
+    ],
+    "RM": [
+      "winger",
+      "inside_forward",
+      "wide_playmaker"
+    ],
+    "LM": [
+      "winger",
+      "inside_forward",
+      "wide_playmaker"
+    ],
+    "RW": [
+      "winger",
+      "inside_forward",
+      "inverted_winger",
+      "wide_playmaker"
+    ],
+    "LW": [
+      "winger",
+      "inside_forward",
+      "inverted_winger",
+      "wide_playmaker"
+    ],
+    "ST": [
+      "advanced_forward",
+      "complete_forward",
+      "deep_lying_forward",
+      "pressing_forward",
+      "target_forward",
+      "poacher",
+      "false_nine"
+    ],
+    "CF": [
+      "false_nine",
+      "deep_lying_forward",
+      "advanced_forward",
+      "complete_forward",
+      "target_forward",
+      "poacher"
+    ]
+  }
+}

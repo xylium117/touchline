@@ -14,6 +14,7 @@ import {
   AlertCircle,
   Plus,
   UserCheck,
+  ArrowLeftRight,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -43,8 +44,13 @@ export interface SquadPanelProps {
   onAssignToSlot: (playerId: string, slotId: string | null) => void;
   onAutoSelectXI: () => void;
   onSelectSlot?: (slotId: string) => void;
-  recommendedSubs?: Set<string>;
-  recommendedSubsOrder?: string[]; // ordered list of sub priority
+  onOpenProfile?: (player: Player) => void;
+  onOpenSubstitutions?: () => void;
+  subOrder?: string[]; // manual sub priority (max 5)
+  onSubOrderChange?: (order: string[]) => void;
+  swapMode?: 'idle' | 'selecting_first' | 'selecting_second';
+  swapSelection?: { type: 'slot'; id: string } | { type: 'player'; id: string } | null;
+  onSwapSelect?: (selection: { type: 'slot'; id: string } | { type: 'player'; id: string }) => void;
 }
 
 function computePlayerOverall(player: Player): number {
@@ -72,8 +78,13 @@ export default function SquadPanel({
   onAssignToSlot,
   onAutoSelectXI,
   onSelectSlot,
-  recommendedSubs,
-  recommendedSubsOrder,
+  onOpenProfile,
+  onOpenSubstitutions,
+  subOrder,
+  onSubOrderChange,
+  swapMode,
+  swapSelection,
+  onSwapSelect,
 }: SquadPanelProps) {
   const [filterGroup, setFilterGroup] = React.useState<'ALL' | PositionGroup>('ALL');
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -129,24 +140,28 @@ export default function SquadPanel({
     return filteredPlayers.filter(p => !assignedPlayerIds.has(p.id));
   }, [filteredPlayers, assignedPlayerIds]);
 
-  // Substitutes: Recommended subs + players who can play at least one formation position (max 7)
+  // Substitutes: Manual priority (subOrder) + best eligible players (max 5)
   const substitutes = React.useMemo(() => {
-    const recOrder = recommendedSubsOrder || [];
-    const recSet = new Set(recOrder);
+    const priorityOrder = subOrder || [];
+    const prioritySet = new Set(priorityOrder);
 
-    // First, recommended subs in priority order
-    const recSubs = recOrder
-      .map(id => unassignedPlayers.find(p => p.id === id))
-      .filter(Boolean) as Player[];
+    // First, players in manual priority order (if they're unassigned and eligible)
+    const prioritySubs: Player[] = [];
+    for (const id of priorityOrder) {
+      const player = unassignedPlayers.find(p => p.id === id);
+      if (player && formation.slots.some(slot => canPlayPosition(player, slot.position).canPlay)) {
+        prioritySubs.push(player);
+      }
+    }
 
-    // Then other unassigned players who can play at least one position in formation
+    // Then other unassigned eligible players by overall
     const otherSubs = unassignedPlayers
-      .filter(p => !recSet.has(p.id))
+      .filter(p => !prioritySet.has(p.id))
       .filter(p => formation.slots.some(slot => canPlayPosition(p, slot.position).canPlay))
       .sort((a, b) => computePlayerOverall(b) - computePlayerOverall(a));
 
-    return [...recSubs, ...otherSubs].slice(0, 7);
-  }, [unassignedPlayers, formation, recommendedSubsOrder]);
+    return [...prioritySubs, ...otherSubs].slice(0, 5);
+  }, [unassignedPlayers, formation, subOrder]);
 
   // Reserves: Remaining unassigned players
   const reserves = React.useMemo(() => {
@@ -159,7 +174,7 @@ export default function SquadPanel({
   return (
     <div className="flex flex-col h-full space-y-3">
       {/* ── Header: Title & Auto XI ── */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-primary" />
@@ -170,15 +185,17 @@ export default function SquadPanel({
           </span>
         </div>
 
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={onAutoSelectXI}
-          className="h-7 text-xs border-primary/30 text-primary bg-primary/10 hover:bg-primary/20 hover:text-primary-foreground gap-1 px-2.5"
-        >
-          <Zap className="h-3 w-3" />
-          Auto Best XI
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onAutoSelectXI}
+            className="h-7 text-xs border-primary/30 text-primary bg-primary/10 hover:bg-primary/20 hover:text-primary-foreground gap-1 px-2.5"
+          >
+            <Zap className="h-3 w-3" />
+            Auto Best XI
+          </Button>
+        </div>
       </div>
 
       {/* ── Search & Group Filters ── */}
@@ -234,13 +251,22 @@ export default function SquadPanel({
                 const isSlotSelected = selectedSlotId === slot.id;
                 const ovr = player ? computePlayerOverall(player) : 0;
 
+                const isSwapMode = swapMode !== 'idle';
+                const isSelectedForSwap = swapSelection?.type === 'slot' && swapSelection.id === slot.id;
+
                 return (
                   <div
                     key={slot.id}
-                    onClick={() => onSelectSlot?.(slot.id)}
-                    draggable={!!player}
+                    onClick={() => {
+                      if (isSwapMode && onSwapSelect) {
+                        onSwapSelect({ type: 'slot', id: slot.id });
+                      } else {
+                        onSelectSlot?.(slot.id);
+                      }
+                    }}
+                    draggable={!!player && !isSwapMode}
                     onDragStart={e => {
-                      if (player) {
+                      if (player && !isSwapMode) {
                         e.dataTransfer.setData('playerId', player.id);
                         e.dataTransfer.setData('slotId', slot.id);
                         onDragStart(player.id);
@@ -248,7 +274,15 @@ export default function SquadPanel({
                     }}
                     className={cn(
                       'group flex items-center gap-2 p-2 rounded-lg border transition-all cursor-pointer',
-                      isSlotSelected
+                      isSwapMode && (isSelectedForSwap
+                        ? 'bg-emerald-500/15 border-emerald-500/50 text-white shadow-sm ring-1 ring-emerald-500/30'
+                        : isSlotSelected
+                        ? 'bg-primary/15 border-primary/50 text-white shadow-sm ring-1 ring-primary/30'
+                        : player
+                        ? 'bg-white/[0.03] border-white/8 text-white/90 hover:bg-white/[0.06] hover:border-white/15'
+                        : 'bg-white/[0.01] border-dashed border-white/10 text-white/30 hover:border-white/20'
+                      ),
+                      !isSwapMode && isSlotSelected
                         ? 'bg-primary/15 border-primary/50 text-white shadow-sm ring-1 ring-primary/30'
                         : player
                         ? 'bg-white/[0.03] border-white/8 text-white/90 hover:bg-white/[0.06] hover:border-white/15'
@@ -328,6 +362,17 @@ export default function SquadPanel({
               <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
                 <Shield className="h-3 w-3 text-green-400" /> Substitutes ({substitutes.length})
               </span>
+
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onOpenSubstitutions}
+                className="h-6 text-[10px] border-emerald-500/30 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 hover:text-emerald-300 gap-1 px-2 font-semibold shadow-sm"
+                title="Manage Substitutions"
+              >
+                <ArrowLeftRight className="h-2.5 w-2.5" />
+                Substitutions
+              </Button>
             </div>
 
             {substitutes.length === 0 ? (
@@ -340,26 +385,42 @@ export default function SquadPanel({
                   const group = getPositionGroup(player.position || 'CM');
                   const colors = POSITION_COLORS[group];
                   const ovr = computePlayerOverall(player);
-                  const isPrioritySub = recommendedSubsOrder?.includes(player.id);
+                  const isSwapMode = swapMode !== 'idle';
+                  const isSelectedForSwap = swapSelection?.type === 'player' && swapSelection.id === player.id;
 
                   return (
                     <div
                       key={player.id}
-                      draggable
+                      draggable={!isSwapMode}
                       onDragStart={e => {
-                        e.dataTransfer.setData('playerId', player.id);
-                        onDragStart(player.id);
+                        if (!isSwapMode) {
+                          e.dataTransfer.setData('playerId', player.id);
+                          onDragStart(player.id);
+                        }
                       }}
                       onClick={() => {
-                        if (selectedSlotId) {
-                          onAssignToSlot(player.id, selectedSlotId);
+                        if (isSwapMode && onSwapSelect) {
+                          onSwapSelect({ type: 'player', id: player.id });
+                        } else if (onOpenProfile) {
+                          // Clicking bench/reserve player always opens profile modal
+                          onOpenProfile(player);
+                        } else if (selectedSlotId) {
+                          // Only assign to empty slots; for occupied slots, just select the slot
+                          const selectedAssignment = assignments.find(a => a.slotId === selectedSlotId);
+                          if (!selectedAssignment?.playerId) {
+                            onAssignToSlot(player.id, selectedSlotId);
+                          } else {
+                            onSelectSlot?.(selectedSlotId);
+                          }
                         }
                       }}
                       className={cn(
-                        'group flex items-center gap-2 p-2 rounded-lg border transition-all cursor-grab active:cursor-grabbing',
-                        isPrioritySub
-                          ? 'border-green-500/50 bg-green-500/5 shadow-sm ring-1 ring-green-500/20'
-                          : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/15'
+                        'group flex items-center gap-2 p-2 rounded-lg border transition-all',
+                        isSwapMode
+                          ? isSelectedForSwap
+                            ? 'bg-emerald-500/15 border-emerald-500/50 text-white shadow-sm ring-1 ring-emerald-500/30 cursor-pointer'
+                            : 'border-white/5 bg-white/[0.02] hover:bg-emerald-500/5 hover:border-emerald-500/30 cursor-pointer'
+                          : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/15 cursor-grab active:cursor-grabbing'
                       )}
                     >
                       <GripVertical className="h-3.5 w-3.5 text-white/20 group-hover:text-white/40 shrink-0" />
@@ -368,9 +429,9 @@ export default function SquadPanel({
                       <div
                         className="w-8 h-6 rounded flex items-center justify-center text-[10px] font-bold shrink-0"
                         style={{
-                          backgroundColor: isPrioritySub ? `${colors.bg}40` : `${colors.bg}25`,
-                          color: isPrioritySub ? '#4ade80' : colors.border,
-                          border: isPrioritySub ? '1px solid #4ade8080' : `1px solid ${colors.border}30`,
+                          backgroundColor: `${colors.bg}25`,
+                          color: colors.border,
+                          border: `1px solid ${colors.border}30`,
                         }}
                       >
                         {player.position}
@@ -382,11 +443,6 @@ export default function SquadPanel({
                           <span className="text-xs font-semibold truncate text-white/80 group-hover:text-white">
                             {getPlayerDisplayName(player)}
                           </span>
-                          {isPrioritySub && (
-                            <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-green-500/20 text-green-400 border border-green-500/30">
-                              <Shield className="h-2.5 w-2.5" /> Sub {recommendedSubsOrder?.indexOf(player.id)! + 1}
-                            </span>
-                          )}
                         </div>
                         <div className="flex items-center gap-2 text-[10px] text-white/40">
                           <span>{getPlayerAge(player.dateOfBirth)}y</span>
@@ -411,12 +467,7 @@ export default function SquadPanel({
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Badge
                           variant="secondary"
-                          className={cn(
-                            'text-[11px] font-mono font-bold px-1.5',
-                            isPrioritySub
-                              ? 'bg-green-500/20 text-green-400 border-green-500/30'
-                              : 'bg-white/5 text-white/70 group-hover:text-white border-white/5'
-                          )}
+                          className="text-[11px] font-mono font-bold px-1.5 bg-white/5 text-white/70 group-hover:text-white border-white/5"
                         >
                           {ovr}
                         </Badge>
@@ -448,23 +499,42 @@ export default function SquadPanel({
                   const group = getPositionGroup(player.position || 'CM');
                   const colors = POSITION_COLORS[group];
                   const ovr = computePlayerOverall(player);
+                  const isSwapMode = swapMode !== 'idle';
+                  const isSelectedForSwap = swapSelection?.type === 'player' && swapSelection.id === player.id;
 
                   return (
                     <div
                       key={player.id}
-                      draggable
+                      draggable={!isSwapMode}
                       onDragStart={e => {
-                        e.dataTransfer.setData('playerId', player.id);
-                        onDragStart(player.id);
+                        if (!isSwapMode) {
+                          e.dataTransfer.setData('playerId', player.id);
+                          onDragStart(player.id);
+                        }
                       }}
                       onClick={() => {
-                        if (selectedSlotId) {
-                          onAssignToSlot(player.id, selectedSlotId);
+                        if (isSwapMode && onSwapSelect) {
+                          onSwapSelect({ type: 'player', id: player.id });
+                        } else if (onOpenProfile) {
+                          // Clicking bench/reserve player always opens profile modal
+                          onOpenProfile(player);
+                        } else if (selectedSlotId) {
+                          // Only assign to empty slots; for occupied slots, just select the slot
+                          const selectedAssignment = assignments.find(a => a.slotId === selectedSlotId);
+                          if (!selectedAssignment?.playerId) {
+                            onAssignToSlot(player.id, selectedSlotId);
+                          } else {
+                            onSelectSlot?.(selectedSlotId);
+                          }
                         }
                       }}
                       className={cn(
-                        'group flex items-center gap-2 p-2 rounded-lg border transition-all cursor-grab active:cursor-grabbing',
-                        'border-white/5 bg-white/[0.01] hover:bg-white/[0.03] hover:border-white/10'
+                        'group flex items-center gap-2 p-2 rounded-lg border transition-all',
+                        isSwapMode
+                          ? isSelectedForSwap
+                            ? 'bg-emerald-500/15 border-emerald-500/50 text-white shadow-sm ring-1 ring-emerald-500/30 cursor-pointer'
+                            : 'border-white/5 bg-white/[0.01] hover:bg-emerald-500/5 hover:border-emerald-500/30 cursor-pointer'
+                          : 'border-white/5 bg-white/[0.01] hover:bg-white/[0.03] hover:border-white/10 cursor-grab active:cursor-grabbing'
                       )}
                     >
                       <GripVertical className="h-3.5 w-3.5 text-white/20 group-hover:text-white/40 shrink-0" />

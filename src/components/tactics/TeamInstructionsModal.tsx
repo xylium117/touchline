@@ -429,7 +429,6 @@ export default function TeamInstructionsModal({
   );
 }
 
-// ─── Subcomponent: Slider Control ─────────────────────────────
 
 interface SliderControlProps {
   slider: SliderInstruction;
@@ -484,7 +483,6 @@ function SliderControl({ slider, value, onChange, accentColor = 'emerald' }: Sli
   );
 }
 
-// ─── Subcomponent: Toggle Card ────────────────────────────────
 
 interface ToggleCardProps {
   toggle: ToggleInstruction;
@@ -536,7 +534,6 @@ function ToggleCard({ toggle, checked, onToggle, accentColor = 'emerald' }: Togg
   );
 }
 
-// ─── Subcomponent: Dropdown Control ───────────────────────────
 
 interface DropdownControlProps {
   dropdown: DropdownInstruction;
