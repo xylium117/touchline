@@ -1,0 +1,10 @@
+# <type>(<scope>): <short summary>
+#
+# Types: feat | fix | refactor | perf | ui | ai | test | docs | chore
+# Scopes: engine | intelligence | stats | ui | api | db | build
+#
+# Body: Explain *what* changed and *why* (wrap at 72 chars).
+# - Simulation / Engine:
+# - AI Intelligence:
+# - Frontend / UI:
+# - Verification:

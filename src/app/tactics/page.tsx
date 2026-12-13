@@ -33,6 +33,9 @@ import {
 } from 'lucide-react';
 
 import { useGameStore, type Player } from '@/store';
+import { AiTacticalAdvisor } from '@/components/tactics/AiTacticalAdvisor';
+import { api } from '@/lib/api';
+import { useCareerSession } from '@/lib/useCareer';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -1018,8 +1021,17 @@ export default function TacticsPage() {
     setSubOrder(ipResult.substitutes);
   }
 
-  function handleSaveTactics() {
+  const { careerId } = useCareerSession();
+
+  async function handleSaveTactics() {
     setTactics(prev => ({ ...prev, hasUnsavedChanges: false }));
+    if (careerId) {
+      try {
+        await api.saveTactics(careerId, tactics);
+      } catch {
+        // Keep local state if backend is offline
+      }
+    }
     setSaveToast(true);
     setTimeout(() => setSaveToast(false), 2500);
   }
@@ -1102,6 +1114,22 @@ export default function TacticsPage() {
             <span className="text-xs text-white/60">Familiarity:</span>
             <span className="text-xs font-bold text-white font-mono">{tactics.tacticalFamiliarity}%</span>
           </div>
+
+          <AiTacticalAdvisor
+            onApplyRecommendation={(patch) => {
+              if (patch.formation) {
+                const match = FORMATIONS.find((f) => f.name === patch.formation || f.id === patch.formation);
+                if (match) {
+                  setTactics((prev) => ({
+                    ...prev,
+                    ip: { ...prev.ip, formationId: match.id },
+                    oop: { ...prev.oop, formationId: match.id },
+                    hasUnsavedChanges: true,
+                  }));
+                }
+              }
+            }}
+          />
 
           {/* Presets Menu */}
           <DropdownMenu>

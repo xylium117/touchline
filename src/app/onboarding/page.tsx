@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/Card';
 import { StartGameModal } from '@/components/onboarding/StartGameModal';
 import { TouchlineLogo } from '@/components/ui/TouchlineLogo';
+import { api } from '@/lib/api';
 import {
   Dialog,
   DialogTrigger,
@@ -72,9 +73,13 @@ export default function OnboardingPage() {
   const [showStartModal, setShowStartModal] = React.useState(false);
   const [showLoadDialog, setShowLoadDialog] = React.useState(false);
   const [selectedSlot, setSelectedSlot] = React.useState<number | null>(null);
+  const [backendCareers, setBackendCareers] = React.useState<any[]>([]);
 
   React.useEffect(() => {
     setMounted(true);
+    api.listCareers()
+      .then((res) => setBackendCareers(res.careers || []))
+      .catch(() => {});
   }, []);
 
   if (!mounted || !_hasHydrated || isLoadingDatabase) {
@@ -100,12 +105,22 @@ export default function OnboardingPage() {
   const recentSave = saveSlots
     .filter((s) => s.data)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+  const recentBackend = backendCareers[0];
+
+  const handleLoadBackendCareer = (careerId: string) => {
+    actions.setCareerId(careerId);
+    router.push('/');
+    router.refresh();
+    setShowLoadDialog(false);
+  };
 
   const handleRecentClick = () => {
     if (recentSave) {
       actions.loadFromSlot(recentSave.index);
       router.push('/');
       router.refresh();
+    } else if (recentBackend) {
+      handleLoadBackendCareer(recentBackend.id);
     }
   };
 
@@ -237,11 +252,11 @@ export default function OnboardingPage() {
                       break;
                   }
                 }}
-                disabled={option.id === 'recent' && !recentSave}
+                disabled={option.id === 'recent' && !recentSave && !recentBackend}
                 className={cn(
                   'relative p-6 group glass-card transition-all duration-300',
                   'hover:border-primary/30 hover:shadow-[0_0_30px_rgba(var(--primary),0.1)]',
-                  option.id === 'recent' && !recentSave && 'opacity-50 cursor-not-allowed'
+                  option.id === 'recent' && !recentSave && !recentBackend && 'opacity-50 cursor-not-allowed'
                 )}
               >
                 <div className="flex items-start gap-4">
@@ -315,6 +330,26 @@ export default function OnboardingPage() {
             </DialogHeader>
             <ScrollArea className="mt-4 max-h-[50vh]">
               <div className="space-y-3">
+                {backendCareers.length > 0 && (
+                  <div className="space-y-2 pb-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Backend Careers (SQLite)</p>
+                    {backendCareers.map((c) => (
+                      <button
+                        key={c.id}
+                        onClick={() => handleLoadBackendCareer(c.id)}
+                        className="w-full p-4 text-left glass-card transition-all hover:border-primary/40 hover:bg-primary/5 flex items-center justify-between gap-4"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-medium truncate">{c.name}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {c.current_season} • {formatDate(c.current_date)}
+                          </p>
+                        </div>
+                        <Badge variant="outline">Resume</Badge>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {saveSlots.map((slot) => (
                   <motion.button
                     key={slot.index}

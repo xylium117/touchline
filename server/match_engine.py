@@ -235,19 +235,49 @@ def simulate_match(
     home_tactics: Optional[dict] = None,
     away_tactics: Optional[dict] = None,
     venue: Optional[str] = None,
-    savecard: bool = False
+    savecard: bool = False,
+    extra_time_opt: bool = False,
+    penalties_opt: bool = False,
+    is_ko_leg: bool = False,
+    ko_aggregate_home: int = 0,
+    ko_aggregate_away: int = 0,
 ) -> Dict[str, Any]:
     """
     Simulate a match using hattrk's spatial match engine.
     """
     # Setup the fixture using hattrk's database
     f = setup(home_club_name, away_club_name, savecard=savecard)
+    f.extra_time_opt = bool(extra_time_opt)
+    f.penalties_opt = bool(penalties_opt)
+    f.is_ko_leg = bool(is_ko_leg)
+    f.ko_aggregate_home = int(ko_aggregate_home)
+    f.ko_aggregate_away = int(ko_aggregate_away)
 
-    # Override formations if provided
+    # Override formations and tactical instructions if provided
+    from engines.tactics_engine import translate_to_hattrk
+
     if home_formation in FORMATIONS:
         f.home.formation = home_formation
     if away_formation in FORMATIONS:
         f.away.formation = away_formation
+
+    if home_tactics:
+        h_tac = translate_to_hattrk(home_tactics) if "teamInstructions" in home_tactics or "ip" in home_tactics else home_tactics
+        if hasattr(f.home, "tactics") and isinstance(f.home.tactics, dict):
+            f.home.tactics.update(h_tac)
+        else:
+            f.home.tactics = h_tac
+        if h_tac.get("formation") in FORMATIONS:
+            f.home.formation = h_tac["formation"]
+
+    if away_tactics:
+        a_tac = translate_to_hattrk(away_tactics) if "teamInstructions" in away_tactics or "ip" in away_tactics else away_tactics
+        if hasattr(f.away, "tactics") and isinstance(f.away.tactics, dict):
+            f.away.tactics.update(a_tac)
+        else:
+            f.away.tactics = a_tac
+        if a_tac.get("formation") in FORMATIONS:
+            f.away.formation = a_tac["formation"]
 
     # Override venue if provided
     if venue:
@@ -339,6 +369,11 @@ def parse_match_result(f: FixtureClass) -> Dict[str, Any]:
         'homeScore': getattr(f, 'home_score', 0),
         'awayScore': getattr(f, 'away_score', 0),
         'events': events,
+        'structuredEvents': getattr(f, 'structured_events', []),
+        'extraTime': bool(getattr(f, 'extra_time_played', False)),
+        'penaltiesHome': getattr(f, 'penalties_home', None),
+        'penaltiesAway': getattr(f, 'penalties_away', None),
+        'provenance': 'hattrk',
         'stats': stats,
         'playerRatings': player_ratings,
         'homeXG': stats['xG']['home'],

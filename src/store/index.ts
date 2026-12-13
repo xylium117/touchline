@@ -174,6 +174,7 @@ interface SaveSlot {
 }
 
 interface GameState {
+  careerId: string | null;
   club: Club | null;
   clubs: Club[];
   clubsDatasetVersion: number;
@@ -206,6 +207,7 @@ interface GameState {
 }
 
 type GameActions = {
+  setCareerId: (id: string | null) => void;
   initializeGame: () => void;
   initializeCareer: (club: Club, managerProfile: ManagerProfile, squadData: any) => void;
   advanceWeek: () => void;
@@ -509,6 +511,12 @@ function generateNotifications(): Notification[] {
 
 // Create actions outside the store for stable references
 const createActions = (set: any, get: any): GameActions => ({
+  setCareerId: (id: string | null) => {
+    set((draft: any) => {
+      draft.careerId = id;
+    });
+  },
+
   initializeGame: () => {
     const state = get();
     if (state.initialized) return;
@@ -1234,6 +1242,7 @@ export const useGameStore = create<GameStore>()(
     immer((set, get) => {
       const actions = createActions(set, get);
       return {
+        careerId: null,
         club: null,
         clubs: [],
         clubsDatasetVersion: 0,

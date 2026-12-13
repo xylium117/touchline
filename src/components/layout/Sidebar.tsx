@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Trophy, Calendar, ShoppingBag, Briefcase, Settings,
   ChevronLeft, ChevronRight, ChevronDown, Target, Building2, History, Award,
-  FileText, Globe, Warehouse, Volume2, Bell, Database, Info, Star, Shield
+  FileText, Globe, Warehouse, Volume2, Bell, Database, Info, Star, Shield,
+  Dumbbell, Euro, Newspaper, Landmark, BarChart3, Brain, Activity
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ScrollArea } from '@/components/ui/ScrollArea';
@@ -33,9 +34,15 @@ const SIDEBAR_SECTIONS = [
       { name: 'Squad', href: '/squad', icon: Users },
       { name: 'Tactics', href: '/tactics', icon: Target },
       { name: 'Matches', href: '/matches', icon: Calendar },
+      { name: 'Analytics', href: '/analytics', icon: BarChart3 },
+      { name: 'AI Intelligence', href: '/intelligence', icon: Brain },
       { name: 'Transfers', href: '/transfers', icon: ShoppingBag },
+      { name: 'Training', href: '/training', icon: Dumbbell },
       { name: 'Staff', href: '/staff', icon: Briefcase },
       { name: 'Facilities', href: '/facilities', icon: Warehouse },
+      { name: 'Finances', href: '/finances', icon: Euro },
+      { name: 'Board', href: '/board', icon: Landmark },
+      { name: 'News & Media', href: '/news', icon: Newspaper },
     ],
   },
   {
@@ -61,6 +68,7 @@ const SIDEBAR_SECTIONS = [
       { name: 'Nations', href: '/world/nations', icon: Globe },
       { name: 'Transfer Market', href: '/world/transfers', icon: ShoppingBag },
       { name: 'Hall of Fame', href: '/world/hall-of-fame', icon: Star },
+      { name: 'World Health', href: '/world/health', icon: Activity },
     ],
   },
   {
@@ -117,10 +125,10 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   return (
     <aside
       className={cn(
-        'fixed left-0 top-0 z-40 h-screen border-r bg-card transition-all duration-300 ease-in-out',
+        'fixed left-0 top-0 z-40 h-screen border-r border-border/60 glass-elevated transition-all duration-300 ease-in-out',
         isOpen ? 'w-64' : 'w-20'
       )}
-      style={{ backgroundColor: club?.colors?.primary ? `${club.colors.primary}15` : undefined }}
+      style={club?.colors?.primary ? { borderTop: `2px solid ${club.colors.primary}` } : undefined}
     >
       <div className="flex h-full flex-col">
         {/* Header */}
@@ -194,10 +202,10 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                               key={item.name}
                               href={item.href}
                               className={cn(
-                                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200',
+                                'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200',
                                 active
-                                  ? (club?.colors?.primary ? 'font-semibold' : 'bg-primary/10 text-primary')
-                                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                                  ? (club?.colors?.primary ? 'font-semibold bg-accent/70' : 'bg-primary/15 text-primary font-semibold')
+                                  : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
                                 !isOpen && 'justify-center'
                               )}
                               style={active && club?.colors?.primary ? {

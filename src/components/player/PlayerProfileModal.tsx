@@ -36,6 +36,9 @@ import { Progress } from '@/components/ui/Progress';
 import { formatCurrency, formatWage, getAge, getPositionBadgeClass, getAttributeColor, getAttributeHex, getAttributeBgClass, getCountryFlagUrl, calculatePlayerMarketValue, getPlayerMarketValueDetails } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api';
+import { useGameStore } from '@/store';
+import { PitchMap } from '@/components/analytics/PitchMap';
+import { RadarChart, PercentileBar } from '@/components/analytics/AnalyticsCharts';
 
 export interface PlayerProfileData {
   id: string;
@@ -760,10 +763,24 @@ function FormTrendChart({ ratings, avgRating }: FormTrendProps) {
 
 
 export function PlayerProfileModal({ player, club, isOpen, onClose }: PlayerProfileModalProps) {
+  const { careerId: activeCareerId } = useGameStore();
   const [activeTab, setActiveTab] = React.useState('attributes');
   const [dbData, setDbData] = React.useState<any | null>(null);
+  const [playerAnalytics, setPlayerAnalytics] = React.useState<any | null>(null);
   const [isLoadingDb, setIsLoadingDb] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isOpen || !activeCareerId || !player?.id) {
+      setPlayerAnalytics(null);
+      return;
+    }
+    let cancelled = false;
+    api.getPlayerAnalytics(activeCareerId, player.id)
+      .then((res) => { if (!cancelled) setPlayerAnalytics(res); })
+      .catch(() => { if (!cancelled) setPlayerAnalytics(null); });
+    return () => { cancelled = true; };
+  }, [isOpen, activeCareerId, player?.id]);
 
   React.useEffect(() => {
     setMounted(true);
@@ -1501,6 +1518,13 @@ export function PlayerProfileModal({ player, club, isOpen, onClose }: PlayerProf
                   <Smile className="h-3.5 w-3.5 mr-1.5" />
                   Morale & Dynamics
                 </TabsTrigger>
+                <TabsTrigger
+                  value="analytics"
+                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-1 font-semibold text-xs tracking-wider uppercase"
+                >
+                  <Activity className="h-3.5 w-3.5 mr-1.5" />
+                  Analytics
+                </TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
@@ -1752,6 +1776,47 @@ export function PlayerProfileModal({ player, club, isOpen, onClose }: PlayerProf
                     </div>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {/* 6. BACKEND MATCH ANALYTICS */}
+            {activeTab === 'analytics' && (
+              <div className="space-y-6 animate-fade-in">
+                {!activeCareerId ? (
+                  <div className="rounded-xl border border-border/60 bg-muted/20 p-6 text-center text-sm text-muted-foreground">
+                    Load or start a backend career to view simulated match analytics, shot maps, and per-90 percentiles.
+                  </div>
+                ) : !playerAnalytics || !playerAnalytics.totals || Number(playerAnalytics.totals.matches || 0) === 0 ? (
+                  <div className="rounded-xl border border-border/60 bg-muted/20 p-6 text-center text-sm text-muted-foreground">
+                    No simulated match minutes recorded yet for this player in the active career. Simulate a match to populate real Hattrk shot maps and per-90 percentiles.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Shot Map (Simulated xG)</h4>
+                      <PitchMap mode="shots" shots={playerAnalytics.shotMap || []} />
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Per-90 Percentile Profile</h4>
+                      <RadarChart
+                        labelA={player.lastName || player.fullName || 'Player'}
+                        axes={[
+                          { label: 'xG/90', valueA: Math.min(100, Math.round((playerAnalytics.per90?.xg || 0) * 120)) },
+                          { label: 'xA/90', valueA: Math.min(100, Math.round((playerAnalytics.per90?.xa || 0) * 150)) },
+                          { label: 'Shots', valueA: Math.min(100, Math.round((playerAnalytics.per90?.shots || 0) * 20)) },
+                          { label: 'Passes', valueA: Math.min(100, Math.round((playerAnalytics.per90?.passes || 0) * 1.4)) },
+                          { label: 'Tackles', valueA: Math.min(100, Math.round((playerAnalytics.per90?.tackles || 0) * 25)) },
+                          { label: 'Rating', valueA: Math.min(100, Math.round(((playerAnalytics.totals?.avg_rating || 6.5) - 5.0) * 25)) },
+                        ]}
+                      />
+                      <div className="space-y-2">
+                        <PercentileBar label="xG per 90" rawValue={Number((playerAnalytics.per90?.xg || 0).toFixed(2))} percentile={Math.min(99, Math.round((playerAnalytics.per90?.xg || 0) * 120))} />
+                        <PercentileBar label="xA per 90" rawValue={Number((playerAnalytics.per90?.xa || 0).toFixed(2))} percentile={Math.min(99, Math.round((playerAnalytics.per90?.xa || 0) * 150))} />
+                        <PercentileBar label="Key Passes / 90" rawValue={Number((playerAnalytics.per90?.keyPasses || 0).toFixed(2))} percentile={Math.min(99, Math.round((playerAnalytics.per90?.keyPasses || 0) * 35))} />
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

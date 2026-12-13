@@ -64,6 +64,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from routers.careers import router as careers_router
+from routers.simulation import router as simulation_router
+from routers.management import router as management_router
+from routers.world import router as world_router
+from routers.depth import router as depth_router
+from routers.tactics_analytics import router as tactics_analytics_router
+from routers.full_stats import router as full_stats_router
+from routers.world_sim import router as world_sim_router
+from routers.intelligence import router as intelligence_router
+
+app.include_router(careers_router)
+app.include_router(simulation_router)
+app.include_router(management_router)
+app.include_router(world_router)
+app.include_router(depth_router)
+app.include_router(tactics_analytics_router)
+app.include_router(full_stats_router)
+app.include_router(world_sim_router)
+app.include_router(intelligence_router)
+
 
 @app.get("/health")
 async def health_check():

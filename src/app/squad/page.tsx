@@ -139,6 +139,32 @@ export default function SquadPage() {
         </div>
       </motion.div>
 
+      {/* Glass KPI Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="glass-elevated rounded-xl p-3.5 border border-border/50">
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Squad Size</p>
+          <p className="text-2xl font-display font-bold font-num mt-0.5">{players.length}</p>
+        </div>
+        <div className="glass-elevated rounded-xl p-3.5 border border-border/50">
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Average OVR</p>
+          <p className="text-2xl font-display font-bold font-num mt-0.5">
+            {players.length > 0 ? (players.reduce((s, p) => s + getOverall(p), 0) / players.length).toFixed(1) : '0.0'}
+          </p>
+        </div>
+        <div className="glass-elevated rounded-xl p-3.5 border border-border/50">
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Total Squad Value</p>
+          <p className="text-2xl font-display font-bold font-num mt-0.5">
+            {formatCurrency(players.reduce((s, p) => s + calculatePlayerMarketValue(p), 0))}
+          </p>
+        </div>
+        <div className="glass-elevated rounded-xl p-3.5 border border-border/50">
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Weekly Wage Bill</p>
+          <p className="text-2xl font-display font-bold font-num mt-0.5">
+            {formatCurrency(players.reduce((s, p) => s + (p.wage || 0), 0))}<span className="text-xs font-normal text-muted-foreground">/wk</span>
+          </p>
+        </div>
+      </div>
+
       {/* Filters & Search */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}

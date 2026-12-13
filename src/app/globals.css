@@ -46,6 +46,11 @@
     --warning-foreground: 222 47% 5%;
     --error: 0 84% 60%;
     --error-foreground: 210 40% 98%;
+    --surface-1: 222 47% 7%;
+    --surface-2: 222 42% 10%;
+    --surface-elevated: 222 38% 13%;
+    --glass-border: 215 28% 28% / 0.35;
+    --glass-highlight: 0 0% 100% / 0.06;
   }
 
   .light {
@@ -74,6 +79,11 @@
     --warning-foreground: 222 47% 5%;
     --error: 0 84% 60%;
     --error-foreground: 210 40% 98%;
+    --surface-1: 0 0% 100%;
+    --surface-2: 210 40% 98%;
+    --surface-elevated: 0 0% 100%;
+    --glass-border: 215 25% 75% / 0.55;
+    --glass-highlight: 0 0% 100% / 0.8;
   }
 }
 
@@ -104,6 +114,58 @@
   }
   .glass-card {
     @apply glass rounded-2xl p-6;
+  }
+  .glass-subtle {
+    background: hsl(var(--surface-1) / 0.55);
+    backdrop-filter: blur(10px) saturate(135%);
+    border: 1px solid hsl(var(--glass-border));
+  }
+  .glass-standard {
+    background: hsl(var(--surface-1) / 0.72);
+    backdrop-filter: blur(16px) saturate(145%);
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow: 0 8px 28px -10px rgb(0 0 0 / 0.35), inset 0 1px 0 hsl(var(--glass-highlight));
+  }
+  .glass-elevated {
+    background: hsl(var(--surface-2) / 0.82);
+    backdrop-filter: blur(20px) saturate(155%);
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow: 0 14px 36px -12px rgb(0 0 0 / 0.45), inset 0 1px 0 hsl(var(--glass-highlight));
+  }
+  .glass-modal {
+    background: hsl(var(--surface-2) / 0.88);
+    backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.6), inset 0 1px 0 hsl(var(--glass-highlight));
+  }
+  .glass-floating {
+    background: hsl(var(--surface-1) / 0.80);
+    backdrop-filter: blur(18px) saturate(150%);
+    border-color: hsl(var(--glass-border));
+    box-shadow: 0 8px 30px -12px rgb(0 0 0 / 0.35);
+  }
+  .glass-popover {
+    background: hsl(var(--surface-elevated) / 0.90);
+    backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.5), inset 0 1px 0 hsl(var(--glass-highlight));
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    .glass-subtle, .glass-standard, .glass-elevated, .glass-modal, .glass-floating, .glass-popover {
+      background: hsl(var(--surface-1) / 0.97);
+    }
+  }
+  .font-num {
+    font-variant-numeric: tabular-nums;
+  }
+  .page-title {
+    @apply font-display text-3xl font-bold tracking-tight;
+  }
+  .section-title {
+    @apply font-display text-lg font-semibold tracking-tight;
+  }
+  .metric-value {
+    @apply font-display text-2xl font-bold tracking-tight font-num;
   }
   .text-gradient {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-primary/80 to-primary/60;
@@ -257,4 +319,13 @@
 
 .animate-spin {
   animation: spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

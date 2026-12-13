@@ -5,6 +5,13 @@ const backendPort = process.env.BACKEND_PORT || '8773';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
+  webpack: (config) => {
+    config.resolve.symlinks = false;
+    return config;
+  },
   async rewrites() {
     return [
       {

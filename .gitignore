@@ -50,3 +50,6 @@ engine.log
 tscheck.log
 python-engine.log
 *.bat
+.pytest_cache/
+server/saves/
+tsconfig.tsbuildinfo

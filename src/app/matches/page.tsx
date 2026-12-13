@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/Separator';
 import { Divider } from '@/components/ui/Divider';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel } from '@/components/ui/DropdownMenu';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/Dialog';
+import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 const COMPETITIONS = [
@@ -25,10 +26,16 @@ const COMPETITIONS = [
 export const dynamic = 'force-dynamic';
 
 export default function MatchesPage() {
-  const { fixtures, results, club, clubs, _hasHydrated, isLoadingDatabase } = useGameStore();
+  const { fixtures, results, club, clubs, careerId: activeCareerId, _hasHydrated, isLoadingDatabase } = useGameStore();
   const [mounted, setMounted] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState('fixtures');
   const [selectedMatch, setSelectedMatch] = React.useState<any>(null);
+  const [liveSession, setLiveSession] = React.useState<any>(null);
+  const [liveCommentary, setLiveCommentary] = React.useState<any[]>([]);
+  const [liveBusy, setLiveBusy] = React.useState(false);
+  const [liveError, setLiveError] = React.useState<string | null>(null);
+  const [subOut, setSubOut] = React.useState('');
+  const [subIn, setSubIn] = React.useState('');
 
   React.useEffect(() => {
     setMounted(true);
@@ -57,6 +64,81 @@ export default function MatchesPage() {
     await actions.simulateMatch(fixture.id);
   };
 
+  const handleStartLive = async (fixtureId?: string) => {
+    if (!activeCareerId) {
+      setLiveError('Create or load a backend career to play a live Hattrk match.');
+      setActiveTab('live');
+      return;
+    }
+    setLiveBusy(true);
+    setLiveError(null);
+    try {
+      const snap = await api.startLiveMatch(activeCareerId, fixtureId);
+      setLiveSession(snap);
+      setLiveCommentary(snap.commentary || []);
+      setActiveTab('live');
+    } catch (e: any) {
+      setLiveError(e?.message || 'Failed to start live match');
+      setActiveTab('live');
+    } finally {
+      setLiveBusy(false);
+    }
+  };
+
+  const handleStepLive = async (mins: number) => {
+    if (!activeCareerId || !liveSession) return;
+    setLiveBusy(true);
+    setLiveError(null);
+    try {
+      const snap = await api.stepLiveMatch(activeCareerId, liveSession.sessionId, mins);
+      setLiveSession(snap);
+      if (snap.commentary?.length) {
+        setLiveCommentary(prev => [...snap.commentary.slice().reverse(), ...prev]);
+      }
+    } catch (e: any) {
+      setLiveError(e?.message || 'Step failed');
+    } finally {
+      setLiveBusy(false);
+    }
+  };
+
+  const handleLiveTactic = async (patch: Record<string, string>) => {
+    if (!activeCareerId || !liveSession) return;
+    const userSide = liveSession.homeClub?.id === club?.id ? 'home' : 'away';
+    setLiveBusy(true);
+    try {
+      const snap = await api.changeLiveTactics(activeCareerId, liveSession.sessionId, { side: userSide, ...patch });
+      setLiveSession(snap);
+      if (snap.commentary?.length) {
+        setLiveCommentary(prev => [...snap.commentary.slice().reverse(), ...prev]);
+      }
+    } catch (e: any) {
+      setLiveError(e?.message || 'Tactical change failed');
+    } finally {
+      setLiveBusy(false);
+    }
+  };
+
+  const handleLiveSub = async () => {
+    if (!activeCareerId || !liveSession || !subOut || !subIn) return;
+    const userSide = liveSession.homeClub?.id === club?.id ? 'home' : 'away';
+    setLiveBusy(true);
+    setLiveError(null);
+    try {
+      const snap = await api.makeLiveSubstitution(activeCareerId, liveSession.sessionId, { side: userSide, playerOut: subOut, playerIn: subIn });
+      setLiveSession(snap);
+      setSubOut('');
+      setSubIn('');
+      if (snap.commentary?.length) {
+        setLiveCommentary(prev => [...snap.commentary.slice().reverse(), ...prev]);
+      }
+    } catch (e: any) {
+      setLiveError(e?.message || 'Substitution failed');
+    } finally {
+      setLiveBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Page Header */}
@@ -75,12 +157,31 @@ export default function MatchesPage() {
             <Download className="h-4 w-4 mr-2" />
             Export Calendar
           </Button>
+          <Button variant="outline" size="sm" onClick={() => handleStartLive()} disabled={liveBusy}>
+            <Zap className="h-4 w-4 mr-2 text-amber-400" />
+            Play Live
+          </Button>
           <Button variant="default" size="sm" onClick={() => setActiveTab('fixtures')}>
             <Play className="h-4 w-4 mr-2" />
             Simulate Next
           </Button>
         </div>
       </motion.div>
+
+      <div className="grid grid-cols-3 gap-3">
+        <div className="glass-elevated rounded-xl p-3.5 border border-border/50">
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Upcoming Fixtures</p>
+          <p className="text-2xl font-display font-bold font-num mt-0.5">{upcomingFixtures.length}</p>
+        </div>
+        <div className="glass-elevated rounded-xl p-3.5 border border-border/50">
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Completed Matches</p>
+          <p className="text-2xl font-display font-bold font-num mt-0.5">{pastResults.length}</p>
+        </div>
+        <div className="glass-elevated rounded-xl p-3.5 border border-border/50">
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Live Engine</p>
+          <p className="text-sm font-semibold mt-1.5">{liveSession ? `${liveSession.minute}' Live` : 'Hattrk Ready'}</p>
+        </div>
+      </div>
 
       {/* Tabs */}
       <motion.div
@@ -269,15 +370,131 @@ export default function MatchesPage() {
 
           {/* Live Match */}
           <TabsContent value="live" className="pt-4">
-            <div className="text-center py-12 text-muted-foreground">
-              <Zap className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p className="text-lg font-medium">No Live Match</p>
-              <p className="text-sm mt-1">Simulate a match from the Fixtures tab to watch live</p>
-              <Button variant="default" className="mt-4" onClick={() => setActiveTab('fixtures')}>
-                <Play className="h-4 w-4 mr-2" />
-                Go to Fixtures
-              </Button>
-            </div>
+            {liveError && (
+              <div className="mb-4 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                {liveError}
+              </div>
+            )}
+            {!liveSession ? (
+              <div className="text-center py-12 text-muted-foreground">
+                <Zap className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p className="text-lg font-medium">Live Hattrk Matchday</p>
+                <p className="text-sm mt-1">Take control of your next scheduled fixture minute-by-minute with live tactics & substitutions.</p>
+                <div className="mt-4 flex items-center justify-center gap-3">
+                  <Button variant="default" disabled={liveBusy} onClick={() => handleStartLive()}>
+                    <Play className="h-4 w-4 mr-2" />
+                    {liveBusy ? 'Starting...' : 'Start Next Live Match'}
+                  </Button>
+                  <Button variant="outline" onClick={() => setActiveTab('fixtures')}>
+                    View Fixtures
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {/* Scoreboard */}
+                <div className="glass p-6 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-6">
+                  <div className="text-center md:text-left flex-1">
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground">{liveSession.homeClub?.formation}</p>
+                    <p className="text-xl font-bold">{liveSession.homeClub?.name}</p>
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <Badge variant={liveSession.finished ? 'secondary' : 'default'} className="font-num text-xs">
+                      {liveSession.finished ? 'FULL TIME' : `${liveSession.minute}'`}
+                    </Badge>
+                    <div className="text-4xl font-display font-bold font-num tracking-tight">
+                      {liveSession.homeScore} - {liveSession.awayScore}
+                    </div>
+                    <div className="text-xs text-muted-foreground font-num">
+                      xG {liveSession.homeXG?.toFixed(2)} - {liveSession.awayXG?.toFixed(2)} • Poss {liveSession.possession?.home}% / {liveSession.possession?.away}%
+                    </div>
+                  </div>
+                  <div className="text-center md:text-right flex-1">
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground">{liveSession.awayClub?.formation}</p>
+                    <p className="text-xl font-bold">{liveSession.awayClub?.name}</p>
+                  </div>
+                </div>
+
+                {/* Controls */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <Card className="glass-subtle">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm">Match Clock & Live Tactics</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" disabled={liveBusy || liveSession.finished} onClick={() => handleStepLive(1)}>+1 Min</Button>
+                        <Button size="sm" disabled={liveBusy || liveSession.finished} onClick={() => handleStepLive(5)}>+5 Min</Button>
+                        <Button size="sm" disabled={liveBusy || liveSession.finished} onClick={() => handleStepLive(15)}>+15 Min</Button>
+                        <Button size="sm" variant="secondary" disabled={liveBusy || liveSession.finished} onClick={() => handleStepLive(45)}>To Half/Full Time</Button>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {['low_block', 'balanced', 'high_press', 'attacking_overload'].map(m => (
+                          <Button key={m} size="sm" variant="outline" disabled={liveBusy || liveSession.finished} onClick={() => handleLiveTactic({ mentality: m })}>
+                            {m.replace(/_/g, ' ')}
+                          </Button>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {['4-3-3', '4-2-3-1', '3-5-2', '4-4-2', '5-3-2'].map(f => (
+                          <Button key={f} size="sm" variant="ghost" disabled={liveBusy || liveSession.finished} onClick={() => handleLiveTactic({ formation: f })}>
+                            {f}
+                          </Button>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="glass-subtle">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm">Substitutions</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="grid grid-cols-2 gap-2">
+                        <select className="rounded-md border bg-background px-2 py-1.5 text-sm" value={subOut} onChange={e => setSubOut(e.target.value)}>
+                          <option value="">Player Off...</option>
+                          {(liveSession.homeClub?.id === club?.id ? liveSession.homeXI : liveSession.awayXI)?.map((p: any) => (
+                            <option key={p.name} value={p.name}>{p.position} {p.shortName} ({p.fitness}%)</option>
+                          ))}
+                        </select>
+                        <select className="rounded-md border bg-background px-2 py-1.5 text-sm" value={subIn} onChange={e => setSubIn(e.target.value)}>
+                          <option value="">Player On...</option>
+                          {(liveSession.homeClub?.id === club?.id ? liveSession.homeBench : liveSession.awayBench)?.map((p: any) => (
+                            <option key={p.name} value={p.name}>{p.position} {p.shortName}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <Button size="sm" disabled={liveBusy || liveSession.finished || !subOut || !subIn} onClick={handleLiveSub}>
+                        Confirm Substitution
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Event-Grounded Commentary */}
+                <Card className="glass-subtle">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">Live Match Commentary</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ScrollArea className="h-56">
+                      <div className="space-y-2 pr-3">
+                        {liveCommentary.length === 0 ? (
+                          <p className="text-sm text-muted-foreground">Kick-off ready. Step the match clock to begin.</p>
+                        ) : (
+                          liveCommentary.map((c, idx) => (
+                            <div key={idx} className="flex items-start gap-3 text-sm border-b border-border/40 pb-2">
+                              <span className="font-num font-bold text-primary w-10 shrink-0">{c.minute}&apos;</span>
+                              <span className="flex-1">{c.text}</span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </ScrollArea>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
           </TabsContent>
         </Tabs>
       </motion.div>

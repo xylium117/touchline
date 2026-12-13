@@ -1,0 +1,1 @@
+"""Centralized metric definitions registry."""

@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { CommandPalette } from './CommandPalette';
 import { cn } from '@/lib/utils';
 
 interface LayoutProps {
@@ -16,6 +17,7 @@ export function Layout({ children }: LayoutProps) {
     <div className="min-h-screen bg-background">
       <Sidebar isOpen={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} />
       <Header sidebarOpen={sidebarOpen} />
+      <CommandPalette />
       <main
         className={cn(
           'transition-all duration-300 pt-16 min-h-screen',
