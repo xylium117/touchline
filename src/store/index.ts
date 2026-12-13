@@ -860,6 +860,27 @@ const createActions = (set: any, get: any): GameActions => ({
     });
 
     try {
+      // Create persistent backend career on FastAPI/SQLite and store careerId
+      try {
+        const created = await api.createCareer({
+          name: `${club.name} Career`,
+          clubName: club.name,
+          managerFirstName: managerProfile.firstName || 'Manager',
+          managerLastName: managerProfile.lastName || 'One',
+          managerNationality: managerProfile.nationality || 'England',
+          preferredFormation: managerProfile.preferredFormation || '4-3-3',
+          tacticalStyle: managerProfile.tacticalStyle || 'Balanced',
+          coachingLicense: managerProfile.coachingLicense || 'Continental Pro',
+        });
+        if (created?.career_id) {
+          set((draft: any) => {
+            draft.careerId = created.career_id;
+          });
+        }
+      } catch (backendErr) {
+        console.warn('Backend career creation skipped:', backendErr);
+      }
+
       // Load the full squad for this club
       const squadData = await get().actions.loadClubSquad(club.name);
 
