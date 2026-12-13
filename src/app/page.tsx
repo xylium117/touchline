@@ -38,6 +38,17 @@ export default function DashboardPage() {
     refreshFromBackend();
   }, [refreshFromBackend]);
 
+  const formIndicators: Array<'W' | 'D' | 'L'> = React.useMemo(() => {
+    if (!club) return [];
+    const source = backendOverview?.recentResults || results || [];
+    return source.slice(0, 5).map((m: any) => {
+      const isHome = (m.home_club_id || m.homeTeamId) === club.id;
+      const gf = isHome ? (m.home_score ?? m.homeScore ?? 0) : (m.away_score ?? m.awayScore ?? 0);
+      const ga = isHome ? (m.away_score ?? m.awayScore ?? 0) : (m.home_score ?? m.homeScore ?? 0);
+      return gf > ga ? 'W' : gf === ga ? 'D' : 'L';
+    });
+  }, [backendOverview, results, club]);
+
   // Redirect to onboarding if no career exists
   React.useEffect(() => {
     if (mounted && _hasHydrated && !isLoadingDatabase && !club) {
@@ -125,15 +136,6 @@ export default function DashboardPage() {
   const effectiveSeason = backendOverview?.meta?.current_season || season;
   const nextFixture = backendOverview?.upcomingFixtures?.[0] || fixtures[0];
   const lastResult = backendOverview?.recentResults?.[0] || results[0];
-  const formIndicators: Array<'W' | 'D' | 'L'> = React.useMemo(() => {
-    const source = backendOverview?.recentResults || results || [];
-    return source.slice(0, 5).map((m: any) => {
-      const isHome = (m.home_club_id || m.homeTeamId) === club.id;
-      const gf = isHome ? (m.home_score ?? m.homeScore ?? 0) : (m.away_score ?? m.awayScore ?? 0);
-      const ga = isHome ? (m.away_score ?? m.awayScore ?? 0) : (m.home_score ?? m.homeScore ?? 0);
-      return gf > ga ? 'W' : gf === ga ? 'D' : 'L';
-    });
-  }, [backendOverview, results, club.id]);
 
   const handleAdvanceDays = async (days: number) => {
     if (activeCareerId) {
