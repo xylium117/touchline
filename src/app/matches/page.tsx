@@ -35,6 +35,7 @@ import {
   DialogDescription,
 } from '@/components/ui/Dialog';
 import { ClubLogo } from '@/components/club/ClubLogo';
+import { MatchCalendarModal } from '@/components/matches/MatchCalendarModal';
 import {
   ClubPageHero,
   GlassMetricTile,
@@ -55,9 +56,10 @@ const COMPETITIONS = [
 export const dynamic = 'force-dynamic';
 
 export default function MatchesPage() {
-  const { fixtures, results, club, clubs, careerId: activeCareerId, _hasHydrated, isLoadingDatabase } = useGameStore();
+  const { fixtures, results, club, clubs, currentDate, careerId: activeCareerId, _hasHydrated, isLoadingDatabase } = useGameStore();
   const [mounted, setMounted] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<'all' | 'fixtures' | 'results' | 'live'>('all');
+  const [calendarOpen, setCalendarOpen] = React.useState(false);
   const [friendlyOpponent, setFriendlyOpponent] = React.useState('');
   const [friendlyMsg, setFriendlyMsg] = React.useState<string | null>(null);
   const [selectedMatch, setSelectedMatch] = React.useState<any>(null);
@@ -229,6 +231,10 @@ export default function MatchesPage() {
         }
         actions={
           <>
+            <ClubButton variant="glass" onClick={() => setCalendarOpen(true)}>
+              <Calendar className="h-4 w-4" style={{ color: 'var(--club-primary)' }} />
+              Calendar
+            </ClubButton>
             <ClubButton variant="glass" onClick={() => handleStartLive()} disabled={liveBusy}>
               <Radio className="h-4 w-4 text-amber-400" />
               {liveBusy ? 'Starting...' : 'Play Live Match'}
@@ -767,6 +773,17 @@ export default function MatchesPage() {
           )}
         </div>
       )}
+
+      {/* Season Calendar Modal */}
+      <MatchCalendarModal
+        open={calendarOpen}
+        onOpenChange={setCalendarOpen}
+        currentDate={currentDate}
+        club={club}
+        matches={allMatches}
+        getClub={getClub}
+        onSelectMatch={(m) => setSelectedMatch(m)}
+      />
 
       {/* Match Detail Dialog */}
       <Dialog open={!!selectedMatch} onOpenChange={(open) => !open && setSelectedMatch(null)}>
