@@ -161,6 +161,7 @@ function autoAssignXI(
 
 export default function TacticsPage() {
   const { players, club, _hasHydrated, isLoadingDatabase } = useGameStore();
+  const { careerId } = useCareerSession();
   const [mounted, setMounted] = React.useState(false);
 
   // Core Tactical State
@@ -1020,8 +1021,6 @@ export default function TacticsPage() {
     // Update sub order from IP phase (primary)
     setSubOrder(ipResult.substitutes);
   }
-
-  const { careerId } = useCareerSession();
 
   async function handleSaveTactics() {
     setTactics(prev => ({ ...prev, hasUnsavedChanges: false }));

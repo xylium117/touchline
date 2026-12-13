@@ -1,15 +1,21 @@
 'use client';
 
 import * as React from 'react';
-import { Briefcase, Trash2, UserPlus } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Briefcase, Trash2, UserPlus, Users, Wallet, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCareerSession } from '@/lib/useCareer';
 import { formatCurrency } from '@/lib/formatters';
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
+import {
+  ClubPageHero,
+  GlassMetricTile,
+  GlassPanel,
+  GlassTabBar,
+  ClubButton,
+  GlassEmptyState,
+} from '@/components/ui/TouchlineShell';
 
 const ROLES = [
   { id: 'all', label: 'All Roles' },
@@ -27,6 +33,7 @@ const ROLES = [
 export default function StaffPage() {
   const { careerId, resolving, error: sessionError } = useCareerSession();
   const [roleFilter, setRoleFilter] = React.useState('all');
+  const [activeTab, setActiveTab] = React.useState<'current' | 'market'>('current');
   const [currentStaff, setCurrentStaff] = React.useState<any[]>([]);
   const [availableStaff, setAvailableStaff] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -69,105 +76,193 @@ export default function StaffPage() {
   };
 
   if (resolving || loading) {
-    return <div className="p-6 text-muted-foreground">Loading staff directory...</div>;
+    return (
+      <div className="flex h-[55vh] items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <motion.div
+            className="h-10 w-10 rounded-full border-4 border-t-transparent"
+            style={{ borderColor: 'var(--club-primary)', borderTopColor: 'transparent' }}
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+          />
+          <p className="text-sm text-muted-foreground">Loading backroom staff...</p>
+        </div>
+      </div>
+    );
   }
 
-  return (
-    <div className="space-y-6 p-6 animate-fade-in">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Backroom Staff</h1>
-          <p className="text-muted-foreground mt-1">Manage coaches, scouts, medical personnel, and analysts</p>
-        </div>
-        <Select value={roleFilter} onValueChange={setRoleFilter}>
-          <SelectTrigger className="w-[220px] glass-subtle">
-            <SelectValue placeholder="Filter by role" />
-          </SelectTrigger>
-          <SelectContent>
-            {ROLES.map((r) => (
-              <SelectItem key={r.id} value={r.id}>{r.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+  const weeklyStaffWages = currentStaff.reduce((s, m) => s + Number(m.wage || 0), 0);
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="glass-elevated rounded-xl p-4 border border-border/50">
-          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Contracted Staff</p>
-          <p className="text-2xl font-display font-bold font-num mt-1">{currentStaff.length}</p>
-        </div>
-        <div className="glass-elevated rounded-xl p-4 border border-border/50">
-          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Weekly Staff Wages</p>
-          <p className="text-2xl font-display font-bold font-num mt-1">
-            {formatCurrency(currentStaff.reduce((s, m) => s + Number(m.wage || 0), 0))}<span className="text-xs font-normal text-muted-foreground">/wk</span>
-          </p>
-        </div>
-        <div className="glass-elevated rounded-xl p-4 border border-border/50">
-          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Available Candidates</p>
-          <p className="text-2xl font-display font-bold font-num mt-1">{availableStaff.length}</p>
-        </div>
+  return (
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Backroom Operations"
+        title="Backroom Staff"
+        subtitle="Manage first-team coaches, scouts, medical specialists, and performance analysts"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <Briefcase className="h-7 w-7" />
+          </div>
+        }
+        actions={
+          <Select value={roleFilter} onValueChange={setRoleFilter}>
+            <SelectTrigger className="w-[220px] rounded-xl border-white/15 bg-white/5 backdrop-blur-md">
+              <SelectValue placeholder="Filter by role" />
+            </SelectTrigger>
+            <SelectContent className="glass-popover border-white/15">
+              {ROLES.map((r) => (
+                <SelectItem key={r.id} value={r.id}>
+                  {r.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <GlassMetricTile
+          label="Contracted Staff"
+          value={currentStaff.length}
+          subtext="Active club personnel"
+          icon={<Users className="h-5 w-5" />}
+          delay={0.04}
+        />
+        <GlassMetricTile
+          label="Weekly Staff Wages"
+          value={
+            <>
+              {formatCurrency(weeklyStaffWages)}
+              <span className="text-xs font-normal text-muted-foreground">/wk</span>
+            </>
+          }
+          subtext="Total backroom payroll"
+          icon={<Wallet className="h-5 w-5" />}
+          delay={0.08}
+        />
+        <GlassMetricTile
+          label="Available Candidates"
+          value={availableStaff.length}
+          subtext="Open market specialists"
+          icon={<Sparkles className="h-5 w-5" />}
+          delay={0.12}
+        />
       </div>
 
       {(sessionError || msg) && (
-        <Card className="border-primary/40 bg-primary/5">
-          <CardContent className="py-3 text-sm">{sessionError || msg}</CardContent>
-        </Card>
+        <div
+          className="rounded-2xl border px-4 py-3 text-sm backdrop-blur-xl"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--club-primary) 12%, transparent)',
+            borderColor: 'color-mix(in srgb, var(--club-primary) 35%, transparent)',
+          }}
+        >
+          {sessionError || msg}
+        </div>
       )}
 
-      <Tabs defaultValue="current" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="current">Club Staff ({currentStaff.length})</TabsTrigger>
-          <TabsTrigger value="market">Available Staff ({availableStaff.length})</TabsTrigger>
-        </TabsList>
+      <GlassTabBar
+        layoutId="staff-tab-pill"
+        active={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: 'current', label: 'Club Staff', badge: currentStaff.length },
+          { id: 'market', label: 'Available Staff', badge: availableStaff.length },
+        ]}
+      />
 
-        <TabsContent value="current" className="grid gap-4 md:grid-cols-2">
-          {currentStaff.length === 0 ? (
-            <Card className="md:col-span-2"><CardContent className="py-8 text-center text-muted-foreground">No staff currently contracted. Hire from Available Staff.</CardContent></Card>
-          ) : currentStaff.map((s) => (
-            <Card key={s.id}>
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <div>
-                  <CardTitle className="text-base">{s.full_name}</CardTitle>
-                  <p className="text-xs text-muted-foreground">{s.nationality} · Age {s.age}</p>
+      {activeTab === 'current' ? (
+        currentStaff.length === 0 ? (
+          <GlassEmptyState
+            icon={<Briefcase className="h-6 w-6" />}
+            title="No staff currently contracted"
+            description="Switch to Available Staff to recruit coaches, scouts, and medical personnel."
+            action={
+              <ClubButton onClick={() => setActiveTab('market')}>Browse Available Staff</ClubButton>
+            }
+          />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {currentStaff.map((s) => (
+              <GlassPanel key={s.id} contentClassName="p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-base font-semibold">{s.full_name}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {s.nationality} · Age {s.age}
+                    </p>
+                  </div>
+                  <Badge
+                    className="border"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+                      borderColor: 'color-mix(in srgb, var(--club-primary) 40%, transparent)',
+                      color: 'var(--club-primary)',
+                    }}
+                  >
+                    {s.role}
+                  </Badge>
                 </div>
-                <Badge>{s.role}</Badge>
-              </CardHeader>
-              <CardContent className="flex items-center justify-between text-sm">
-                <div>
-                  <div>Reputation: <span className="font-semibold">{s.reputation}</span></div>
-                  <div className="text-muted-foreground">{formatCurrency(s.wage)}/wk · Until {s.contract_until}</div>
+                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-3 text-xs">
+                  <div>
+                    <div>
+                      Reputation: <span className="font-semibold font-num">{s.reputation}</span>
+                    </div>
+                    <div className="text-muted-foreground font-num mt-0.5">
+                      {formatCurrency(s.wage)}/wk · Until {s.contract_until}
+                    </div>
+                  </div>
+                  <ClubButton
+                    variant="glass"
+                    size="sm"
+                    onClick={() => handleRelease(s)}
+                    className="text-rose-400 hover:bg-rose-500/15 border-rose-500/30"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Release
+                  </ClubButton>
                 </div>
-                <Button size="sm" variant="destructive" onClick={() => handleRelease(s)}>
-                  <Trash2 className="mr-1 h-4 w-4" /> Release
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </TabsContent>
-
-        <TabsContent value="market" className="grid gap-4 md:grid-cols-2">
+              </GlassPanel>
+            ))}
+          </div>
+        )
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
           {availableStaff.map((s) => (
-            <Card key={s.id}>
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <GlassPanel key={s.id} contentClassName="p-5">
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <CardTitle className="text-base">{s.full_name}</CardTitle>
-                  <p className="text-xs text-muted-foreground">{s.nationality} · Age {s.age}</p>
+                  <h3 className="font-display text-base font-semibold">{s.full_name}</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {s.nationality} · Age {s.age}
+                  </p>
                 </div>
-                <Badge variant="outline">{s.role}</Badge>
-              </CardHeader>
-              <CardContent className="flex items-center justify-between text-sm">
+                <Badge variant="outline" className="border-white/15">
+                  {s.role}
+                </Badge>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-3 text-xs">
                 <div>
-                  <div>Reputation: <span className="font-semibold">{s.reputation}</span></div>
-                  <div className="text-muted-foreground">Demand: {formatCurrency(s.wage)}/wk</div>
+                  <div>
+                    Reputation: <span className="font-semibold font-num">{s.reputation}</span>
+                  </div>
+                  <div className="text-muted-foreground font-num mt-0.5">
+                    Demand: {formatCurrency(s.wage)}/wk
+                  </div>
                 </div>
-                <Button size="sm" onClick={() => handleHire(s)}>
-                  <UserPlus className="mr-1 h-4 w-4" /> Hire
-                </Button>
-              </CardContent>
-            </Card>
+                <ClubButton size="sm" onClick={() => handleHire(s)}>
+                  <UserPlus className="h-3.5 w-3.5" /> Hire
+                </ClubButton>
+              </div>
+            </GlassPanel>
           ))}
-        </TabsContent>
-      </Tabs>
+        </div>
+      )}
     </div>
   );
 }

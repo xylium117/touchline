@@ -8,6 +8,7 @@ import { formatCurrency } from '@/lib/formatters';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { ClubPageHero } from '@/components/ui/TouchlineShell';
 
 export default function JobOffersPage() {
   const { careerId, resolving } = useCareerSession();
@@ -46,14 +47,23 @@ export default function JobOffersPage() {
   if (resolving || loading) return <div className="p-6 text-muted-foreground">Loading job market...</div>;
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Job Market & Offers</h1>
-          <p className="text-muted-foreground">Apply for managerial vacancies across the football world</p>
-        </div>
-        <Badge className="text-sm">Your Reputation: {rep}</Badge>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow={`Manager Reputation ${rep}`}
+        title="Job Market & Offers"
+        subtitle="Apply for live managerial vacancies across global clubs"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <Briefcase className="h-7 w-7" />
+          </div>
+        }
+      />
 
       {msg && <Card className="border-primary/40 bg-primary/5"><CardContent className="py-3 text-sm">{msg}</CardContent></Card>}
 

@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
+import { ClubPageHero } from '@/components/ui/TouchlineShell';
 
 export default function WorldLeaguesPage() {
   const { careerId, resolving } = useCareerSession();
@@ -37,23 +38,35 @@ export default function WorldLeaguesPage() {
   const topPlayers = leagueData?.topPlayers || [];
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">World Leagues</h1>
-          <p className="text-muted-foreground">Standings, fixtures, and top players across domestic divisions</p>
-        </div>
-        <Select value={selectedLeague} onValueChange={setSelectedLeague}>
-          <SelectTrigger className="w-[260px]">
-            <SelectValue placeholder="Select League" />
-          </SelectTrigger>
-          <SelectContent>
-            {leagues.map((l) => (
-              <SelectItem key={l.id} value={l.id}>{l.name} ({l.country})</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Global Football"
+        title="World Leagues"
+        subtitle="Live standings, match schedules, and top-rated performers across global divisions"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <Trophy className="h-7 w-7" />
+          </div>
+        }
+        actions={
+          <Select value={selectedLeague} onValueChange={setSelectedLeague}>
+            <SelectTrigger className="w-[260px] rounded-xl border-white/15 bg-white/5">
+              <SelectValue placeholder="Select League" />
+            </SelectTrigger>
+            <SelectContent className="glass-popover border-white/15">
+              {leagues.map((l) => (
+                <SelectItem key={l.id} value={l.id}>{l.name} ({l.country})</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      />
 
       <Tabs defaultValue="table" className="space-y-4">
         <TabsList>

@@ -125,11 +125,11 @@ export function Layout({ children }: LayoutProps) {
       <CommandPalette />
       <main
         className={cn(
-          'transition-all duration-300 pt-16 min-h-screen',
-          sidebarOpen ? 'ml-64' : 'ml-20'
+          'transition-all duration-300 pt-24 pb-8 min-h-screen',
+          sidebarOpen ? 'ml-[276px]' : 'ml-[98px]'
         )}
       >
-        <div className="p-6 max-w-[1600px] mx-auto">
+        <div className="px-5 sm:px-6 max-w-[1600px] mx-auto">
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 8 }}

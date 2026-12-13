@@ -2,16 +2,33 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Clock, Euro, Search, Trash2, UserPlus } from 'lucide-react';
+import { motion } from 'framer-motion';
+import {
+  ArrowLeftRight,
+  ArrowUpRight,
+  Clock,
+  Euro,
+  Search,
+  Trash2,
+  UserPlus,
+  Wallet,
+  Banknote,
+  Building2,
+} from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCareerSession } from '@/lib/useCareer';
 import { formatCurrency } from '@/lib/formatters';
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { Input } from '@/components/ui/Input';
 import { TransferNegotiationModal } from '@/components/negotiations/TransferNegotiationModal';
+import {
+  ClubPageHero,
+  GlassMetricTile,
+  GlassPanel,
+  GlassTabBar,
+  ClubButton,
+  GlassEmptyState,
+} from '@/components/ui/TouchlineShell';
 
 export default function TransfersPage() {
   const { careerId, resolving, error: sessionError } = useCareerSession();
@@ -19,6 +36,7 @@ export default function TransfersPage() {
   const [loading, setLoading] = React.useState(true);
   const [actionMsg, setActionMsg] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState('');
+  const [activeTab, setActiveTab] = React.useState<'shortlist' | 'free' | 'history' | 'expiring'>('shortlist');
   const [negotiatingPlayer, setNegotiatingPlayer] = React.useState<any>(null);
 
   const load = React.useCallback(async () => {
@@ -45,179 +63,247 @@ export default function TransfersPage() {
   };
 
   if (resolving || loading) {
-    return <div className="p-6 text-muted-foreground">Loading transfer hub...</div>;
+    return (
+      <div className="flex h-[55vh] items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <motion.div
+            className="h-10 w-10 rounded-full border-4 border-t-transparent"
+            style={{ borderColor: 'var(--club-primary)', borderTopColor: 'transparent' }}
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+          />
+          <p className="text-sm text-muted-foreground">Loading Transfer Room...</p>
+        </div>
+      </div>
+    );
   }
 
   const finances = data?.finances || { transfer_budget: 0, wage_budget: 0, balance: 0 };
-  const transfers = (data?.transfers || []).filter((t: any) =>
-    !query || t.player_name?.toLowerCase().includes(query.toLowerCase())
+  const transfers = (data?.transfers || []).filter(
+    (t: any) => !query || t.player_name?.toLowerCase().includes(query.toLowerCase())
   );
-  const shortlist = data?.shortlist || [];
-  const freeAgents = (data?.freeAgents || []).filter((p: any) =>
-    !query || p.full_name?.toLowerCase().includes(query.toLowerCase())
+  const shortlist = (data?.shortlist || []).filter(
+    (p: any) => !query || p.full_name?.toLowerCase().includes(query.toLowerCase())
+  );
+  const freeAgents = (data?.freeAgents || []).filter(
+    (p: any) => !query || p.full_name?.toLowerCase().includes(query.toLowerCase())
   );
   const expiring = data?.expiringContracts || [];
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="page-title">Transfers</h1>
-          <p className="text-muted-foreground">Manage budgets, negotiations, shortlists, and free agents</p>
-        </div>
-        <Link href="/world/transfers">
-          <Button>
-            <Search className="mr-2 h-4 w-4" />
-            Open Transfer Market
-            <ArrowUpRight className="ml-2 h-4 w-4" />
-          </Button>
-        </Link>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Recruitment & Negotiations"
+        title="Transfer Room"
+        subtitle="Manage club budgets, live transfer negotiations, shortlists, free agents, and contract expiries"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <ArrowLeftRight className="h-7 w-7" />
+          </div>
+        }
+        actions={
+          <Link href="/world/transfers">
+            <ClubButton>
+              <Search className="h-4 w-4" />
+              Open Global Market
+              <ArrowUpRight className="h-4 w-4" />
+            </ClubButton>
+          </Link>
+        }
+      />
 
       {(sessionError || actionMsg) && (
-        <Card className="border-primary/40 bg-primary/5">
-          <CardContent className="py-3 text-sm">{sessionError || actionMsg}</CardContent>
-        </Card>
+        <div
+          className="rounded-2xl border px-4 py-3 text-sm backdrop-blur-xl"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--club-primary) 12%, transparent)',
+            borderColor: 'color-mix(in srgb, var(--club-primary) 35%, transparent)',
+          }}
+        >
+          {sessionError || actionMsg}
+        </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="glass-elevated">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground">Transfer Budget</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="metric-value font-num">{formatCurrency(finances.transfer_budget || 0)}</div>
-          </CardContent>
-        </Card>
-        <Card className="glass-elevated">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground">Wage Budget</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="metric-value font-num">{formatCurrency(finances.wage_budget || 0)}<span className="text-xs font-normal text-muted-foreground">/wk</span></div>
-          </CardContent>
-        </Card>
-        <Card className="glass-elevated">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground">Club Balance</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="metric-value font-num">{formatCurrency(finances.balance || 0)}</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Filter players..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="pl-9"
+      <div className="grid gap-4 sm:grid-cols-3">
+        <GlassMetricTile
+          label="Transfer Budget"
+          value={formatCurrency(finances.transfer_budget || 0)}
+          subtext="Available for fees & bonuses"
+          icon={<Banknote className="h-5 w-5" />}
+          delay={0.04}
+        />
+        <GlassMetricTile
+          label="Wage Budget"
+          value={
+            <>
+              {formatCurrency(finances.wage_budget || 0)}
+              <span className="text-xs font-normal text-muted-foreground">/wk</span>
+            </>
+          }
+          subtext="Weekly salary cap"
+          icon={<Wallet className="h-5 w-5" />}
+          delay={0.08}
+        />
+        <GlassMetricTile
+          label="Club Balance"
+          value={formatCurrency(finances.balance || 0)}
+          subtext="Current cash reserve"
+          icon={<Building2 className="h-5 w-5" />}
+          delay={0.12}
         />
       </div>
 
-      <Tabs defaultValue="shortlist" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="shortlist">Shortlist ({shortlist.length})</TabsTrigger>
-          <TabsTrigger value="free">Free Agents ({freeAgents.length})</TabsTrigger>
-          <TabsTrigger value="history">Deals & Activity ({transfers.length})</TabsTrigger>
-          <TabsTrigger value="expiring">Expiring Squad Contracts ({expiring.length})</TabsTrigger>
-        </TabsList>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <GlassTabBar
+          layoutId="transfers-tab-pill"
+          active={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { id: 'shortlist', label: 'Shortlist', badge: shortlist.length },
+            { id: 'free', label: 'Free Agents', badge: freeAgents.length },
+            { id: 'history', label: 'Deals & Activity', badge: transfers.length },
+            { id: 'expiring', label: 'Expiring Contracts', badge: expiring.length },
+          ]}
+        />
+        <div className="relative w-64">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            placeholder="Filter players..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="pl-9 h-9 rounded-xl bg-white/5 border-white/10 text-xs"
+          />
+        </div>
+      </div>
 
-        <TabsContent value="shortlist" className="space-y-3">
+      {activeTab === 'shortlist' && (
+        <div className="space-y-3">
           {shortlist.length === 0 ? (
-            <Card><CardContent className="py-8 text-center text-muted-foreground">Your shortlist is empty. Add players from the Transfer Market.</CardContent></Card>
-          ) : shortlist.map((p: any) => (
-            <Card key={p.player_id}>
-              <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
+            <GlassEmptyState
+              icon={<Search className="h-6 w-6" />}
+              title="Your shortlist is empty"
+              description="Scout and shortlist targets from the Global Transfer Market."
+              action={
+                <Link href="/world/transfers">
+                  <ClubButton>Browse Global Market</ClubButton>
+                </Link>
+              }
+            />
+          ) : (
+            shortlist.map((p: any) => (
+              <GlassPanel key={p.player_id} contentClassName="p-4 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold">{p.full_name}</span>
-                    <Badge variant="outline">{p.position}</Badge>
+                    <span className="font-display font-semibold">{p.full_name}</span>
+                    <Badge variant="outline" className="border-white/15">{p.position}</Badge>
                     <Badge className="font-num">{p.overall} OVR</Badge>
                   </div>
-                  <div className="text-sm text-muted-foreground font-num">
+                  <div className="text-xs text-muted-foreground font-num mt-1">
                     {p.club_name || 'Free Agent'} · Age {p.age} · Value {formatCurrency(p.value || 0)}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button size="sm" onClick={() => setNegotiatingPlayer({ ...p, id: p.player_id })}>
-                    <Euro className="mr-1 h-4 w-4" /> Negotiate Transfer
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => handleRemoveShortlist(p.player_id)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <ClubButton size="sm" onClick={() => setNegotiatingPlayer({ ...p, id: p.player_id })}>
+                    <Euro className="h-3.5 w-3.5" /> Negotiate Transfer
+                  </ClubButton>
+                  <ClubButton variant="ghost" size="sm" onClick={() => handleRemoveShortlist(p.player_id)}>
+                    <Trash2 className="h-4 w-4 text-rose-400" />
+                  </ClubButton>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </TabsContent>
+              </GlassPanel>
+            ))
+          )}
+        </div>
+      )}
 
-        <TabsContent value="free" className="space-y-3">
-          {freeAgents.map((p: any) => (
-            <Card key={p.id}>
-              <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
+      {activeTab === 'free' && (
+        <div className="space-y-3">
+          {freeAgents.length === 0 ? (
+            <GlassEmptyState icon={<UserPlus className="h-6 w-6" />} title="No free agents match your filter" />
+          ) : (
+            freeAgents.map((p: any) => (
+              <GlassPanel key={p.id} contentClassName="p-4 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold">{p.full_name}</span>
-                    <Badge variant="outline">{p.position}</Badge>
+                    <span className="font-display font-semibold">{p.full_name}</span>
+                    <Badge variant="outline" className="border-white/15">{p.position}</Badge>
                     <Badge className="font-num">{p.overall} OVR</Badge>
                   </div>
-                  <div className="text-sm text-muted-foreground font-num">
+                  <div className="text-xs text-muted-foreground font-num mt-1">
                     {p.nationality} · Age {p.age} · Est. Wage {formatCurrency(p.wage || 0)}/wk
                   </div>
                 </div>
-                <Button size="sm" onClick={() => setNegotiatingPlayer(p)}>
-                  <UserPlus className="mr-1 h-4 w-4" /> Negotiate Signing
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </TabsContent>
+                <ClubButton size="sm" onClick={() => setNegotiatingPlayer(p)}>
+                  <UserPlus className="h-3.5 w-3.5" /> Negotiate Signing
+                </ClubButton>
+              </GlassPanel>
+            ))
+          )}
+        </div>
+      )}
 
-        <TabsContent value="history" className="space-y-3">
+      {activeTab === 'history' && (
+        <div className="space-y-3">
           {transfers.length === 0 ? (
-            <Card><CardContent className="py-8 text-center text-muted-foreground">No transfer activity recorded yet.</CardContent></Card>
-          ) : transfers.map((t: any) => (
-            <Card key={t.id}>
-              <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
+            <GlassEmptyState
+              icon={<ArrowLeftRight className="h-6 w-6" />}
+              title="No transfer activity recorded yet"
+              description="Completed and pending deals will appear here."
+            />
+          ) : (
+            transfers.map((t: any) => (
+              <GlassPanel key={t.id} contentClassName="p-4 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold">{t.player_name}</span>
-                    <Badge variant="outline">{t.position}</Badge>
+                    <span className="font-display font-semibold">{t.player_name}</span>
+                    <Badge variant="outline" className="border-white/15">{t.position}</Badge>
                     <Badge variant={t.status === 'completed' ? 'default' : 'secondary'}>{t.status}</Badge>
                   </div>
-                  <div className="text-sm text-muted-foreground">
+                  <div className="text-xs text-muted-foreground mt-1">
                     {t.from_club_name || 'Free Agent'} → {t.to_club_name} · {t.created_date}
                   </div>
                 </div>
                 <div className="text-right font-num">
-                  <div className="font-semibold">{t.fee > 0 ? formatCurrency(t.fee) : 'Free'}</div>
+                  <div className="font-semibold text-sm">{t.fee > 0 ? formatCurrency(t.fee) : 'Free'}</div>
                   <div className="text-xs text-muted-foreground">{formatCurrency(t.wage_offer)}/wk</div>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </TabsContent>
+              </GlassPanel>
+            ))
+          )}
+        </div>
+      )}
 
-        <TabsContent value="expiring" className="space-y-3">
-          {expiring.map((p: any) => (
-            <Card key={p.id}>
-              <CardContent className="flex items-center justify-between py-4">
+      {activeTab === 'expiring' && (
+        <div className="space-y-3">
+          {expiring.length === 0 ? (
+            <GlassEmptyState icon={<Clock className="h-6 w-6" />} title="No expiring contracts" />
+          ) : (
+            expiring.map((p: any) => (
+              <GlassPanel key={p.id} contentClassName="p-4 flex items-center justify-between gap-4">
                 <div>
-                  <div className="font-semibold">{p.full_name} <Badge variant="outline" className="ml-2">{p.position}</Badge></div>
-                  <div className="text-sm text-muted-foreground font-num">Age {p.age} · OVR {p.overall} · {formatCurrency(p.wage)}/wk</div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-display font-semibold">{p.full_name}</span>
+                    <Badge variant="outline" className="border-white/15">{p.position}</Badge>
+                  </div>
+                  <div className="text-xs text-muted-foreground font-num mt-1">
+                    Age {p.age} · OVR {p.overall} · {formatCurrency(p.wage)}/wk
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 text-sm font-num">
-                  <Clock className="h-4 w-4 text-muted-foreground" />
+                <div className="flex items-center gap-1.5 text-xs font-num text-amber-400">
+                  <Clock className="h-3.5 w-3.5" />
                   <span>Expires {p.contract_until}</span>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </TabsContent>
-      </Tabs>
+              </GlassPanel>
+            ))
+          )}
+        </div>
+      )}
 
       {careerId && (
         <TransferNegotiationModal

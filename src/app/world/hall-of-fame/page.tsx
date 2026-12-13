@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { useCareerSession } from '@/lib/useCareer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { ClubPageHero } from '@/components/ui/TouchlineShell';
 
 export default function HallOfFamePage() {
   const { careerId, resolving } = useCareerSession();
@@ -25,14 +26,23 @@ export default function HallOfFamePage() {
   const records = data?.records || [];
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center gap-3">
-        <Star className="h-8 w-8 text-yellow-500" />
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Hall of Fame</h1>
-          <p className="text-muted-foreground">Legendary managers, elite players, historic clubs, and season records</p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Legends & Honours"
+        title="Hall of Fame"
+        subtitle="Legendary managers, elite players, historic clubs, and all-time season records"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <Star className="h-7 w-7" />
+          </div>
+        }
+      />
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>

@@ -7,6 +7,7 @@ import { useCareerSession } from '@/lib/useCareer';
 import { formatCurrency } from '@/lib/formatters';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { ClubPageHero } from '@/components/ui/TouchlineShell';
 
 export default function WorldCompetitionsPage() {
   const { careerId, resolving } = useCareerSession();
@@ -24,11 +25,23 @@ export default function WorldCompetitionsPage() {
   const winners = data?.winners || [];
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Competitions</h1>
-        <p className="text-muted-foreground">Domestic leagues, national cups, and continental tournaments</p>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Tournaments & Cups"
+        title="World Competitions"
+        subtitle="Domestic leagues, knockout cups, and continental championships"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <Award className="h-7 w-7" />
+          </div>
+        }
+      />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {comps.map((c: any) => (

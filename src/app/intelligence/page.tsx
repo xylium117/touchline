@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { formatCurrency } from '@/lib/formatters';
+import { ClubPageHero, ClubButton, GlassEmptyState } from '@/components/ui/TouchlineShell';
 
 export default function IntelligenceCenterPage() {
   const { careerId } = useGameStore();
@@ -78,42 +79,59 @@ export default function IntelligenceCenterPage() {
 
   if (!careerId) {
     return (
-      <div className="p-8 text-center text-muted-foreground">
-        Create or load a backend career to access the AI Intelligence Center.
+      <div className="py-12">
+        <GlassEmptyState
+          icon={<Brain className="h-6 w-6" />}
+          title="AI Intelligence Center Unavailable"
+          description="Create or load a live backend career to access neural networks, passing GNN, and the 7-agent club council."
+        />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight flex items-center gap-2.5">
-            <Brain className="h-7 w-7 text-primary" />
-            AI Intelligence Center
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Neural Networks, Passing Graph GNN, 7-Agent Club Council, MILP Recruitment &amp; Drift Monitoring
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={loadAll} disabled={busy}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleTrainModels} disabled={busy}>
-            <Cpu className="h-4 w-4 mr-2" />
-            Train &amp; Benchmark
-          </Button>
-          <Button size="sm" onClick={handleRunCouncil} disabled={busy}>
-            <Play className="h-4 w-4 mr-2" />
-            Run 7-Agent Council
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Neural & Autonomous Systems"
+        title="AI Intelligence Center"
+        subtitle="Neural Networks, Passing Graph GNN, 7-Agent Club Council, MILP Recruitment & Drift Monitoring"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <Brain className="h-7 w-7" />
+          </div>
+        }
+        actions={
+          <>
+            <ClubButton variant="glass" size="sm" onClick={loadAll} disabled={busy}>
+              <RefreshCw className="h-4 w-4" />
+              Refresh
+            </ClubButton>
+            <ClubButton variant="glass" size="sm" onClick={handleTrainModels} disabled={busy}>
+              <Cpu className="h-4 w-4" />
+              Train &amp; Benchmark
+            </ClubButton>
+            <ClubButton size="sm" onClick={handleRunCouncil} disabled={busy}>
+              <Play className="h-4 w-4" />
+              Run 7-Agent Council
+            </ClubButton>
+          </>
+        }
+      />
 
       {banner && (
-        <div className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm">
+        <div
+          className="rounded-2xl border px-4 py-3 text-sm backdrop-blur-xl"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--club-primary) 12%, transparent)',
+            borderColor: 'color-mix(in srgb, var(--club-primary) 35%, transparent)',
+          }}
+        >
           {banner}
         </div>
       )}

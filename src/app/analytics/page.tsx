@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { PitchMap } from '@/components/analytics/PitchMap';
 import { PercentileBar, RadarChart, TrendLineChart } from '@/components/analytics/AnalyticsCharts';
+import { ClubPageHero, GlassMetricTile } from '@/components/ui/TouchlineShell';
 
 export default function AnalyticsHubPage() {
   const { careerId, resolving } = useCareerSession();
@@ -120,14 +121,26 @@ export default function AnalyticsHubPage() {
   const homeStruct = matchData?.match ? matchData.structure?.[matchData.match.home_club_id] : undefined;
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="page-title">Football Analytics & Intelligence</h1>
-        <p className="text-muted-foreground">Spatial match telemetry, calibrated xG/xA, passing networks, and tactical feedback</p>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Statistical Intelligence"
+        title="Football Analytics & Telemetry"
+        subtitle="Spatial match events, calibrated xG/xA, passing networks, PPDA pressing, and 16-domain statistics"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <BarChart3 className="h-7 w-7" />
+          </div>
+        }
+      />
 
       <Tabs defaultValue="team" className="space-y-4">
-        <TabsList>
+        <TabsList className="rounded-2xl border border-white/10 bg-card/55 backdrop-blur-xl p-1 h-auto flex-wrap">
           <TabsTrigger value="team"><BarChart3 className="mr-1.5 h-4 w-4" /> Team Analytics</TabsTrigger>
           <TabsTrigger value="match"><Network className="mr-1.5 h-4 w-4" /> Match Centre & Pitch</TabsTrigger>
           <TabsTrigger value="players"><Users className="mr-1.5 h-4 w-4" /> Player Comparison</TabsTrigger>
@@ -143,7 +156,7 @@ export default function AnalyticsHubPage() {
               <Badge
                 key={v}
                 variant={venue === v ? 'default' : 'outline'}
-                className="cursor-pointer capitalize px-3 py-1"
+                className="cursor-pointer capitalize px-3 py-1 rounded-full"
                 onClick={() => setVenue(v)}
               >
                 {v === 'all' ? 'All Venues' : v}
@@ -152,10 +165,10 @@ export default function AnalyticsHubPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-4">
-            <Card><CardHeader className="pb-2"><CardTitle className="text-xs text-muted-foreground">Matches & Win %</CardTitle></CardHeader><CardContent className="metric-value">{core.played || 0} ({core.winPct || 0}%)</CardContent></Card>
-            <Card><CardHeader className="pb-2"><CardTitle className="text-xs text-muted-foreground">xG / xGA (xGD)</CardTitle></CardHeader><CardContent className="metric-value">{exp.xg || 0} / {exp.xga || 0}</CardContent></Card>
-            <Card><CardHeader className="pb-2"><CardTitle className="text-xs text-muted-foreground">Pass Accuracy</CardTitle></CardHeader><CardContent className="metric-value">{poss.passAccuracy || 0}%</CardContent></Card>
-            <Card><CardHeader className="pb-2"><CardTitle className="text-xs text-muted-foreground">Avg Distance / Match</CardTitle></CardHeader><CardContent className="metric-value">{phys.avgDistancePerMatchKm || 0} km</CardContent></Card>
+            <GlassMetricTile label="Matches & Win %" value={`${core.played || 0} (${core.winPct || 0}%)`} icon={<Trophy className="h-5 w-5" />} delay={0.04} />
+            <GlassMetricTile label="xG / xGA" value={`${exp.xg || 0} / ${exp.xga || 0}`} icon={<Target className="h-5 w-5" />} delay={0.08} />
+            <GlassMetricTile label="Pass Accuracy" value={`${poss.passAccuracy || 0}%`} icon={<Network className="h-5 w-5" />} delay={0.12} />
+            <GlassMetricTile label="Avg Distance" value={`${phys.avgDistancePerMatchKm || 0} km`} icon={<Activity className="h-5 w-5" />} delay={0.16} />
           </div>
 
           {teamAdvanced && (

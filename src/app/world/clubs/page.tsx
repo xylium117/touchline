@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
+import { ClubPageHero } from '@/components/ui/TouchlineShell';
 
 export default function WorldClubsPage() {
   const { careerId, resolving } = useCareerSession();
@@ -39,17 +40,34 @@ export default function WorldClubsPage() {
   if (resolving) return <div className="p-6 text-muted-foreground">Loading clubs...</div>;
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">World Clubs</h1>
-          <p className="text-muted-foreground">Directory of {total} clubs across global leagues</p>
-        </div>
-        <div className="relative w-64">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search clubs..." value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className="pl-9" />
-        </div>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Club Directory"
+        title="World Clubs"
+        subtitle={`Explore ${total.toLocaleString()} simulated clubs across global leagues`}
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <Building2 className="h-7 w-7" />
+          </div>
+        }
+        actions={
+          <div className="relative w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search clubs..."
+              value={q}
+              onChange={(e) => { setQ(e.target.value); setPage(1); }}
+              className="pl-9 rounded-xl bg-white/5 border-white/15"
+            />
+          </div>
+        }
+      />
 
       {selected && (
         <Card className="border-primary/40">

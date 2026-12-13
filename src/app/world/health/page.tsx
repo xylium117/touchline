@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { formatDate } from '@/lib/formatters';
+import { ClubPageHero, ClubButton } from '@/components/ui/TouchlineShell';
 
 export default function WorldHealthPage() {
   const { careerId: activeCareerId, currentDate, season } = useGameStore();
@@ -77,25 +78,35 @@ export default function WorldHealthPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">World Health &amp; Checkpoints</h1>
-          <p className="text-muted-foreground mt-1">
-            {season} • {formatDate(currentDate)} • Simulation Invariants &amp; Save Recovery
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={loadAll} disabled={loading}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          <Button size="sm" onClick={handleCreateCheckpoint} disabled={busyId === 'create'}>
-            <Save className="h-4 w-4 mr-2" />
-            {busyId === 'create' ? 'Saving...' : 'Create Checkpoint'}
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Simulation Diagnostics"
+        title="World Health & Checkpoints"
+        subtitle={`${season} • ${formatDate(currentDate)} • Simulation Invariants & Save Recovery`}
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <Activity className="h-7 w-7" />
+          </div>
+        }
+        actions={
+          <>
+            <ClubButton variant="glass" size="sm" onClick={loadAll} disabled={loading}>
+              <RefreshCw className="h-4 w-4" />
+              Refresh
+            </ClubButton>
+            <ClubButton size="sm" onClick={handleCreateCheckpoint} disabled={busyId === 'create'}>
+              <Save className="h-4 w-4" />
+              {busyId === 'create' ? 'Saving...' : 'Create Checkpoint'}
+            </ClubButton>
+          </>
+        }
+      />
 
       {message && (
         <div className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm">

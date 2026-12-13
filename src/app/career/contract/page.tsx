@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { ContractNegotiationModal } from '@/components/negotiations/ContractNegotiationModal';
+import { ClubPageHero } from '@/components/ui/TouchlineShell';
 
 export default function ContractPage() {
   const { careerId, resolving } = useCareerSession();
@@ -39,11 +40,23 @@ export default function ContractPage() {
   const staff = data?.staffContracts || [];
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="page-title">Contracts & Wages</h1>
-        <p className="text-muted-foreground">Manage player, staff, and managerial contract commitments</p>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Payroll & Agreements"
+        title="Contracts & Wages"
+        subtitle="Manage player renewals, backroom staff terms, and your managerial contract"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <FileText className="h-7 w-7" />
+          </div>
+        }
+      />
 
       {msg && <Card className="border-primary/40 bg-primary/5"><CardContent className="py-3 text-sm">{msg}</CardContent></Card>}
 

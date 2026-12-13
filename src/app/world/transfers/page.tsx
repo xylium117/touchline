@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { TransferNegotiationModal } from '@/components/negotiations/TransferNegotiationModal';
+import { ClubPageHero } from '@/components/ui/TouchlineShell';
 
 const POSITIONS = ['all', 'GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LW', 'RW', 'ST'];
 
@@ -62,11 +63,23 @@ export default function TransferMarketPage() {
   if (resolving) return <div className="p-6 text-muted-foreground">Loading transfer market...</div>;
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="page-title">Global Transfer Market</h1>
-        <p className="text-muted-foreground font-num">Server-side searchable database ({total.toLocaleString()} matching players)</p>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Global Scouting Database"
+        title="Global Transfer Market"
+        subtitle={`Server-side searchable market (${total.toLocaleString()} matching players)`}
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <Euro className="h-7 w-7" />
+          </div>
+        }
+      />
 
       {msg && <Card className="border-primary/40 bg-primary/5"><CardContent className="py-3 text-sm">{msg}</CardContent></Card>}
 

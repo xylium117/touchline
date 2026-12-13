@@ -3,18 +3,16 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, Users, Trophy, Calendar, ShoppingBag, Briefcase, Settings,
   ChevronLeft, ChevronRight, ChevronDown, Target, Building2, History, Award,
-  FileText, Globe, Warehouse, Volume2, Bell, Database, Info, Star, Shield,
-  Dumbbell, Euro, Newspaper, Landmark, BarChart3, Brain, Activity
+  FileText, Globe, Warehouse, Volume2, Bell, Database, Info, Star,
+  Dumbbell, Euro, Newspaper, Landmark, BarChart3, Brain, Activity, User
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ScrollArea } from '@/components/ui/ScrollArea';
-import { Separator } from '@/components/ui/Separator';
-import { Badge } from '@/components/ui/Badge';
 import { useGameStore } from '@/store';
 import { ClubLogo } from '@/components/club/ClubLogo';
 import { TouchlineLogo } from '@/components/ui/TouchlineLogo';
@@ -27,7 +25,7 @@ interface SidebarProps {
 const SIDEBAR_SECTIONS = [
   {
     id: 'club',
-    label: 'Club',
+    label: 'Club Ops',
     icon: Building2,
     items: [
       { name: 'Overview', href: '/', icon: LayoutDashboard },
@@ -85,13 +83,11 @@ const SIDEBAR_SECTIONS = [
   },
 ] as const;
 
-import { User } from 'lucide-react';
-
-function formatCurrency(value: number): string {
-  if (value >= 1e9) return (value / 1e9).toFixed(1) + 'B';
-  if (value >= 1e6) return (value / 1e6).toFixed(1) + 'M';
-  if (value >= 1e3) return (value / 1e3).toFixed(1) + 'K';
-  return value.toString();
+function formatCompactCurrency(value: number): string {
+  if (Math.abs(value) >= 1e9) return `€${(value / 1e9).toFixed(1)}B`;
+  if (Math.abs(value) >= 1e6) return `€${(value / 1e6).toFixed(1)}M`;
+  if (Math.abs(value) >= 1e3) return `€${(value / 1e3).toFixed(0)}K`;
+  return `€${value}`;
 }
 
 export function Sidebar({ isOpen, onToggle }: SidebarProps) {
@@ -99,14 +95,10 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   const club = useGameStore((state) => state.club);
   const [expandedSections, setExpandedSections] = React.useState<Record<string, boolean>>({
     club: true,
-    career: true,
+    career: false,
     world: false,
     settings: pathname.startsWith('/settings'),
   });
-
-  const toggleSection = (sectionId: string) => {
-    setExpandedSections(prev => ({ ...prev, [sectionId]: !prev[sectionId] }));
-  };
 
   const isActive = (href: string) => {
     if (pathname === href) return true;
@@ -116,186 +108,164 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   };
 
   React.useEffect(() => {
-    const activeSection = SIDEBAR_SECTIONS.find(sec => sec.items.some(item => isActive(item.href)));
+    const activeSection = SIDEBAR_SECTIONS.find((sec) => sec.items.some((item) => isActive(item.href)));
     if (activeSection && !expandedSections[activeSection.id]) {
-      setExpandedSections(prev => ({ ...prev, [activeSection.id]: true }));
+      setExpandedSections((prev) => ({ ...prev, [activeSection.id]: true }));
     }
   }, [pathname]);
+
+  const toggleSection = (sectionId: string) => {
+    setExpandedSections((prev) => ({ ...prev, [sectionId]: !prev[sectionId] }));
+  };
 
   return (
     <aside
       className={cn(
-        'fixed left-0 top-0 z-40 h-screen border-r border-border/60 glass-elevated transition-all duration-300 ease-in-out',
-        isOpen ? 'w-64' : 'w-20'
+        'fixed left-3 top-3 bottom-3 z-40 rounded-3xl border border-white/10 bg-card/65 backdrop-blur-2xl shadow-2xl transition-all duration-300 ease-out flex flex-col overflow-hidden',
+        isOpen ? 'w-[252px]' : 'w-[74px]'
       )}
-      style={club?.colors?.primary ? { borderTop: `2px solid ${club.colors.primary}` } : undefined}
+      style={{
+        boxShadow: '0 24px 48px -20px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08)',
+      }}
     >
-      <div className="flex h-full flex-col">
-        {/* Header */}
-        <div className="flex h-16 items-center justify-between border-b px-4">
-          {isOpen && (
-            <Link href="/" className="flex items-center gap-2">
-              <TouchlineLogo size={28} />
-              <span className="font-display font-bold text-lg">Touchline</span>
-            </Link>
-          )}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onToggle}
-            className={cn('h-8 w-8', !isOpen && 'mx-auto')}
-            aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-          >
-            {isOpen ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-          </Button>
-        </div>
+      {/* Top Club Color Glow Hairline */}
+      <div
+        className="h-[2px] w-full shrink-0"
+        style={{
+          background: 'linear-gradient(90deg, var(--club-primary), var(--club-secondary))',
+        }}
+      />
 
-        {/* Navigation */}
-        <ScrollArea className="flex-1">
-          <nav className="flex-1 p-2 space-y-2" aria-label="Main navigation">
-            {SIDEBAR_SECTIONS.map((section) => {
-              const isExpanded = expandedSections[section.id];
-              const SectionIcon = section.icon;
-              const hasActiveItem = section.items.some(item => isActive(item.href));
-
-              return (
-                <AnimatePresence key={section.id}>
-                  <div className="space-y-1">
-                    {/* Section Header */}
-                    {isOpen && (
-                      <button
-                        onClick={() => toggleSection(section.id)}
-                        className={cn(
-                          'w-full flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-colors',
-                          'text-muted-foreground hover:text-foreground hover:bg-accent',
-                          hasActiveItem && 'text-primary'
-                        )}
-                        style={{ letterSpacing: '0.05em' }}
-                      >
-                        <SectionIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="flex-1 text-left">{section.label}</span>
-                        <motion.div
-                          initial={{ rotate: isExpanded ? 0 : -90 }}
-                          animate={{ rotate: isExpanded ? 0 : -90 }}
-                          transition={{ duration: 0.2 }}
-                          className="text-muted-foreground/60"
-                        >
-                          <ChevronDown className="h-4 w-4" />
-                        </motion.div>
-                      </button>
-                    )}
-
-                    {/* Section Items */}
-                    <motion.div
-                      initial={false}
-                      animate={{ height: isExpanded ? 'auto' : 0, opacity: isExpanded ? 1 : 0 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.25, ease: 'easeInOut' }}
-                      className="overflow-hidden"
-                    >
-                      <div className={cn('space-y-0.5 pl-2', isOpen ? 'pr-2' : '')}>
-                        {section.items.map((item) => {
-                          const active = isActive(item.href);
-                          const Icon = item.icon;
-                          return (
-                            <Link
-                              key={item.name}
-                              href={item.href}
-                              className={cn(
-                                'relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200',
-                                active
-                                  ? 'font-semibold text-foreground bg-accent/80 shadow-sm'
-                                  : 'text-muted-foreground hover:bg-accent/45 hover:text-accent-foreground',
-                                !isOpen && 'justify-center'
-                              )}
-                              style={active && club?.colors?.primary ? {
-                                backgroundColor: `${club.colors.primary}20`,
-                                color: club.colors.primary,
-                                borderLeft: `3px solid ${club.colors.primary}`,
-                              } : undefined}
-                              title={isOpen ? undefined : item.name}
-                            >
-                              <Icon className="h-5 w-5 shrink-0" aria-hidden="true" style={active && club?.colors?.primary ? { color: club.colors.primary } : undefined} />
-                              {isOpen && <span>{item.name}</span>}
-                              {active && isOpen && (
-                                <motion.div
-                                  initial={{ scale: 0 }}
-                                  animate={{ scale: 1 }}
-                                  className="ml-auto flex h-5 w-5 items-center justify-center rounded-full text-white"
-                                  style={{ backgroundColor: club?.colors?.primary || 'hsl(var(--primary))' }}
-                                >
-                                  <Shield className="h-3 w-3" />
-                                </motion.div>
-                              )}
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </motion.div>
-
-                    {/* Collapsed section indicator */}
-                    {!isOpen && (
-                      <div className="flex items-center justify-center py-1">
-                        <SectionIcon className={cn(
-                          'h-5 w-5 shrink-0 transition-colors',
-                          hasActiveItem ? 'text-primary' : 'text-muted-foreground/60'
-                        )} aria-hidden="true" />
-                      </div>
-                    )}
-                  </div>
-                </AnimatePresence>
-              );
-            })}
-          </nav>
-        </ScrollArea>
-
-        {/* Club Info Footer */}
-        <div className="border-t p-4">
-          {isOpen && club && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="space-y-3"
-            >
-              <div
-                className="flex items-center gap-3 rounded-lg p-3 transition-colors border"
-                style={{
-                  backgroundColor: club.colors?.primary ? `${club.colors.primary}18` : 'hsl(var(--primary) / 0.1)',
-                  borderColor: club.colors?.primary ? `${club.colors.primary}30` : 'transparent',
-                }}
-              >
-                <ClubLogo
-                  uniqueId={club.uniqueId}
-                  shortName={club.shortName}
-                  name={club.name}
-                  colors={club.colors}
-                  className="h-10 w-10 rounded-lg bg-white p-1"
-                  textClassName="text-lg"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium truncate">{club.name}</p>
-                  <p className="text-xs text-muted-foreground">{club.nation}</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-lg bg-muted/50 p-2 text-center">
-                  <p className="text-muted-foreground">Reputation</p>
-                  <p className="font-semibold">{club.reputation}</p>
-                </div>
-                <div className="rounded-lg bg-muted/50 p-2 text-center">
-                  <p className="text-muted-foreground">Balance</p>
-                  <p className="font-semibold">€{formatCurrency(club.finances?.balance || 0)}</p>
-                </div>
-              </div>
-              {club.league && (
-                <Badge variant="outline" className="w-full text-xs justify-center">
-                  {club.league}
-                </Badge>
-              )}
-            </motion.div>
-          )}
-        </div>
+      {/* Brand + Collapse */}
+      <div className="flex h-16 items-center justify-between px-4 border-b border-white/10 shrink-0">
+        {isOpen && (
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <TouchlineLogo size={28} />
+            <div className="leading-none">
+              <span className="font-display font-bold text-base tracking-tight block">Touchline</span>
+              <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Football Ops</span>
+            </div>
+          </Link>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onToggle}
+          className={cn('h-8 w-8 rounded-xl hover:bg-white/10', !isOpen && 'mx-auto')}
+          aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+        >
+          {isOpen ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+        </Button>
       </div>
+
+      {/* Navigation */}
+      <ScrollArea className="flex-1 px-2.5 py-3">
+        <nav className="space-y-3" aria-label="Main navigation">
+          {SIDEBAR_SECTIONS.map((section) => {
+            const isExpanded = expandedSections[section.id];
+            const SectionIcon = section.icon;
+            const hasActiveItem = section.items.some((item) => isActive(item.href));
+
+            return (
+              <div key={section.id} className="space-y-1">
+                {isOpen && (
+                  <button
+                    onClick={() => toggleSection(section.id)}
+                    className={cn(
+                      'w-full flex items-center gap-2 rounded-xl px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest transition-colors',
+                      hasActiveItem ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    <SectionIcon className="h-3.5 w-3.5 shrink-0" style={hasActiveItem ? { color: 'var(--club-primary)' } : undefined} />
+                    <span className="flex-1 text-left">{section.label}</span>
+                    <ChevronDown
+                      className={cn('h-3.5 w-3.5 transition-transform duration-200', !isExpanded && '-rotate-90')}
+                    />
+                  </button>
+                )}
+
+                <motion.div
+                  initial={false}
+                  animate={{ height: isOpen ? (isExpanded ? 'auto' : 0) : 'auto', opacity: isOpen ? (isExpanded ? 1 : 0) : 1 }}
+                  transition={{ duration: 0.22, ease: 'easeInOut' }}
+                  className="overflow-hidden"
+                >
+                  <div className="space-y-0.5">
+                    {section.items.map((item) => {
+                      const active = isActive(item.href);
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          title={isOpen ? undefined : item.name}
+                          className={cn(
+                            'relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200',
+                            active
+                              ? 'text-foreground font-semibold'
+                              : 'text-muted-foreground hover:text-foreground hover:bg-white/[0.06]',
+                            !isOpen && 'justify-center px-0'
+                          )}
+                        >
+                          {active && (
+                            <motion.div
+                              layoutId="touchline-sidebar-active"
+                              className="absolute inset-0 rounded-xl border"
+                              style={{
+                                backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+                                borderColor: 'color-mix(in srgb, var(--club-primary) 42%, transparent)',
+                                boxShadow: '0 4px 20px -6px color-mix(in srgb, var(--club-primary) 55%, transparent)',
+                              }}
+                              transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                            />
+                          )}
+                          <Icon
+                            className="relative z-10 h-4 w-4 shrink-0"
+                            style={active ? { color: 'var(--club-primary)' } : undefined}
+                          />
+                          {isOpen && <span className="relative z-10 truncate">{item.name}</span>}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              </div>
+            );
+          })}
+        </nav>
+      </ScrollArea>
+
+      {/* Club Identity Dock Footer */}
+      {club && (
+        <div className="p-3 border-t border-white/10 shrink-0">
+          <div
+            className={cn(
+              'rounded-2xl border border-white/10 p-2.5 flex items-center gap-2.5 backdrop-blur-md',
+              !isOpen && 'justify-center p-1.5'
+            )}
+            style={{
+              background: 'linear-gradient(135deg, color-mix(in srgb, var(--club-primary) 16%, transparent), transparent)',
+            }}
+          >
+            <ClubLogo
+              uniqueId={club.uniqueId}
+              shortName={club.shortName}
+              name={club.name}
+              colors={club.colors}
+              className="h-9 w-9 rounded-xl bg-white p-0.5 shrink-0 shadow-sm"
+              textClassName="text-xs"
+            />
+            {isOpen && (
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold truncate">{club.name}</p>
+                <p className="text-[11px] text-muted-foreground font-num truncate">
+                  {formatCompactCurrency(club.finances?.balance ?? 0)} · Rep {club.reputation}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </aside>
   );
 }

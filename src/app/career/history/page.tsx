@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { useCareerSession } from '@/lib/useCareer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { ClubPageHero } from '@/components/ui/TouchlineShell';
 
 export default function CareerHistoryPage() {
   const { careerId, resolving } = useCareerSession();
@@ -23,11 +24,23 @@ export default function CareerHistoryPage() {
   const records = data?.records || [];
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Career History</h1>
-        <p className="text-muted-foreground">Club tenures, seasonal records, and trophy archives</p>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="Managerial Legacy"
+        title="Career History"
+        subtitle="Club tenures, seasonal records, and archived championship honours"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <History className="h-7 w-7" />
+          </div>
+        }
+      />
 
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><History className="h-5 w-5" /> Managerial Tenures</CardTitle></CardHeader>

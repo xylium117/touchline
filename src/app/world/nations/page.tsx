@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { useCareerSession } from '@/lib/useCareer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { ClubPageHero } from '@/components/ui/TouchlineShell';
 
 export default function WorldNationsPage() {
   const { careerId, resolving } = useCareerSession();
@@ -20,11 +21,23 @@ export default function WorldNationsPage() {
   if (resolving || loading) return <div className="p-6 text-muted-foreground">Loading nations...</div>;
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Football Nations</h1>
-        <p className="text-muted-foreground">Global football associations, rankings, and youth ratings</p>
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow="International Football"
+        title="Football Nations"
+        subtitle="Global football associations, FIFA ranking points, and youth production ratings"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <Globe className="h-7 w-7" />
+          </div>
+        }
+      />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {nations.map((n, i) => (

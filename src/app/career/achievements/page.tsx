@@ -7,6 +7,7 @@ import { useCareerSession } from '@/lib/useCareer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Progress } from '@/components/ui/Progress';
+import { ClubPageHero } from '@/components/ui/TouchlineShell';
 
 export default function AchievementsPage() {
   const { careerId, resolving } = useCareerSession();
@@ -23,14 +24,23 @@ export default function AchievementsPage() {
   const unlockedCount = achievements.filter((a) => a.unlocked_at).length;
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Achievements</h1>
-          <p className="text-muted-foreground">Event-driven managerial milestones ({unlockedCount}/{achievements.length} unlocked)</p>
-        </div>
-        <Trophy className="h-8 w-8 text-primary" />
-      </div>
+    <div className="space-y-6">
+      <ClubPageHero
+        eyebrow={`${unlockedCount} / ${achievements.length} Unlocked`}
+        title="Achievements"
+        subtitle="Event-driven managerial milestones earned across your career"
+        leading={
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--club-primary) 18%, transparent)',
+              color: 'var(--club-primary)',
+            }}
+          >
+            <Trophy className="h-7 w-7" />
+          </div>
+        }
+      />
 
       <div className="grid gap-4 md:grid-cols-2">
         {achievements.map((a) => {

@@ -2,30 +2,33 @@
 
 import * as React from 'react';
 import { motion } from 'framer-motion';
-import { Clock, Play, FolderOpen, Settings, Save, Download, Upload, Trash2, AlertTriangle } from 'lucide-react';
+import {
+  Clock,
+  Play,
+  FolderOpen,
+  Settings,
+  Upload,
+  Trash2,
+  ArrowRight,
+  Sparkles,
+  Cpu,
+  Globe,
+  Shield,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useGameStore } from '@/store';
 import { formatDate } from '@/lib/formatters';
 import { Button } from '@/components/ui/Button';
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/Card';
 import { StartGameModal } from '@/components/onboarding/StartGameModal';
 import { TouchlineLogo } from '@/components/ui/TouchlineLogo';
 import { api } from '@/lib/api';
 import {
   Dialog,
-  DialogTrigger,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/Dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/Select';
 import { ScrollArea } from '@/components/ui/ScrollArea';
 import { Badge } from '@/components/ui/Badge';
 import { Separator } from '@/components/ui/Separator';
@@ -33,75 +36,70 @@ import { cn } from '@/lib/utils';
 
 const optionCards = [
   {
-    id: 'recent',
-    icon: Clock,
-    title: 'Most Recent',
-    description: 'Continue your last saved career',
-    variant: 'primary' as const,
-    shortcut: '⌘R',
-  },
-  {
     id: 'start',
     icon: Play,
-    title: 'Start Game',
-    description: 'Begin a new career or create a club',
-    variant: 'success' as const,
+    title: 'New Career',
+    description: 'Take over any of 444 clubs across the live football universe',
+    accent: '#10b981',
     shortcut: '⌘N',
+  },
+  {
+    id: 'recent',
+    icon: Clock,
+    title: 'Continue Career',
+    description: 'Jump straight back into your most recent save',
+    accent: '#3b82f6',
+    shortcut: '⌘R',
   },
   {
     id: 'load',
     icon: FolderOpen,
-    title: 'Load Game',
-    description: 'Select from save slots or import',
-    variant: 'secondary' as const,
+    title: 'Load & Import',
+    description: 'Browse SQLite backend careers, local slots, or JSON saves',
+    accent: '#8b5cf6',
     shortcut: '⌘O',
   },
   {
     id: 'settings',
     icon: Settings,
-    title: 'Settings',
-    description: 'Configure your Touchline experience',
-    variant: 'outline' as const,
+    title: 'Preferences',
+    description: 'Configure theme, audio, match speed, and simulation data',
+    accent: '#f59e0b',
     shortcut: '⌘,',
   },
 ];
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { saveSlots, actions, _hasHydrated, isLoadingDatabase, club } = useGameStore();
+  const { saveSlots, actions, _hasHydrated, isLoadingDatabase } = useGameStore();
   const [mounted, setMounted] = React.useState(false);
   const [showStartModal, setShowStartModal] = React.useState(false);
   const [showLoadDialog, setShowLoadDialog] = React.useState(false);
-  const [selectedSlot, setSelectedSlot] = React.useState<number | null>(null);
   const [backendCareers, setBackendCareers] = React.useState<any[]>([]);
 
   React.useEffect(() => {
     setMounted(true);
-    api.listCareers()
+    api
+      .listCareers()
       .then((res) => setBackendCareers(res.careers || []))
       .catch(() => {});
   }, []);
 
   if (!mounted || !_hasHydrated || isLoadingDatabase) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="flex flex-col items-center gap-4"
-        >
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
           <motion.div
-            className="h-12 w-12 rounded-full border-4 border-primary border-t-transparent"
+            className="h-12 w-12 rounded-full border-4 border-emerald-500 border-t-transparent"
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
           />
-          <p className="text-muted-foreground">Loading Touchline...</p>
-        </motion.div>
+          <p className="text-sm text-muted-foreground font-medium">Initializing Touchline Engine...</p>
+        </div>
       </div>
     );
   }
 
-  // Find most recent save with data
   const recentSave = saveSlots
     .filter((s) => s.data)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
@@ -134,7 +132,6 @@ export default function OnboardingPage() {
   const handleImportSave = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
@@ -158,280 +155,247 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background relative overflow-hidden">
-      {/* Animated background blobs */}
+    <div className="min-h-screen bg-background relative overflow-hidden flex items-center justify-center p-6">
+      {/* Cinematic Animated Glass Orbs */}
       <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
         <motion.div
-          className="absolute -top-40 -right-40 h-80 w-80 rounded-full bg-primary/5 blur-3xl"
-          animate={{ x: [0, 30, 0], y: [0, -30, 0] }}
+          className="absolute -top-40 -right-32 h-[540px] w-[540px] rounded-full bg-emerald-500/15 blur-[130px]"
+          animate={{ x: [0, 35, 0], y: [0, -30, 0], scale: [1, 1.08, 1] }}
           transition={{ duration: 15, repeat: Infinity, ease: 'easeInOut' }}
         />
         <motion.div
-          className="absolute -bottom-40 -left-40 h-80 w-80 rounded-full bg-blue-400/5 blur-3xl"
-          animate={{ x: [0, -25, 0], y: [0, 25, 0] }}
-          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut', delay: 3 }}
+          className="absolute -bottom-44 -left-32 h-[520px] w-[520px] rounded-full bg-blue-500/15 blur-[130px]"
+          animate={{ x: [0, -30, 0], y: [0, 28, 0], scale: [1, 1.06, 1] }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
         />
-        <motion.div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-96 w-96 rounded-full bg-primary/3 blur-3xl"
-          animate={{ scale: [1, 1.1, 1], opacity: [0.3, 0.5, 0.3] }}
-          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
+        <div
+          className="absolute inset-0 opacity-[0.03]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
+            backgroundSize: '44px 44px',
+          }}
         />
       </div>
 
       <StartGameModal isOpen={showStartModal} onClose={() => setShowStartModal(false)} />
 
-      <main className="flex min-h-screen items-center justify-center p-6">
+      <div className="w-full max-w-5xl">
+        {/* Hero Glass Monolith */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
-          className="w-full max-w-4xl"
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="relative overflow-hidden rounded-3xl border border-white/10 bg-card/60 backdrop-blur-2xl p-8 sm:p-10 shadow-2xl mb-6 text-center"
         >
-          {/* Header */}
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+            style={{
+              background: 'linear-gradient(90deg, transparent, #10b981, #3b82f6, transparent)',
+            }}
+          />
           <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="text-center mb-12"
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.5, type: 'spring', stiffness: 180 }}
+            className="inline-flex items-center justify-center mb-5"
           >
-            <motion.div
-              initial={{ scale: 0, rotate: -180 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ duration: 0.7, delay: 0.2, type: 'spring', stiffness: 100 }}
-              className="inline-flex items-center justify-center mb-6"
-            >
-              <TouchlineLogo size={80} />
-            </motion.div>
-            <motion.h1
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="font-display text-4xl sm:text-5xl font-bold tracking-tight"
-            >
-              Touchline
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-              className="mt-3 text-lg text-muted-foreground max-w-xl mx-auto"
-            >
-              Football Manager Career Simulator — Built with hattrk spatial match engine
-            </motion.p>
+            <TouchlineLogo size={76} />
           </motion.div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-3">
+            <Sparkles className="h-3 w-3" />
+            Hattrk Spatial Engine • AI Intelligence v2
+          </div>
+          <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight">
+            Touchline
+          </h1>
+          <p className="mt-3 text-sm sm:text-base text-muted-foreground max-w-xl mx-auto">
+            Next-generation football management simulator with real-time spatial matches, autonomous AI clubs, and deep tactical analytics.
+          </p>
 
-          {/* Main Options Grid */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="grid gap-4 sm:grid-cols-2"
-          >
-            {optionCards.map((option, index) => (
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1">
+              <Globe className="h-3.5 w-3.5 text-emerald-400" /> 444 Clubs & 10,000+ Players
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1">
+              <Cpu className="h-3.5 w-3.5 text-blue-400" /> 7 Autonomous AI Agents
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1">
+              <Shield className="h-3.5 w-3.5 text-violet-400" /> Dynamic Club-Color Glass UI
+            </span>
+          </div>
+        </motion.div>
+
+        {/* Action Cards */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {optionCards.map((option, index) => {
+            const disabled = option.id === 'recent' && !recentSave && !recentBackend;
+            return (
               <motion.button
                 key={option.id}
-                layout
-                initial={{ opacity: 0, y: 20 }}
+                type="button"
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.3 + index * 0.08 }}
-                whileHover={{ y: -4, scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
+                transition={{ duration: 0.38, delay: 0.1 + index * 0.06 }}
+                whileHover={disabled ? undefined : { y: -3 }}
+                whileTap={disabled ? undefined : { scale: 0.99 }}
+                disabled={disabled}
                 onClick={() => {
-                  switch (option.id) {
-                    case 'recent':
-                      handleRecentClick();
-                      break;
-                    case 'start':
-                      setShowStartModal(true);
-                      break;
-                    case 'load':
-                      setShowLoadDialog(true);
-                      break;
-                    case 'settings':
-                      router.push('/settings');
-                      break;
-                  }
+                  if (option.id === 'recent') handleRecentClick();
+                  else if (option.id === 'start') setShowStartModal(true);
+                  else if (option.id === 'load') setShowLoadDialog(true);
+                  else if (option.id === 'settings') router.push('/settings');
                 }}
-                disabled={option.id === 'recent' && !recentSave && !recentBackend}
                 className={cn(
-                  'relative p-6 group glass-card transition-all duration-300',
-                  'hover:border-primary/30 hover:shadow-[0_0_30px_rgba(var(--primary),0.1)]',
-                  option.id === 'recent' && !recentSave && !recentBackend && 'opacity-50 cursor-not-allowed'
+                  'group relative overflow-hidden rounded-2xl border border-white/10 bg-card/55 backdrop-blur-xl p-6 text-left transition-all shadow-lg',
+                  !disabled && 'hover:border-white/25 cursor-pointer',
+                  disabled && 'opacity-45 cursor-not-allowed'
                 )}
               >
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] opacity-70"
+                  style={{
+                    background: `linear-gradient(90deg, ${option.accent}, transparent 80%)`,
+                  }}
+                />
                 <div className="flex items-start gap-4">
                   <div
-                    className={cn(
-                      'flex h-14 w-14 items-center justify-center rounded-xl shrink-0 transition-colors',
-                      option.variant === 'primary' && 'bg-primary/20 text-primary',
-                      option.variant === 'success' && 'bg-success/20 text-success',
-                      option.variant === 'secondary' && 'bg-secondary/50 text-secondary-foreground',
-                      option.variant === 'outline' && 'border border-border/50 text-muted-foreground',
-                      'group-hover:scale-110'
-                    )}
+                    className="flex h-12 w-12 items-center justify-center rounded-xl shrink-0 border border-white/10 transition-transform group-hover:scale-105"
+                    style={{
+                      backgroundColor: `${option.accent}22`,
+                      color: option.accent,
+                    }}
                   >
-                    <option.icon className="h-7 w-7" />
+                    <option.icon className="h-6 w-6" />
                   </div>
-                  <div className="flex-1 text-left min-w-0">
+                  <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-xl font-bold truncate">
+                      <h3 className="font-display text-lg font-bold tracking-tight">
                         {option.title}
                       </h3>
-                      <span className="text-xs text-muted-foreground/60 font-mono hidden sm:inline">
+                      <span className="text-[11px] text-muted-foreground/60 font-mono">
                         {option.shortcut}
                       </span>
                     </div>
-                    <p className="text-sm text-muted-foreground mt-1">{option.description}</p>
-                    {option.id === 'recent' && recentSave && (
-                      <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-                        <Badge variant="outline" className="text-xs">
-                          {recentSave.club}
+                    <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                      {option.description}
+                    </p>
+                    {option.id === 'recent' && (recentSave || recentBackend) && (
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+                        <Badge variant="outline" className="text-[11px]">
+                          {recentSave ? recentSave.club : recentBackend?.name}
                         </Badge>
-                        <span>•</span>
-                        <span>{formatDate(recentSave.date)}</span>
-                        <span>•</span>
-                        <span>Season {recentSave.season}</span>
-                        {recentSave.isAutoSave && (
-                          <>
-                            <span>•</span>
-                            <Badge variant="secondary" className="text-xs">Auto</Badge>
-                          </>
-                        )}
+                        <span className="text-muted-foreground">
+                          {recentSave
+                            ? `Season ${recentSave.season}`
+                            : recentBackend?.current_season}
+                        </span>
                       </div>
                     )}
                   </div>
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="text-primary font-medium">→</span>
-                  </div>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all self-center" />
                 </div>
               </motion.button>
-            ))}
-          </motion.div>
+            );
+          })}
+        </div>
+      </div>
 
-          {/* Version info */}
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.8 }}
-            className="mt-12 text-center text-xs text-muted-foreground/50 font-mono"
-          >
-            Touchline v0.1.0 — 444 clubs, 10,000+ players from hattrk
-          </motion.p>
-        </motion.div>
-
-        {/* Load Game Dialog */}
-        <Dialog open={showLoadDialog} onOpenChange={setShowLoadDialog}>
-          <DialogContent className="max-w-2xl max-h-[80vh]">
-            <DialogHeader>
-              <DialogTitle>Load Game</DialogTitle>
-              <DialogDescription>
-                Select a save slot to continue your career, or import a save file.
-              </DialogDescription>
-            </DialogHeader>
-            <ScrollArea className="mt-4 max-h-[50vh]">
-              <div className="space-y-3">
-                {backendCareers.length > 0 && (
-                  <div className="space-y-2 pb-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Backend Careers (SQLite)</p>
-                    {backendCareers.map((c) => (
-                      <button
-                        key={c.id}
-                        onClick={() => handleLoadBackendCareer(c.id)}
-                        className="w-full p-4 text-left glass-card transition-all hover:border-primary/40 hover:bg-primary/5 flex items-center justify-between gap-4"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-medium truncate">{c.name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {c.current_season} • {formatDate(c.current_date)}
-                          </p>
-                        </div>
-                        <Badge variant="outline">Resume</Badge>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {saveSlots.map((slot) => (
-                  <motion.button
-                    key={slot.index}
-                    layout
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.3, delay: slot.index * 0.05 }}
-                    onClick={() => handleLoadSlot(slot.index)}
-                    disabled={!slot.data}
-                    className={cn(
-                      'w-full p-4 text-left glass-card transition-all',
-                      'hover:border-primary/30 hover:bg-primary/5',
-                      !slot.data && 'opacity-50 cursor-not-allowed'
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-4 flex-1 min-w-0">
-                        <div
-                          className={cn(
-                            'flex h-12 w-12 items-center justify-center rounded-lg text-lg font-bold shrink-0',
-                            slot.data ? 'bg-primary/20 text-primary' : 'bg-muted/50 text-muted-foreground'
-                          )}
-                        >
-                          {slot.index + 1}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-medium truncate">
-                            {slot.name || `Slot ${slot.index + 1}`}
-                          </p>
-                          {slot.data ? (
-                            <p className="text-sm text-muted-foreground">
-                              {slot.club} • Season {slot.season} • {formatDate(slot.date)}
-                              {slot.isAutoSave && (
-                                <Badge variant="secondary" className="ml-2 text-xs">Auto-save</Badge>
-                              )}
-                            </p>
-                          ) : (
-                            <p className="text-sm text-muted-foreground">Empty slot</p>
-                          )}
-                        </div>
+      {/* Load Game Dialog */}
+      <Dialog open={showLoadDialog} onOpenChange={setShowLoadDialog}>
+        <DialogContent className="max-w-2xl max-h-[80vh] glass-modal border-white/15">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl">Load Career</DialogTitle>
+            <DialogDescription>
+              Resume a live SQLite backend career, select a local slot, or import a JSON save.
+            </DialogDescription>
+          </DialogHeader>
+          <ScrollArea className="mt-4 max-h-[50vh]">
+            <div className="space-y-3 pr-2">
+              {backendCareers.length > 0 && (
+                <div className="space-y-2 pb-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Live Backend Careers
+                  </p>
+                  {backendCareers.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => handleLoadBackendCareer(c.id)}
+                      className="w-full p-4 text-left rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 transition-all flex items-center justify-between gap-4 cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold truncate">{c.name}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {c.current_season} • {formatDate(c.current_date)}
+                        </p>
                       </div>
-                      {slot.data && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={(e) => handleDeleteSlot(slot.index, e)}
-                          className="text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                      <Badge variant="outline">Resume</Badge>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {saveSlots.map((slot) => (
+                <button
+                  key={slot.index}
+                  type="button"
+                  onClick={() => handleLoadSlot(slot.index)}
+                  disabled={!slot.data}
+                  className={cn(
+                    'group w-full p-4 text-left rounded-2xl border border-white/10 bg-white/5 transition-all flex items-center justify-between gap-4',
+                    slot.data ? 'hover:bg-white/10 cursor-pointer' : 'opacity-45 cursor-not-allowed'
+                  )}
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 font-display font-bold text-sm shrink-0">
+                      {slot.index + 1}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{slot.name || `Slot ${slot.index + 1}`}</p>
+                      {slot.data ? (
+                        <p className="text-xs text-muted-foreground">
+                          {slot.club} • Season {slot.season} • {formatDate(slot.date)}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">Empty slot</p>
                       )}
                     </div>
-                  </motion.button>
-                ))}
-              </div>
-            </ScrollArea>
-            <Separator className="my-4" />
-            <div className="space-y-3">
-              <div className="relative">
-                <input
-                  type="file"
-                  accept=".json"
-                  onChange={handleImportSave}
-                  className="sr-only"
-                  id="import-save-file"
-                />
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => document.getElementById('import-save-file')?.click()}
-                >
-                  <Upload className="h-4 w-4 mr-2" />
-                  Import Save File
-                </Button>
-              </div>
-              <p className="text-center text-xs text-muted-foreground">
-                Exports include: club, squad, staff, fixtures, results, manager profile, and settings.
-              </p>
+                  </div>
+                  {slot.data && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={(e) => handleDeleteSlot(slot.index, e)}
+                      className="text-destructive hover:bg-destructive/10"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </button>
+              ))}
             </div>
-          </DialogContent>
-        </Dialog>
-      </main>
+          </ScrollArea>
+          <Separator className="my-4 bg-white/10" />
+          <div>
+            <input
+              type="file"
+              accept=".json"
+              onChange={handleImportSave}
+              className="sr-only"
+              id="import-save-file"
+            />
+            <Button
+              variant="outline"
+              className="w-full rounded-xl"
+              onClick={() => document.getElementById('import-save-file')?.click()}
+            >
+              <Upload className="h-4 w-4 mr-2" />
+              Import Save File (.json)
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
