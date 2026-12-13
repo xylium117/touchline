@@ -89,11 +89,27 @@ class StaticDataRepository:
             if p.exists():
                 with p.open("r", encoding="utf-8-sig", errors="replace") as f:
                     reader = csv.DictReader(f)
+                    seen_players: set = set()
+                    special_tokens = (
+                        "icon", "hero", "legend", "toty", "tots", "fut ", "promo",
+                        "special", "flashback", "centurion", "trailblazer", "winter wildcard",
+                        "thunderstruck", "future stars", "immortal", "dreamchaser", "grassroot",
+                    )
                     for idx, row in enumerate(reader):
                         if row.get("gender", "Male") != "Male":
                             continue
+                        rarity = str(row.get("rarity") or row.get("card_type") or row.get("version") or "").lower()
+                        club_raw = str(row.get("club") or row.get("club_name") or "").lower()
+                        league_raw = str(row.get("league") or row.get("league_name") or "").lower()
+                        if any(tok in rarity or tok in club_raw or tok in league_raw for tok in special_tokens):
+                            continue
                         full_name = (row.get("full_name") or row.get("player_name") or f"Player {idx}").strip()
                         short_name = (row.get("player_name") or full_name).strip()
+                        nat_key = (row.get("nationality") or "").strip().lower()
+                        dedup_key = (full_name.lower(), nat_key)
+                        if dedup_key in seen_players:
+                            continue
+                        seen_players.add(dedup_key)
                         parts = full_name.split(" ", 1)
                         first_name = parts[0]
                         last_name = parts[1] if len(parts) > 1 else ""

@@ -87,6 +87,25 @@ class LiveMatchSession:
     def _current_period(self) -> PeriodClass:
         return self.p1 if self.fixture.minute < 45 else self.p2
 
+    def step_until(self, target: str) -> Dict[str, Any]:
+        """Advance to the next real match boundary: 'ht' (minute 45) or 'ft' (minute 90)."""
+        minute = int(self.fixture.minute)
+        if target == "ht":
+            if minute >= 45:
+                return self.snapshot()
+            return self.step_minutes(45 - minute)
+        return self.step_minutes(max(1, 90 - minute))
+
+    def _phase(self) -> str:
+        if self.finished:
+            return "full_time"
+        m = int(self.fixture.minute)
+        if m == 0:
+            return "pre_match"
+        if m == 45 and len(self.fixture.periods) == 1:
+            return "half_time"
+        return "first_half" if m < 45 else "second_half"
+
     def step_minutes(self, minutes: int = 1) -> Dict[str, Any]:
         if self.finished:
             return self.snapshot()
@@ -107,11 +126,19 @@ class LiveMatchSession:
                 self.fixture.possession_engine.simulate_minute(p_obj, self.fixture.minute)
                 self.fixture.decay_momentum()
                 self.fixture.update_possession()
+                if self.fixture.minute == 45 and not getattr(self, "_ht_logged", False):
+                    self._ht_logged = True
+                    self.fixture.logger(
+                        f"Half-time: {self.fixture.home.name} {int(self.fixture.home_score)}-{int(self.fixture.away_score)} {self.fixture.away.name}"
+                    )
 
             if self.fixture.minute >= 90 and not self.finished:
                 self.p2.period_end()
                 self.fixture.endofgame()
                 self.finished = True
+                self.fixture.logger(
+                    f"Full-time: {self.fixture.home.name} {int(self.fixture.home_score)}-{int(self.fixture.away_score)} {self.fixture.away.name}"
+                )
         finally:
             random.setstate(prev_state)
 
@@ -141,8 +168,29 @@ class LiveMatchSession:
             phase="tactical",
             metadata=patch,
         )
-        self.fixture.logger(f"Tactical adjustment for {team_obj.name}: {json.dumps(patch)}")
+        self.fixture.logger(self._describe_tactical_change(team_obj.name, patch))
         return self.snapshot()
+
+    @staticmethod
+    def _describe_tactical_change(team_name: str, patch: Dict[str, Any]) -> str:
+        mentality_lines = {
+            "low_block": "drop deep into a compact low block, inviting pressure",
+            "balanced": "settle into a balanced shape",
+            "high_press": "push the line up and start pressing high",
+            "attacking_overload": "throw numbers forward in an all-out attacking push",
+        }
+        parts = []
+        if patch.get("mentality"):
+            parts.append(mentality_lines.get(patch["mentality"], f"switch mentality to {str(patch['mentality']).replace('_', ' ')}"))
+        if patch.get("formation"):
+            parts.append(f"reshape to a {patch['formation']}")
+        if patch.get("pressingTrigger"):
+            parts.append(f"change the pressing trigger to {str(patch['pressingTrigger']).replace('_', ' ')}")
+        if patch.get("passingDirectness"):
+            parts.append(f"play {str(patch['passingDirectness']).replace('_', ' ')} passing")
+        if not parts:
+            return f"{team_name} tweak their approach from the touchline."
+        return f"Touchline change: {team_name} {' and '.join(parts)}."
 
     def make_substitution(self, side: str, player_out_name: str, player_in_name: str) -> Dict[str, Any]:
         team_obj = self.fixture.home if side == "home" else self.fixture.away
@@ -196,7 +244,18 @@ class LiveMatchSession:
         new_logs = self.fixture.log[self._log_cursor:]
         self._log_cursor = len(self.fixture.log)
 
+        summary = None
+        if self.finished:
+            if getattr(self, "_summary", None) is None:
+                try:
+                    self._summary = self.to_match_result()
+                except Exception:
+                    self._summary = {}
+            summary = self._summary
+
         return {
+            "phase": self._phase(),
+            "summary": summary,
             "sessionId": self.session_id,
             "fixtureId": self.fixture_id,
             "minute": int(self.fixture.minute),

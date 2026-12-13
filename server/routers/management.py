@@ -29,6 +29,7 @@ class HireStaffRequest(BaseModel):
     staffId: str
     weeklyWage: int = 15000
     years: int = 3
+    offeredRole: Optional[str] = None
 
 
 class AssignStaffRequest(BaseModel):
@@ -225,6 +226,7 @@ async def get_staff_overview(career_id: str, role: str = "all"):
     return {
         "currentStaff": orch.staff.get_club_staff(club_id),
         "availableStaff": orch.staff.get_available_staff(role=role, limit=50),
+        "clubRatings": orch.staff.get_club_staff_ratings(club_id),
     }
 
 
@@ -233,7 +235,10 @@ async def hire_staff_member(career_id: str, req: HireStaffRequest):
     try:
         orch = SimulationOrchestrator(career_id)
         meta = orch.db.fetch_one("SELECT * FROM career_meta LIMIT 1")
-        return orch.staff.hire_staff(career_id, meta["current_date"], req.staffId, meta["user_club_id"], req.weeklyWage, req.years)
+        return orch.staff.hire_staff(
+            career_id, meta["current_date"], req.staffId, meta["user_club_id"],
+            req.weeklyWage, req.years, offered_role=req.offeredRole,
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

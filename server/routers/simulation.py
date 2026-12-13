@@ -78,6 +78,7 @@ class LiveStartRequest(BaseModel):
 
 class LiveStepRequest(BaseModel):
     minutes: int = 5
+    until: Optional[str] = None  # 'ht' | 'ft'
 
 
 class LiveTacticsRequest(BaseModel):
@@ -151,6 +152,31 @@ def _persist_live_if_finished(career_id: str, sess: Any) -> None:
     sess.persisted = True
 
 
+@router.post("/{career_id}/matches/sim-next")
+async def sim_next_match(career_id: str, req: LiveStartRequest):
+    """Simulate a single scheduled fixture immediately through Hattrk with full stats & ratings."""
+    orch = SimulationOrchestrator(career_id)
+    meta = orch.db.fetch_one("SELECT user_club_id, current_date FROM career_meta LIMIT 1")
+    if req.fixtureId:
+        fix = orch.db.fetch_one("SELECT * FROM fixtures WHERE id = ?", (req.fixtureId,))
+    else:
+        fix = orch.db.fetch_one(
+            """SELECT * FROM fixtures
+               WHERE (home_club_id = ? OR away_club_id = ?) AND status = 'scheduled'
+               ORDER BY date ASC LIMIT 1""",
+            (meta["user_club_id"], meta["user_club_id"]),
+        )
+    if not fix:
+        raise HTTPException(status_code=404, detail="No scheduled fixture found to simulate")
+    hc = orch.db.fetch_one("SELECT * FROM clubs WHERE id = ?", (fix["home_club_id"],))
+    ac = orch.db.fetch_one("SELECT * FROM clubs WHERE id = ?", (fix["away_club_id"],))
+    seed = orch.rng.derive_seed("sim_next", fix["id"])
+    sess = LIVE_MATCH_MANAGER.start_session(career_id, fix["id"], hc, ac, seed)
+    snap = sess.step_until("ft")
+    _persist_live_if_finished(career_id, sess)
+    return snap
+
+
 @router.post("/{career_id}/matches/live/start")
 async def start_live_match(career_id: str, req: LiveStartRequest):
     orch = SimulationOrchestrator(career_id)
@@ -177,7 +203,10 @@ async def start_live_match(career_id: str, req: LiveStartRequest):
 async def step_live_match(career_id: str, session_id: str, req: LiveStepRequest):
     try:
         sess = LIVE_MATCH_MANAGER.get(session_id)
-        snap = sess.step_minutes(max(1, min(45, req.minutes)))
+        if req.until in ("ht", "ft"):
+            snap = sess.step_until(req.until)
+        else:
+            snap = sess.step_minutes(max(1, min(45, req.minutes)))
         _persist_live_if_finished(career_id, sess)
         return snap
     except ValueError as e:

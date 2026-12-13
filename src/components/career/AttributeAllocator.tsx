@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import * as React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -938,533 +938,180 @@ export function AttributeAllocator({ totalPoints, coachingPoints, experiencePoin
   // Synergies follow the chosen tactical specialization
   const specSynergies = SPECIALIZATION_SYNERGIES[selectedSpecialization];
 
+  const SPEC_OPTIONS: Array<{ id: Specialization; label: string }> = [
+    { id: 'balanced', label: 'Balanced' },
+    { id: 'attacking', label: 'Attacking' },
+    { id: 'defending', label: 'Defending' },
+    { id: 'possession', label: 'Possession' },
+    { id: 'transition', label: 'Transition' },
+    { id: 'setpieces', label: 'Set Pieces' },
+    { id: 'youth', label: 'Youth Dev' },
+  ];
+
+  const renderAttrList = (list: AttributeDef[], budget: number, spent: number) => (
+    <div className="space-y-2.5">
+      {list.map((attr, idx) => {
+        const val = localAttributes[attr.id] || 0;
+        const maxVal = getMaxValueForAttribute(attr, licenseTier, licenseType, experienceTier, experienceType);
+        const nextCost = getAttributeCost(attr.id, val);
+        const aff = getAffinityMultiplier(attr, licenseType, experienceType);
+        const synBonus = getSynergyBonus(attr.id, localAttributes, specSynergies);
+        const synSources: SynergySource[] = [];
+        return (
+          <AttributeBar
+            key={attr.id}
+            attribute={attr}
+            value={val}
+            effectiveValue={Math.min(20, val + synBonus)}
+            synergyBonus={synBonus}
+            synergySources={synSources}
+            maxValue={maxVal}
+            nextCost={nextCost}
+            locked={localLocked.includes(attr.id)}
+            affinityMultiplier={aff}
+            onChange={(nv) => handleAttributeChange(attr.id, nv)}
+            onLockToggle={() => handleLockToggle(attr.id)}
+            totalSpent={coachingSpent + mentalSpent}
+            totalPoints={totalPoints}
+            budget={budget}
+            spentInCategory={spent}
+            index={idx}
+          />
+        );
+      })}
+    </div>
+  );
+
+  const totalSpentAll = coachingSpent + mentalSpent;
+
   return (
     <div className="h-full min-h-0 flex flex-col">
-      {/* Scrollable content from Tier Summary onwards */}
-      <div className="flex-1 min-h-0 overflow-hidden">
-        <div className="h-full w-full overflow-y-auto custom-scrollbar">
-          <div className="p-4 space-y-4">
-            {/* Tier Summary - Shows what your license/experience unlocks */}
-            <Card className="glass-card border-primary/20">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Hexagon className="h-5 w-5 text-primary" />
-                  Your Profile Tiers
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="p-3 glass rounded-lg border border-primary/20 flex flex-col">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Hexagon className="h-4 w-4 text-primary" />
-                      <span className="font-medium">{licenseReq?.name}</span>
-                      <Badge variant="secondary" className="text-xs ml-auto flex-shrink-0">Tier {licenseReq?.tier}</Badge>
-                    </div>
-                      <div className="text-xs text-muted-foreground space-y-1 flex-1">
-                        <p>License Type: <span className="font-medium capitalize">{licenseType}</span></p>
-                        <p>Coaching Points: <span className="font-bold text-primary">{coachingPoints}</span></p>
-                        <p>Max Attribute Value: <span className="font-medium">{Math.min(licenseTier * 2 + 4, 20)}</span>/20</p>
-                        {licenseType === 'continental' && <p className="text-primary/80">● Continental affinity: Tactical, Attacking, Set Pieces, GK cheaper</p>}
-                        {licenseType === 'national' && <p className="text-blue-400">● National affinity: Fitness, Youth Development cheaper</p>}
-                      </div>
-                    </div>
-                    <div className="p-3 glass rounded-lg border border-secondary/20 flex flex-col">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Gem className="h-4 w-4 text-secondary-foreground" />
-                        <span className="font-medium">{expReq?.name}</span>
-                        <Badge variant="secondary" className="text-xs ml-auto flex-shrink-0">Tier {expReq?.tier}</Badge>
-                      </div>
-                      <div className="text-xs text-muted-foreground space-y-1 flex-1">
-                        <p>Experience Type: <span className="font-medium capitalize">{experienceType}</span></p>
-                        <p>Mental/Tech Points: <span className="font-bold text-secondary-foreground">{experiencePoints}</span></p>
-                        <p>Max Attribute Value: <span className="font-medium">{Math.min(experienceTier * 2 + 4, 20)}</span>/20</p>
-                        {experienceType === 'international' && <p className="text-cyan-400">● International affinity: Vision, Creativity, Adaptability, Negotiation cheaper</p>}
-                        {experienceType === 'global' && <p className="text-yellow-400">● Global affinity: All mental specialists cheaper + Leadership boost</p>}
-                        {experienceType === 'national' && <p className="text-teal-400">● National affinity: Decision Making, Mental Resilience, Man Management cheaper</p>}
-                        {experienceType === 'local' && <p className="text-green-400">● Local affinity: Communication, Discipline cheaper</p>}
-                        {experienceType === 'regional' && <p className="text-emerald-400">● Regional affinity: Motivation, Technical cheaper</p>}
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-            {/* Points Summary with Cost Tracking */}
-              <div ref={statsRef}>
-              <Card className="glass-card">
-                <CardContent className="pt-6">
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-                    <div className="text-center p-4 glass rounded-xl border border-primary/20">
-                      <div className="font-display text-3xl font-bold text-primary">{totalPoints}</div>
-                      <div className="text-sm text-muted-foreground">Total Budget</div>
-                    </div>
-                    <div className="text-center p-4 glass rounded-xl border border-primary/20">
-                      <div className="font-display text-3xl font-bold text-primary">{coachingBudget}</div>
-                      <div className="text-sm text-muted-foreground">Coaching Pool</div>
-                      <div className="text-xs text-primary/70">{coachingSpent} spent</div>
-                    </div>
-                    <div className="text-center p-4 glass rounded-xl border border-secondary/20">
-                      <div className="font-display text-3xl font-bold text-secondary-foreground">{mentalBudget}</div>
-                      <div className="text-sm text-muted-foreground">Mental/Tech Pool</div>
-                      <div className="text-xs text-secondary-foreground/70">{mentalSpent} spent</div>
-                    </div>
-                    <div className="text-center p-4 glass rounded-xl border border-green-400/20">
-                      <div className="font-display text-3xl font-bold text-green-400">{Math.max(0, remainingPoints)}</div>
-                      <div className="text-sm text-muted-foreground">Remaining</div>
-                    </div>
-                    <div className="text-center p-4 glass rounded-xl border border-purple-400/20">
-                      <div className="font-display text-3xl font-bold text-purple-400">{localFocus}%</div>
-                      <div className="text-sm text-muted-foreground">Coaching Focus</div>
-                    </div>
-                    <div className="text-center p-4 glass rounded-xl border border-yellow-400/20">
-                      <div className="font-display text-3xl font-bold text-yellow-400">{totalAllocated}</div>
-                      <div className="text-sm text-muted-foreground">Total Points</div>
-                    </div>
-                  </div>
-
-                  {remainingPoints > 0 && !isOverBudget && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="mt-4 p-3 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center gap-3"
-                    >
-                      <Sparkles className="h-5 w-5 shrink-0" />
-                      <div>
-                        <p className="font-medium">{remainingPoints} budget remaining</p>
-                        <p className="text-sm">Allocate remaining budget to complete your profile.</p>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {isOverBudget && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="mt-4 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive flex items-center gap-3"
-                    >
-                      <AlertTriangle className="h-5 w-5 shrink-0" />
-                      <div>
-                        <p className="font-medium">Over budget!</p>
-                        <p className="text-sm">Spent {totalSpent} of {totalPoints} points. Reduce some attributes.</p>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {remainingPoints === 0 && !isOverBudget && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      className="mt-4 p-3 rounded-xl bg-green-500/10 border border-green-500/20 text-green-400 flex items-center gap-3"
-                    >
-                      <Trophy className="h-5 w-5 shrink-0" />
-                      <div>
-                        <p className="font-medium">Perfect allocation!</p>
-                        <p className="text-sm">All {totalPoints} budget spent efficiently. Ready to continue.</p>
-                      </div>
-                    </motion.div>
-                  )}
-                </CardContent>
-              </Card>
+      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-4 sm:px-6 py-4 space-y-5 max-w-6xl mx-auto w-full">
+        {/* Sticky Glass Budget & Focus HUD */}
+        <div
+          ref={statsRef}
+          className="sticky top-0 z-20 rounded-3xl border border-white/15 bg-card/80 backdrop-blur-2xl p-4 sm:p-5 shadow-2xl space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Points Left</p>
+                <p className={cn('font-display text-2xl font-bold font-num', remainingPoints < 0 ? 'text-rose-400' : 'text-emerald-400')}>
+                  {remainingPoints} <span className="text-xs font-normal text-muted-foreground">/ {totalPoints}</span>
+                </p>
               </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground">License</p>
+                <p className="font-semibold">{licenseReq?.name} (T{licenseReq?.tier})</p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Experience</p>
+                <p className="font-semibold">{expReq?.name} (T{expReq?.tier})</p>
+              </div>
+            </div>
 
-            {/* Coaching Focus Slider - Redistributes based on affinities */}
-              <Card className="glass-card">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <ArrowLeftRight className="h-5 w-5 text-primary" />
-                    Coaching Focus
-                  </CardTitle>
-                  <p className="text-sm text-muted-foreground">
-                    Split the pool between coaching and mental/technical attributes. Affinity
-                    matches cost less, and shrinking a pool trims its highest attributes.
-                  </p>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2 text-primary">
-                        <Brain className="h-4 w-4" />
-                        <span>Coaching: <strong>{coachingBudget} pts</strong> (License: {licenseType})</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-secondary-foreground">
-                        <span><strong>{mentalBudget} pts</strong> Mental/Technical (Experience: {experienceType})</span>
-                        <Users className="h-4 w-4" />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="relative flex h-7 items-center">
-                        {/* Split track - mental fills from the left, coaching from the right */}
-                        <div className="absolute inset-x-0 h-3 overflow-hidden rounded-full bg-secondary/50 ring-1 ring-inset ring-border/60">
-                          <div
-                            className="absolute inset-y-0 right-0 bg-gradient-to-l from-primary to-primary/70 transition-[width] duration-150"
-                            style={{ width: `${localFocus}%` }}
-                          />
-                          <div className="absolute inset-y-0 left-1/2 w-px bg-background/60" />
-                        </div>
-                        <input
-                          type="range"
-                          min="0"
-                          max="100"
-                          value={localFocus}
-                          onChange={e => handleFocusChange(Number(e.target.value))}
-                          aria-label="Coaching focus split"
-                          className="relative z-10 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-background [&::-moz-range-thumb]:bg-primary [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-background [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:shadow-lg"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                        <span>0% coaching</span>
-                        <span className="rounded-full bg-muted/60 px-2 py-0.5 font-mono text-[10px] text-foreground">
-                          {localFocus}% / {100 - localFocus}%
-                        </span>
-                        <span>100% coaching</span>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" onClick={handleRedistribute}>
+                <ArrowLeftRight className="h-3.5 w-3.5" /> Auto-Balance
+              </Button>
+              <Button size="sm" variant="outline" onClick={handleUnlockAll}>
+                <Unlock className="h-3.5 w-3.5" /> Unlock All
+              </Button>
+              <Button size="sm" variant="ghost" onClick={handleClearAll}>
+                <RotateCcw className="h-3.5 w-3.5" /> Reset
+              </Button>
+            </div>
+          </div>
 
-            {/* Specialization Selector */}
-              <Card className="glass-card">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Target className="h-5 w-5 text-yellow-400" />
-                    Tactical Specialization
-                  </CardTitle>
-                  <p className="text-sm text-muted-foreground">
-                    Pick a philosophy: it defines which attributes reinforce each other and grants
-                    its own match perks. No points are spent here.
-                  </p>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                    {(['attacking', 'defending', 'possession', 'transition', 'setpieces', 'youth', 'balanced'] as const).map(spec => {
-                      const icons: Record<string, React.ComponentType<{ className?: string }>> = {
-                        attacking: Zap, defending: Shield, possession: Brain, transition: ArrowLeftRight,
-                        setpieces: Target, youth: Users, balanced: Settings
-                      };
-                      const Icon = icons[spec];
-                      return (
-                        <motion.button
-                          key={spec}
-                          layout
-                          onClick={() => handleSpecializationChange(spec)}
-                          className={cn(
-                            'p-3 glass-card transition-all text-left',
-                            selectedSpecialization === spec
-                              ? 'border-2 border-yellow-400 bg-yellow-400/10 shadow-[0_0_20px_rgba(255,255,0,0.1)]'
-                              : 'border border-border/50 hover:border-primary/30'
-                          )}
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className={cn('flex h-8 w-8 items-center justify-center rounded-lg', selectedSpecialization === spec ? 'bg-yellow-400/20 text-yellow-400' : 'bg-muted/50 text-muted-foreground')}>
-                              <Icon className="h-4 w-4" />
-                            </div>
-                            <span className="font-medium capitalize">{spec}</span>
-                          </div>
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Perks granted by the selected philosophy */}
-                  <div className="mt-3 rounded-lg border border-yellow-400/20 bg-yellow-400/5 p-3">
-                    <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-yellow-400">
-                      <Star className="h-3.5 w-3.5" />
-                      {selectedSpecialization} perks
-                    </div>
-                    <ul className="mt-2 space-y-1">
-                      {SPECIALIZATION_PERKS[selectedSpecialization].map(perk => (
-                        <li key={perk.name} className="flex gap-2 text-xs text-muted-foreground">
-                          <span className="mt-1.5 h-1 w-1 flex-shrink-0 rounded-full bg-yellow-400" />
-                          <span>
-                            <span className="font-medium text-foreground">{perk.name}</span> — {perk.description}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </CardContent>
-              </Card>
-
-            {/* Management Style Presets - Filtered by requirements */}
-              <ManagementStylePresets
-                styles={MANAGEMENT_STYLES.filter(s =>
-                  isStyleAvailable(s, licenseTier, licenseType, experienceTier, experienceType)
-                )}
-                onApply={handlePresetApply}
-                activeStyle={managementStyle}
-                lockedAttributes={localLocked}
+          {/* Focus Split Slider & Specialization Pills */}
+          <div className="grid gap-4 md:grid-cols-12 items-center pt-2 border-t border-white/10">
+            <div className="md:col-span-5 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-emerald-400">Coaching {localFocus}% ({coachingSpent}/{coachingBudget})</span>
+                <span className="font-semibold text-sky-400">Mental {100 - localFocus}% ({mentalSpent}/{mentalBudget})</span>
+              </div>
+              <input
+                type="range"
+                min={20}
+                max={80}
+                value={localFocus}
+                onChange={(e) => handleFocusChange(Number(e.target.value))}
+                className="w-full accent-emerald-500 cursor-pointer"
               />
+            </div>
 
-            {/* Locked Styles Hint */}
-              <AnimatePresence>
-                {MANAGEMENT_STYLES.filter(s => !isStyleAvailable(s, licenseTier, licenseType, experienceTier, experienceType)).length > 0 && (
-                  <Card className="glass-card border-destructive/20">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-destructive">
-                        <AlertCircle className="h-5 w-5" />
-                        Locked Management Styles
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        {MANAGEMENT_STYLES.filter(s => !isStyleAvailable(s, licenseTier, licenseType, experienceTier, experienceType)).map(style => (
-                          <div key={style.id} className="p-2 glass rounded-lg opacity-50">
-                            <div className="flex items-center gap-2">
-                              <style.icon className="h-4 w-4 text-muted-foreground" />
-                              <span className="font-medium text-sm">{style.name}</span>
-                            </div>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              Requires: {style.requiredLicenseTier ? `License Tier ${style.requiredLicenseTier}+` : ''}
-                              {style.requiredLicenseType && style.requiredLicenseType !== 'any' ? ` (${style.requiredLicenseType})` : ''}
-                              {style.requiredExperienceTier ? ` • Exp Tier ${style.requiredExperienceTier}+` : ''}
-                              {style.requiredExperienceType && style.requiredExperienceType !== 'any' ? ` (${style.requiredExperienceType})` : ''}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-              </AnimatePresence>
-
-            {/* Attribute Bars - Coaching & Mental side by side */}
-            <div className="grid gap-4 lg:grid-cols-2 items-start">
-              <Card className="glass-card">
-                <CardHeader className="flex-shrink-0">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <CardTitle className="flex items-center gap-2">
-                      <Brain className="h-5 w-5 text-primary" />
-                      Coaching Attributes
-                    </CardTitle>
-                    <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                      <div>Allocated: <span className="font-bold text-primary">{coachingAllocated}</span></div>
-                      <Separator orientation="vertical" className="h-4" />
-                      <div>Spent: <span className="font-bold">{coachingSpent}</span> / {coachingBudget} budget</div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <div className="grid gap-2">
-                    {coachingAttrs.map((attribute, index) => {
-                      const maxVal = getEffectiveMax(attribute);
-                      const currentVal = localAttributes[attribute.id] || 0;
-                      const isLocked = localLocked.includes(attribute.id);
-                      const isUnavailable = maxVal === 0;
-                      const nextCost = getAttributeCost(attribute.id, currentVal);
-                      const synergyBonus = getSynergyBonus(attribute.id, localAttributes, specSynergies);
-                      const synergySources = getSynergyBreakdown(attribute.id, localAttributes, specSynergies);
-                      const effectiveValue = Math.min(maxVal, currentVal + synergyBonus);
-                      const affinityMult = getAffinityMultiplier(attribute, licenseType, experienceType);
-
-                      if (isUnavailable) return (
-                        <motion.div
-                          key={attribute.id}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 0.35, x: 0 }}
-                          className="p-3 glass-card"
-                          onMouseEnter={() => setShowUnlockHint(`Requires ${attribute.requiredLicenseTier ? `License Tier ${attribute.requiredLicenseTier}+` : 'Higher license'}`)}
-                          onMouseLeave={() => setShowUnlockHint(null)}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-muted/50">
-                              <Lock className="h-4 w-4 text-muted-foreground" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-muted/50">
-                                  <attribute.icon className="h-3.5 w-3.5 text-muted-foreground" />
-                                </div>
-                                <span className="font-medium text-sm text-muted-foreground truncate">{attribute.name}</span>
-                                <Badge variant="secondary" className="text-[10px]">Locked</Badge>
-                              </div>
-                              <p className="text-[11px] leading-tight text-muted-foreground line-clamp-1" title={attribute.description}>{attribute.description}</p>
-                              <p className="text-[11px] text-primary/70 mt-0.5">Unlocks at License Tier {attribute.requiredLicenseTier}+</p>
-                            </div>
-                          </div>
-                        </motion.div>
-                      );
-
-                      return (
-                        <AttributeBar
-                          key={attribute.id}
-                          attribute={attribute}
-                          value={currentVal}
-                          effectiveValue={effectiveValue}
-                          synergyBonus={synergyBonus}
-                          synergySources={synergySources}
-                          maxValue={maxVal}
-                          nextCost={nextCost}
-                          locked={isLocked}
-                          affinityMultiplier={affinityMult}
-                          onChange={value => handleAttributeChange(attribute.id, value)}
-                          onLockToggle={() => handleLockToggle(attribute.id)}
-                          totalSpent={totalSpent}
-                          totalPoints={totalPoints}
-                          budget={coachingBudget}
-                          spentInCategory={coachingSpent}
-                          index={index}
-                        />
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
-
-            {/* Attribute Bars - Mental & Technical */}
-              <Card className="glass-card">
-                <CardHeader className="flex-shrink-0">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <CardTitle className="flex items-center gap-2">
-                      <Users className="h-5 w-5 text-secondary-foreground" />
-                      Mental & Technical Attributes
-                    </CardTitle>
-                    <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                      <div>Allocated: <span className="font-bold text-secondary-foreground">{mentalAllocated}</span></div>
-                      <Separator orientation="vertical" className="h-4" />
-                      <div>Spent: <span className="font-bold">{mentalSpent}</span> / {mentalBudget} budget</div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <div className="grid gap-2">
-                    {mentalAttrs.map((attribute, index) => {
-                      const maxVal = getEffectiveMax(attribute);
-                      const currentVal = localAttributes[attribute.id] || 0;
-                      const isLocked = localLocked.includes(attribute.id);
-                      const isUnavailable = maxVal === 0;
-                      const nextCost = getAttributeCost(attribute.id, currentVal);
-                      const synergyBonus = getSynergyBonus(attribute.id, localAttributes, specSynergies);
-                      const synergySources = getSynergyBreakdown(attribute.id, localAttributes, specSynergies);
-                      const effectiveValue = Math.min(maxVal, currentVal + synergyBonus);
-                      const affinityMult = getAffinityMultiplier(attribute, licenseType, experienceType);
-
-                      if (isUnavailable) return (
-                        <motion.div
-                          key={attribute.id}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 0.35, x: 0 }}
-                          className="p-3 glass-card"
-                          onMouseEnter={() => setShowUnlockHint(`Requires ${attribute.requiredExperienceTier ? `Experience Tier ${attribute.requiredExperienceTier}+` : 'Higher experience'}`)}
-                          onMouseLeave={() => setShowUnlockHint(null)}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-muted/50">
-                              <Lock className="h-4 w-4 text-muted-foreground" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-muted/50">
-                                  <attribute.icon className="h-3.5 w-3.5 text-muted-foreground" />
-                                </div>
-                                <span className="font-medium text-sm text-muted-foreground truncate">{attribute.name}</span>
-                                <Badge variant="secondary" className="text-[10px]">Locked</Badge>
-                              </div>
-                              <p className="text-[11px] leading-tight text-muted-foreground line-clamp-1" title={attribute.description}>{attribute.description}</p>
-                              <p className="text-[11px] text-secondary-foreground/70 mt-0.5">Unlocks at Experience Tier {attribute.requiredExperienceTier}+</p>
-                            </div>
-                          </div>
-                        </motion.div>
-                      );
-
-                      return (
-                        <AttributeBar
-                          key={attribute.id}
-                          attribute={attribute}
-                          value={currentVal}
-                          effectiveValue={effectiveValue}
-                          synergyBonus={synergyBonus}
-                          synergySources={synergySources}
-                          maxValue={maxVal}
-                          nextCost={nextCost}
-                          locked={isLocked}
-                          affinityMultiplier={affinityMult}
-                          onChange={value => handleAttributeChange(attribute.id, value)}
-                          onLockToggle={() => handleLockToggle(attribute.id)}
-                          totalSpent={totalSpent}
-                          totalPoints={totalPoints}
-                          budget={mentalBudget}
-                          spentInCategory={mentalSpent}
-                          index={index}
-                        />
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
+            <div className="md:col-span-7 flex flex-wrap items-center gap-1.5 justify-end">
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground mr-1">Identity:</span>
+              {SPEC_OPTIONS.map((sp) => {
+                const active = selectedSpecialization === sp.id;
+                return (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    onClick={() => handleSpecializationChange(sp.id)}
+                    className={cn(
+                      'rounded-full px-3 py-1 text-xs font-medium border transition-all cursor-pointer',
+                      active
+                        ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-300 shadow-sm'
+                        : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:text-foreground hover:bg-white/[0.08]'
+                    )}
+                  >
+                    {sp.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Unlock Hint Toast */}
-      <AnimatePresence>
-        {showUnlockHint && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="fixed bottom-36 left-1/2 -translate-x-1/2 z-50 glass-card border-primary/30 p-3 rounded-lg shadow-xl text-sm text-muted-foreground"
-          >
-            {showUnlockHint}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Budget HUD - shown while the stats card is scrolled away */}
-      <AnimatePresence>
-        {!statsVisible && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className={cn(
-              'fixed bottom-20 left-4 z-40 flex items-center gap-2 rounded-xl border px-3 py-2 shadow-2xl backdrop-blur-md',
-              isOverBudget
-                ? 'border-destructive/40 bg-destructive/10 text-destructive'
-                : 'border-primary/30 bg-background/60 text-primary'
-            )}
-          >
-            {isOverBudget ? <AlertTriangle className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-            <div className="leading-tight">
-              <p className="text-sm font-medium">{Math.max(0, remainingPoints)} budget remaining</p>
-              <p className="text-[10px] text-muted-foreground">
-                {totalSpent} / {totalPoints} spent
-              </p>
+        {/* Preset Strip */}
+        <div className="rounded-2xl border border-white/10 bg-card/50 backdrop-blur-xl p-4">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Sparkles className="h-3.5 w-3.5 text-emerald-400" /> Management Archetypes
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {showPresetApplied && (
+              <Badge variant="outline" className="text-[11px] border-emerald-500/40 text-emerald-400">
+                Applied {showPresetApplied}
+              </Badge>
+            )}
+          </div>
+          <ManagementStylePresets
+            styles={MANAGEMENT_STYLES}
+            activeStyle={managementStyle}
+            lockedAttributes={localLocked}
+            onApply={handlePresetApply}
+          />
+        </div>
 
-      {/* Floating action dock - glassmorphic, fixed bottom right so the list gets the viewport */}
-      <div className="fixed bottom-20 right-4 z-40 flex items-center gap-1.5 rounded-xl border border-border/60 bg-background/60 p-1.5 shadow-2xl backdrop-blur-md">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleClearAll}
-          disabled={totalAllocated === 0}
-          className="text-destructive hover:text-destructive"
-        >
-          <RotateCcw className="h-4 w-4 mr-1.5" />
-          Clear All
-        </Button>
-        <Button variant="ghost" size="sm" onClick={handleUnlockAll} disabled={localLocked.length === 0}>
-          <Unlock className="h-4 w-4 mr-1.5" />
-          Unlock
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleLockAll}
-          disabled={localLocked.length === ATTRIBUTE_DEFINITIONS.filter(isAttributeAvailable).length}
-        >
-          <Lock className="h-4 w-4 mr-1.5" />
-          Lock
-        </Button>
-        <Button variant="outline" size="sm" onClick={handleRedistribute}>
-          <ArrowLeftRight className="h-4 w-4 mr-1.5" />
-          Redistribute
-        </Button>
+        {/* Two-Column Frosted Glass Attribute Grid */}
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="rounded-3xl border border-white/10 bg-card/55 backdrop-blur-xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div>
+                <h3 className="font-display text-lg font-bold">Coaching Attributes</h3>
+                <p className="text-xs text-muted-foreground">On-pitch training, tactics &amp; technical mastery</p>
+              </div>
+              <Badge variant="outline" className="font-num border-emerald-500/30 text-emerald-400">
+                {coachingSpent} / {coachingBudget} pts
+              </Badge>
+            </div>
+            {renderAttrList(coachingAttrs, coachingBudget, coachingSpent)}
+          </div>
+
+          <div className="rounded-3xl border border-white/10 bg-card/55 backdrop-blur-xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div>
+                <h3 className="font-display text-lg font-bold">Mental &amp; Leadership</h3>
+                <p className="text-xs text-muted-foreground">Man-management, motivation, scouting &amp; discipline</p>
+              </div>
+              <Badge variant="outline" className="font-num border-sky-500/30 text-sky-400">
+                {mentalSpent} / {mentalBudget} pts
+              </Badge>
+            </div>
+            {renderAttrList(mentalAttrs, mentalBudget, mentalSpent)}
+          </div>
+        </div>
       </div>
     </div>
   );

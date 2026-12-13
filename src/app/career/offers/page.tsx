@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Briefcase, CheckCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useCareerSession } from '@/lib/useCareer';
+import { useGameStore } from '@/store';
 import { formatCurrency } from '@/lib/formatters';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -37,7 +38,24 @@ export default function JobOffersPage() {
     if (!careerId) return;
     try {
       const res = await api.applyForJob(careerId, v.id);
-      setMsg(`Appointed as manager of ${res.club_name}!`);
+      setMsg(`Appointed as manager of ${res.club_name}! Switching club & theme...`);
+      // Sync frontend store with the new club while preserving manager profile & career history
+      const store = useGameStore.getState();
+      const matchedClub =
+        store.clubs.find((c) => c.id === res.club_id || c.name.toLowerCase() === String(res.club_name || '').toLowerCase()) ||
+        (res.club_id
+          ? {
+              ...(store.club || {}),
+              id: res.club_id,
+              name: res.club_name,
+              shortName: String(res.club_name || 'CLB').slice(0, 3).toUpperCase(),
+              reputation: v.club_reputation || 75,
+            }
+          : null);
+      if (matchedClub) {
+        store.actions.selectClub(matchedClub as any);
+        await store.actions.refreshSquad().catch(() => {});
+      }
       load();
     } catch (e: any) {
       setMsg(e?.message || 'Application rejected');

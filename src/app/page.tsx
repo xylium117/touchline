@@ -22,6 +22,7 @@ import { useGameStore } from '@/store';
 import { formatDate, formatCurrency } from '@/lib/formatters';
 import { NextFixtureCard, LastResultCard, FormGuideCard } from '@/components/dashboard/MatchCards';
 import { ClubOverviewCard, NotificationsCard, QuickActionsCard } from '@/components/dashboard/SidebarCards';
+import { AiSuggestionsCard } from '@/components/intelligence/AiSuggestionsCard';
 import { useRouter } from 'next/navigation';
 import { ClubLogo } from '@/components/club/ClubLogo';
 import { ClubPageHero, GlassMetricTile, GlassPanel, ClubButton } from '@/components/ui/TouchlineShell';
@@ -33,7 +34,6 @@ const QUICK_ROUTES = [
   { label: 'Live Match', href: '/matches', icon: Play },
   { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight },
   { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-  { label: 'AI Center', href: '/intelligence', icon: Brain },
 ];
 
 export default function DashboardPage() {
@@ -326,6 +326,7 @@ export default function DashboardPage() {
           className="lg:col-span-4 space-y-6"
         >
           <ClubOverviewCard club={effectiveClub} />
+          <AiSuggestionsCard context="overview" />
           <NotificationsCard notifications={notifications} unreadCount={unreadNotifications} />
           <QuickActionsCard />
         </motion.div>

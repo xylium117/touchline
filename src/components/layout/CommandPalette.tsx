@@ -43,7 +43,6 @@ const ROUTES = [
   { label: 'Training & Development', href: '/training', group: 'Team', icon: Dumbbell },
   { label: 'Matches & Live Hattrk', href: '/matches', group: 'Matchday', icon: Calendar },
   { label: 'Football Analytics', href: '/analytics', group: 'Matchday', icon: BarChart3 },
-  { label: 'AI Intelligence Center', href: '/intelligence', group: 'Matchday', icon: Brain },
   { label: 'Transfers', href: '/transfers', group: 'Club', icon: ShoppingBag },
   { label: 'Global Transfer Market', href: '/world/transfers', group: 'World', icon: ShoppingBag },
   { label: 'Contracts', href: '/career/contract', group: 'Club', icon: FileText },

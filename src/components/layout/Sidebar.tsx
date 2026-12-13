@@ -33,7 +33,6 @@ const SIDEBAR_SECTIONS = [
       { name: 'Tactics', href: '/tactics', icon: Target },
       { name: 'Matches', href: '/matches', icon: Calendar },
       { name: 'Analytics', href: '/analytics', icon: BarChart3 },
-      { name: 'AI Intelligence', href: '/intelligence', icon: Brain },
       { name: 'Transfers', href: '/transfers', icon: ShoppingBag },
       { name: 'Training', href: '/training', icon: Dumbbell },
       { name: 'Staff', href: '/staff', icon: Briefcase },

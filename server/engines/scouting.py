@@ -61,11 +61,38 @@ class ScoutingEngine(SimulationEngine):
 
     def _build_report(self, scope: str, target: str) -> Dict[str, Any]:
         if scope == "player":
-            p = self.db.fetch_one("SELECT id, full_name, position, overall, potential, value FROM players WHERE id = ? OR full_name LIKE ?", (target, f"%{target}%"))
+            p = self.db.fetch_one("SELECT id, full_name, position, age, overall, potential, value FROM players WHERE id = ? OR full_name LIKE ?", (target, f"%{target}%"))
             if p:
                 return {"recommended": p["overall"] >= 72, "player": p}
+        # Support structured JSON demands (position, maxAge, minOvr, maxValue, nationality)
+        if scope == "demands":
+            try:
+                d = json.loads(target) if isinstance(target, str) and target.strip().startswith("{") else {}
+            except Exception:
+                d = {}
+            where = ["retired = 0"]
+            params: List[Any] = []
+            if d.get("position") and d["position"] != "all":
+                where.append("position = ?")
+                params.append(d["position"])
+            if d.get("maxAge"):
+                where.append("age <= ?")
+                params.append(int(d["maxAge"]))
+            if d.get("minOvr"):
+                where.append("overall >= ?")
+                params.append(int(d["minOvr"]))
+            if d.get("maxValue"):
+                where.append("value <= ?")
+                params.append(int(d["maxValue"]))
+            if d.get("nationality"):
+                where.append("nationality LIKE ?")
+                params.append(f"%{d['nationality']}%")
+            sql = f"SELECT id, full_name, nationality, position, age, overall, potential, value FROM players WHERE {' AND '.join(where)} ORDER BY potential DESC, overall DESC LIMIT 12"
+            players = self.db.fetch_all(sql, tuple(params))
+            return {"candidates": players, "demands": d, "summary": f"Scout network found {len(players)} matching players"}
+
         players = self.db.fetch_all(
-            "SELECT id, full_name, position, age, overall, potential, value FROM players WHERE retired = 0 AND (nationality LIKE ? OR position = ?) ORDER BY overall DESC LIMIT 8",
+            "SELECT id, full_name, nationality, position, age, overall, potential, value FROM players WHERE retired = 0 AND (nationality LIKE ? OR position = ?) ORDER BY overall DESC LIMIT 8",
             (f"%{target}%", target),
         )
         return {"candidates": players, "summary": f"Found {len(players)} notable targets for {target}"}

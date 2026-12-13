@@ -61,6 +61,11 @@ class TransferMarketEngine(SimulationEngine):
             raise ValueError("Buying club not found")
 
         effective_fee = 0 if (not player["club_id"] or transfer_type == "free") else int(fee)
+        # Enforce Summer (Jul-Aug) and Winter (Jan) transfer windows for club-to-club transfers
+        if effective_fee > 0 and transfer_type != "free":
+            month = int(sim_date[5:7]) if len(sim_date) >= 7 else 7
+            if month not in (1, 7, 8):
+                raise ValueError("Transfer window is currently closed (open July–August and January). Only free agents can be signed now.")
         if effective_fee > int(buyer["transfer_budget"]):
             raise ValueError("Insufficient transfer budget for this offer")
 
@@ -266,30 +271,56 @@ class TransferMarketEngine(SimulationEngine):
         weekly_wage: int,
         contract_years: int = 4,
         squad_role: str = "First Team",
+        signing_bonus: int = 0,
+        agent_fee: int = 0,
+        release_clause: Optional[int] = None,
     ) -> Dict[str, Any]:
-        """Stage 3: Player evaluates personal terms (wage, role, club reputation) before medical & completion."""
+        """Stage 3: Stricter personal terms — wage, squad role, agent fee, signing bonus, and release clause demands."""
         tr = self.db.fetch_one("SELECT * FROM transfers WHERE id = ?", (transfer_id,))
         if not tr:
             raise ValueError("Transfer not found")
         player = self.db.fetch_one("SELECT * FROM players WHERE id = ?", (tr["player_id"],))
-        buyer = self.db.fetch_one("SELECT reputation FROM clubs WHERE id = ?", (tr["to_club_id"],))
+        buyer = self.db.fetch_one("SELECT reputation, balance FROM clubs WHERE id = ?", (tr["to_club_id"],))
         if not player or not buyer:
             raise ValueError("Player or buyer missing")
 
-        min_wage = int(int(player["wage"]) * BALANCING.personal_terms_wage_ratio)
+        ovr = int(player["overall"])
+        base_wage = int(player["wage"])
+        rep_gap = max(0, ovr - int(buyer["reputation"]))
+        min_wage = int(base_wage * max(1.15, BALANCING.personal_terms_wage_ratio + rep_gap * 0.015))
+        min_agent_fee = int(max(50_000, int(tr["fee"] or player["value"] or 500_000) * 0.05))
+        min_signing_bonus = int(min_wage * 6)
+        role_rank = {"Prospect": 1, "Impact Sub": 2, "Rotation": 3, "First Team": 4, "Key Player": 5}
+        required_role = "Key Player" if ovr >= 84 else ("First Team" if ovr >= 76 else "Rotation")
+
+        rejections = []
         if weekly_wage < min_wage:
+            rejections.append(f"Wage too low (demands at least {min_wage:,}/wk)")
+        if role_rank.get(squad_role, 3) < role_rank[required_role]:
+            rejections.append(f"Demands at least '{required_role}' squad status")
+        if agent_fee < int(min_agent_fee * 0.8) and tr["fee"] and int(tr["fee"]) > 0:
+            rejections.append(f"Agent demands at least {min_agent_fee:,} agent fee")
+        if signing_bonus < int(min_signing_bonus * 0.5) and ovr >= 78:
+            rejections.append(f"Player demands at least {min_signing_bonus:,} signing-on bonus")
+        if ovr >= 82 and rep_gap >= 5 and (not release_clause or release_clause > int(player["value"]) * 3):
+            rejections.append("Agent insists on a reasonable release clause")
+
+        if rejections:
             with self.db.transaction():
                 self.db.execute(
                     "UPDATE transfers SET stage = 'personal_terms', wage_offer = ?, player_decision_reason = ? WHERE id = ?",
-                    (weekly_wage, f"Wage below expectation (minimum {min_wage:,}/wk)", transfer_id),
+                    (weekly_wage, " · ".join(rejections), transfer_id),
                 )
             return self.db.fetch_one("SELECT * FROM transfers WHERE id = ?", (transfer_id,))
 
         with self.db.transaction():
             self.db.execute(
-                "UPDATE transfers SET stage = 'completed', wage_offer = ?, contract_years = ?, player_decision_reason = 'Personal terms agreed' WHERE id = ?",
+                "UPDATE transfers SET stage = 'completed', wage_offer = ?, contract_years = ?, player_decision_reason = 'Personal terms & agent demands agreed' WHERE id = ?",
                 (weekly_wage, contract_years, transfer_id),
             )
+            total_fees = int(signing_bonus) + int(agent_fee)
+            if total_fees > 0:
+                self.db.execute("UPDATE clubs SET balance = balance - ? WHERE id = ?", (total_fees, tr["to_club_id"]))
         completed = self.complete_transfer(career_id, sim_date, transfer_id)
         with self.db.transaction():
             self.db.execute("UPDATE players SET squad_role = ? WHERE id = ?", (squad_role, player["id"]))

@@ -109,8 +109,8 @@ export const api = {
   // Staff
   getStaffOverview: (careerId: string, role = 'all') =>
     request<{ currentStaff: any[]; availableStaff: any[] }>(`/careers/${careerId}/staff`, { params: { role } }),
-  hireStaff: (careerId: string, staffId: string, weeklyWage: number, years = 3) =>
-    request<any>(`/careers/${careerId}/staff/hire`, { method: 'POST', body: JSON.stringify({ staffId, weeklyWage, years }) }),
+  hireStaff: (careerId: string, staffId: string, weeklyWage: number, years = 3, offeredRole?: string) =>
+    request<any>(`/careers/${careerId}/staff/hire`, { method: 'POST', body: JSON.stringify({ staffId, weeklyWage, years, offeredRole }) }),
   releaseStaff: (careerId: string, staffId: string) =>
     request<any>(`/careers/${careerId}/staff/${encodeURIComponent(staffId)}`, { method: 'DELETE' }),
   assignStaff: (careerId: string, staffId: string, assignment: string) =>
@@ -174,8 +174,12 @@ export const api = {
     request<any>(`/careers/${careerId}/transfers/enquire`, { method: 'POST', body: JSON.stringify({ playerId }) }),
   counterTransferOffer: (careerId: string, transferId: string, fee: number) =>
     request<any>(`/careers/${careerId}/transfers/${encodeURIComponent(transferId)}/counter`, { method: 'POST', body: JSON.stringify({ fee }) }),
-  submitPersonalTerms: (careerId: string, transferId: string, data: { weeklyWage: number; contractYears?: number; squadRole?: string }) =>
+  submitPersonalTerms: (careerId: string, transferId: string, data: { weeklyWage: number; contractYears?: number; squadRole?: string; signingBonus?: number; agentFee?: number; releaseClause?: number }) =>
     request<any>(`/careers/${careerId}/transfers/${encodeURIComponent(transferId)}/personal-terms`, { method: 'POST', body: JSON.stringify(data) }),
+  getScoutingAssignments: (careerId: string) =>
+    request<any>(`/careers/${careerId}/scouting/assignments`),
+  createScoutingAssignment: (careerId: string, data: { scoutId: string; position?: string; maxAge?: number; minOvr?: number; maxValue?: number; nationality?: string }) =>
+    request<any>(`/careers/${careerId}/scouting/assignments`, { method: 'POST', body: JSON.stringify(data) }),
 
   getBoard: (careerId: string) => request<any>(`/careers/${careerId}/board`),
   requestBoardAction: (careerId: string, requestType: string) =>
@@ -242,8 +246,15 @@ export const api = {
     request<{ nationalTeams: any[] }>(`/careers/${careerId}/world/national-teams`),
   startLiveMatch: (careerId: string, fixtureId?: string) =>
     request<any>(`/sim/${careerId}/matches/live/start`, { method: 'POST', body: JSON.stringify({ fixtureId }) }),
-  stepLiveMatch: (careerId: string, sessionId: string, minutes = 5) =>
-    request<any>(`/sim/${careerId}/matches/live/${encodeURIComponent(sessionId)}/step`, { method: 'POST', body: JSON.stringify({ minutes }) }),
+  simulateNextMatch: (careerId: string, fixtureId?: string) =>
+    request<any>(`/sim/${careerId}/matches/sim-next`, { method: 'POST', body: JSON.stringify({ fixtureId }) }),
+  arrangeFriendly: (careerId: string, opponentClubId: string, matchDate?: string) => {
+    const qs = new URLSearchParams({ opponentClubId });
+    if (matchDate) qs.set('matchDate', matchDate);
+    return request<any>(`/careers/${careerId}/friendlies/arrange?${qs.toString()}`, { method: 'POST' });
+  },
+  stepLiveMatch: (careerId: string, sessionId: string, minutes = 5, until?: 'ht' | 'ft') =>
+    request<any>(`/sim/${careerId}/matches/live/${encodeURIComponent(sessionId)}/step`, { method: 'POST', body: JSON.stringify({ minutes, until }) }),
   changeLiveTactics: (careerId: string, sessionId: string, patch: { side?: string; formation?: string; mentality?: string; pressingTrigger?: string; passingDirectness?: string }) =>
     request<any>(`/sim/${careerId}/matches/live/${encodeURIComponent(sessionId)}/tactics`, { method: 'POST', body: JSON.stringify(patch) }),
   makeLiveSubstitution: (careerId: string, sessionId: string, data: { side?: string; playerOut: string; playerIn: string }) =>

@@ -21,6 +21,7 @@ import { formatCurrency } from '@/lib/formatters';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { TransferNegotiationModal } from '@/components/negotiations/TransferNegotiationModal';
+import { AiSuggestionsCard } from '@/components/intelligence/AiSuggestionsCard';
 import {
   ClubPageHero,
   GlassMetricTile,
@@ -36,15 +37,24 @@ export default function TransfersPage() {
   const [loading, setLoading] = React.useState(true);
   const [actionMsg, setActionMsg] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState('');
-  const [activeTab, setActiveTab] = React.useState<'shortlist' | 'free' | 'history' | 'expiring'>('shortlist');
+  const [activeTab, setActiveTab] = React.useState<'shortlist' | 'scouting' | 'free' | 'history' | 'expiring'>('shortlist');
   const [negotiatingPlayer, setNegotiatingPlayer] = React.useState<any>(null);
+  const [scoutingData, setScoutingData] = React.useState<{ scouts: any[]; assignments: any[] }>({ scouts: [], assignments: [] });
+  const [scoutForm, setScoutForm] = React.useState({ scoutId: '', position: 'all', maxAge: '24', minOvr: '72', nationality: '' });
 
   const load = React.useCallback(async () => {
     if (!careerId) return;
     setLoading(true);
     try {
-      const res = await api.getTransfersOverview(careerId);
+      const [res, sc] = await Promise.all([
+        api.getTransfersOverview(careerId),
+        api.getScoutingAssignments(careerId).catch(() => ({ scouts: [], assignments: [] })),
+      ]);
       setData(res);
+      setScoutingData(sc);
+      if (sc.scouts?.length && !scoutForm.scoutId) {
+        setScoutForm((prev) => ({ ...prev, scoutId: sc.scouts[0].id }));
+      }
     } catch (e: any) {
       setActionMsg(e?.message || 'Failed to load transfers');
     } finally {
@@ -55,6 +65,23 @@ export default function TransfersPage() {
   React.useEffect(() => {
     load();
   }, [load]);
+
+  const handleCreateScoutAssignment = async () => {
+    if (!careerId || !scoutForm.scoutId) return;
+    try {
+      await api.createScoutingAssignment(careerId, {
+        scoutId: scoutForm.scoutId,
+        position: scoutForm.position,
+        maxAge: scoutForm.maxAge ? Number(scoutForm.maxAge) : undefined,
+        minOvr: scoutForm.minOvr ? Number(scoutForm.minOvr) : undefined,
+        nationality: scoutForm.nationality || undefined,
+      });
+      setActionMsg('Scout dispatched with your recruitment brief!');
+      load();
+    } catch (e: any) {
+      setActionMsg(e?.message || 'Failed to dispatch scout');
+    }
+  };
 
   const handleRemoveShortlist = async (playerId: string) => {
     if (!careerId) return;
@@ -159,6 +186,8 @@ export default function TransfersPage() {
         />
       </div>
 
+      <AiSuggestionsCard context="transfers" />
+
       <div className="flex flex-wrap items-center justify-between gap-4">
         <GlassTabBar
           layoutId="transfers-tab-pill"
@@ -166,6 +195,7 @@ export default function TransfersPage() {
           onChange={setActiveTab}
           tabs={[
             { id: 'shortlist', label: 'Shortlist', badge: shortlist.length },
+            { id: 'scouting', label: 'Scouting Network', badge: scoutingData.assignments.length },
             { id: 'free', label: 'Free Agents', badge: freeAgents.length },
             { id: 'history', label: 'Deals & Activity', badge: transfers.length },
             { id: 'expiring', label: 'Expiring Contracts', badge: expiring.length },
@@ -181,6 +211,82 @@ export default function TransfersPage() {
           />
         </div>
       </div>
+
+      {activeTab === 'scouting' && (
+        <div className="space-y-4">
+          <GlassPanel title="Dispatch Scout Assignment" subtitle="Assign a club scout to search for players matching your criteria">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 items-end">
+              <div>
+                <label className="text-[11px] text-muted-foreground block mb-1">Scout</label>
+                <select
+                  value={scoutForm.scoutId}
+                  onChange={(e) => setScoutForm({ ...scoutForm, scoutId: e.target.value })}
+                  className="h-9 w-full rounded-xl border border-white/15 bg-card/80 px-2.5 text-xs"
+                >
+                  {scoutingData.scouts.map((s: any) => (
+                    <option key={s.id} value={s.id}>{s.full_name} (Scout {s.attributes?.scouting ?? 12})</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground block mb-1">Position</label>
+                <select
+                  value={scoutForm.position}
+                  onChange={(e) => setScoutForm({ ...scoutForm, position: e.target.value })}
+                  className="h-9 w-full rounded-xl border border-white/15 bg-card/80 px-2.5 text-xs"
+                >
+                  {['all', 'GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LW', 'RW', 'ST'].map((pos) => (
+                    <option key={pos} value={pos}>{pos === 'all' ? 'Any Pos' : pos}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground block mb-1">Max Age</label>
+                <Input type="number" value={scoutForm.maxAge} onChange={(e) => setScoutForm({ ...scoutForm, maxAge: e.target.value })} className="h-9 text-xs font-num" />
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground block mb-1">Min OVR</label>
+                <Input type="number" value={scoutForm.minOvr} onChange={(e) => setScoutForm({ ...scoutForm, minOvr: e.target.value })} className="h-9 text-xs font-num" />
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground block mb-1">Nation (opt.)</label>
+                <Input placeholder="e.g. Brazil" value={scoutForm.nationality} onChange={(e) => setScoutForm({ ...scoutForm, nationality: e.target.value })} className="h-9 text-xs" />
+              </div>
+              <ClubButton size="sm" onClick={handleCreateScoutAssignment} disabled={!scoutForm.scoutId}>
+                Dispatch Scout
+              </ClubButton>
+            </div>
+          </GlassPanel>
+
+          <div className="space-y-3">
+            {scoutingData.assignments.map((a: any) => (
+              <GlassPanel key={a.id} contentClassName="p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display font-semibold text-sm">{a.report?.summary || `Assignment (${a.scope})`}</span>
+                  <Badge variant="outline" className="capitalize border-white/15 font-num">
+                    {a.status} · {Math.round(a.progress || 0)}%
+                  </Badge>
+                </div>
+                {a.report?.candidates?.length > 0 && (
+                  <div className="grid gap-2 sm:grid-cols-2 pt-2">
+                    {a.report.candidates.slice(0, 6).map((c: any) => (
+                      <div key={c.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs">
+                        <div>
+                          <span className="font-semibold">{c.full_name}</span>{' '}
+                          <span className="text-muted-foreground">({c.position}, {c.age}y, {c.overall} OVR)</span>
+                        </div>
+                        <ClubButton size="sm" variant="glass" onClick={() => setNegotiatingPlayer(c)}>
+                          Bid
+                        </ClubButton>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </GlassPanel>
+            ))}
+          </div>
+        </div>
+      )}
 
       {activeTab === 'shortlist' && (
         <div className="space-y-3">

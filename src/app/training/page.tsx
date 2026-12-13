@@ -14,6 +14,7 @@ import {
   ClubButton,
   GlassEmptyState,
 } from '@/components/ui/TouchlineShell';
+import { AiSuggestionsCard } from '@/components/intelligence/AiSuggestionsCard';
 
 const CATEGORIES = ['technical', 'tactical', 'physical', 'mental', 'goalkeeping', 'match_prep', 'recovery', 'rest'];
 const INTENSITIES = ['light', 'medium', 'heavy'];
@@ -138,6 +139,8 @@ export default function TrainingPage() {
           {msg}
         </div>
       )}
+
+      <AiSuggestionsCard context="training" />
 
       <GlassTabBar
         layoutId="training-tab-pill"

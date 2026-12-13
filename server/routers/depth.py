@@ -44,6 +44,9 @@ class PersonalTermsRequest(BaseModel):
     weeklyWage: int
     contractYears: int = 4
     squadRole: str = "First Team"
+    signingBonus: int = 0
+    agentFee: int = 0
+    releaseClause: Optional[int] = None
 
 
 class BoardRequestBody(BaseModel):
@@ -160,7 +163,8 @@ async def submit_personal_terms(career_id: str, transfer_id: str, req: PersonalT
         orch = SimulationOrchestrator(career_id)
         meta = orch.db.fetch_one("SELECT current_date FROM career_meta LIMIT 1")
         return orch.transfers.submit_personal_terms(
-            career_id, meta["current_date"], transfer_id, req.weeklyWage, req.contractYears, req.squadRole
+            career_id, meta["current_date"], transfer_id, req.weeklyWage, req.contractYears, req.squadRole,
+            signing_bonus=req.signingBonus, agent_fee=req.agentFee, release_clause=req.releaseClause,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -192,9 +196,19 @@ async def adjust_budget_split(career_id: str, req: BudgetSplitRequest):
     if not club:
         raise HTTPException(status_code=404, detail="Club not found")
     delta = int(req.transferToWageDelta)
-    if delta > int(club["transfer_budget"]):
-        raise HTTPException(status_code=400, detail="Insufficient transfer budget")
-    weekly_wage_delta = int(delta / 52)
+    if delta == 0:
+        raise HTTPException(status_code=400, detail="Nothing to reallocate")
+    weekly_wage_delta = int(round(delta / 52))
+    if delta > 0 and delta > int(club["transfer_budget"]):
+        raise HTTPException(status_code=400, detail="Insufficient transfer budget to move into wages")
+    if delta < 0:
+        committed = int(db.fetch_one("SELECT COALESCE(SUM(wage),0) AS w FROM players WHERE club_id = ?", (cid,))["w"])
+        committed += int(db.fetch_one("SELECT COALESCE(SUM(wage),0) AS w FROM staff WHERE club_id = ?", (cid,))["w"])
+        if int(club["wage_budget"]) + weekly_wage_delta < committed:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot cut wage budget below committed wages ({committed:,}/wk). Release or sell players first.",
+            )
     if int(club["wage_budget"]) + weekly_wage_delta < 10_000:
         raise HTTPException(status_code=400, detail="Wage budget cannot drop below 10,000/wk")
     with db.transaction():
@@ -203,6 +217,80 @@ async def adjust_budget_split(career_id: str, req: BudgetSplitRequest):
             (delta, weekly_wage_delta, cid),
         )
     return db.fetch_one("SELECT balance, transfer_budget, wage_budget FROM clubs WHERE id = ?", (cid,))
+
+
+@router.post("/friendlies/arrange")
+async def arrange_friendly(career_id: str, opponentClubId: str, matchDate: Optional[str] = None):
+    """Schedule a preseason or mid-season club friendly."""
+    from datetime import date, timedelta
+    import uuid
+
+    db = get_career_db(career_id)
+    meta = db.fetch_one("SELECT user_club_id, current_date, current_season FROM career_meta LIMIT 1")
+    cid = meta["user_club_id"]
+    opp = db.fetch_one("SELECT id, name FROM clubs WHERE id = ?", (opponentClubId,))
+    if not opp or opp["id"] == cid:
+        raise HTTPException(status_code=400, detail="Select a valid opponent club")
+    d = matchDate or (date.fromisoformat(meta["current_date"][:10]) + timedelta(days=4)).isoformat()
+    fid = f"fix_friendly_{uuid.uuid4().hex[:8]}"
+    with db.transaction():
+        db.execute(
+            """INSERT OR IGNORE INTO competitions (id, name, comp_type, nation, reputation, prize_pool)
+               VALUES ('friendly', 'Club Friendly', 'friendly', 'International', 40, 0)"""
+        )
+        db.execute(
+            """INSERT INTO fixtures
+               (id, competition_id, season_id, round_name, matchday, date, home_club_id, away_club_id, status, leg)
+               VALUES (?, 'friendly', ?, 'Preseason Friendly', 0, ?, ?, ?, 'scheduled', 1)""",
+            (fid, meta["current_season"], d, cid, opp["id"]),
+        )
+    return {"fixtureId": fid, "opponent": opp["name"], "date": d, "competition": "Club Friendly"}
+
+
+class ScoutDemandRequest(BaseModel):
+    scoutId: str
+    position: str = "all"
+    maxAge: Optional[int] = None
+    minOvr: Optional[int] = None
+    maxValue: Optional[int] = None
+    nationality: Optional[str] = None
+
+
+@router.get("/scouting/assignments")
+async def get_scouting_assignments(career_id: str):
+    import json
+    orch = SimulationOrchestrator(career_id)
+    meta = orch.db.fetch_one("SELECT user_club_id FROM career_meta LIMIT 1")
+    cid = meta["user_club_id"]
+    staff = orch.staff.get_club_staff(cid)
+    scouts = [s for s in staff if s["role"] in ("scout", "chief_scout", "analyst")]
+    rows = orch.db.fetch_all(
+        "SELECT * FROM scouting_assignments WHERE club_id = ? ORDER BY started_date DESC LIMIT 25",
+        (cid,),
+    )
+    for r in rows:
+        try:
+            r["report"] = json.loads(r.get("report_json") or "{}")
+        except Exception:
+            r["report"] = {}
+    return {"scouts": scouts, "assignments": rows}
+
+
+@router.post("/scouting/assignments")
+async def create_scouting_assignment(career_id: str, req: ScoutDemandRequest):
+    import json
+    orch = SimulationOrchestrator(career_id)
+    meta = orch.db.fetch_one("SELECT user_club_id, current_date FROM career_meta LIMIT 1")
+    demands = {
+        "position": req.position,
+        "maxAge": req.maxAge,
+        "minOvr": req.minOvr,
+        "maxValue": req.maxValue,
+        "nationality": req.nationality,
+    }
+    return orch.scouting.create_assignment(
+        meta["user_club_id"], req.scoutId, "demands", json.dumps(demands), meta["current_date"]
+    )
 
 
 @router.get("/news")

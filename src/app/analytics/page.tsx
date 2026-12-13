@@ -1,7 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { Activity, BarChart3, BookOpen, Network, Target, Trophy, Users } from 'lucide-react';
+import { Activity, BarChart3, Network, Target, Trophy, Users } from 'lucide-react';
+import { Input } from '@/components/ui/Input';
+import { useGameStore } from '@/store';
 import { api } from '@/lib/api';
 import { useCareerSession } from '@/lib/useCareer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -14,6 +16,8 @@ import { ClubPageHero, GlassMetricTile } from '@/components/ui/TouchlineShell';
 
 export default function AnalyticsHubPage() {
   const { careerId, resolving } = useCareerSession();
+  const selectedLeagues = useGameStore((s) => s.selectedLeagues);
+  const storeClubs = useGameStore((s) => s.clubs);
   const [teamData, setTeamData] = React.useState<any>(null);
   const [teamAdvanced, setTeamAdvanced] = React.useState<any>(null);
   const [venue, setVenue] = React.useState<'all' | 'home' | 'away'>('all');
@@ -33,6 +37,7 @@ export default function AnalyticsHubPage() {
   const [playerB, setPlayerB] = React.useState<string>('');
   const [compareData, setCompareData] = React.useState<any[]>([]);
 
+  const [compareQuery, setCompareQuery] = React.useState('');
   const [leagues, setLeagues] = React.useState<any[]>([]);
   const [selectedLeague, setSelectedLeague] = React.useState<string>('');
   const [compData, setCompData] = React.useState<any>(null);
@@ -46,7 +51,7 @@ export default function AnalyticsHubPage() {
       api.getTeamAdvancedAnalytics(careerId, 'user', venue),
       api.searchMarketPlayers(careerId, { pageSize: '30' }),
       api.getWorldLeagues(careerId),
-      api.getAnalyticsMetrics(careerId, 'all'),
+      Promise.resolve({ metrics: [], categories: [] }),
       api.getFullTeamStats(careerId, 'user', venue),
       api.getFullClubOperationsStats(careerId, 'user'),
       api.getFullAllTimeRecords(careerId),
@@ -59,7 +64,16 @@ export default function AnalyticsHubPage() {
         setAllTimeRecs(recs);
         const recents = team?.recentMatches || [];
         if (recents.length > 0 && !selectedMatchId) setSelectedMatchId(recents[0].id);
-        const plist = market?.items || [];
+        const normalizedSelected = new Set((selectedLeagues || []).map((l) => l.trim().toLowerCase()));
+        const allowedClubNames = new Set(
+          storeClubs
+            .filter((c) => normalizedSelected.size === 0 || (c.league && normalizedSelected.has(c.league.trim().toLowerCase())))
+            .map((c) => c.name.trim().toLowerCase())
+        );
+        const rawList = market?.items || [];
+        const plist = normalizedSelected.size > 0
+          ? rawList.filter((p: any) => !p.club_name || allowedClubNames.has(String(p.club_name).trim().toLowerCase()))
+          : rawList;
         setPlayers(plist);
         if (plist.length >= 2 && !playerA) {
           setPlayerA(plist[0].id);
@@ -84,6 +98,28 @@ export default function AnalyticsHubPage() {
       setTacticalFeedback(fb);
     });
   }, [careerId, selectedMatchId]);
+
+  React.useEffect(() => {
+    if (!careerId || compareQuery.trim().length < 2) return;
+    const t = setTimeout(() => {
+      api.searchMarketPlayers(careerId, { q: compareQuery.trim(), pageSize: '25' }).then((r) => {
+        const normalizedSelected = new Set((selectedLeagues || []).map((l) => l.trim().toLowerCase()));
+        const allowedClubNames = new Set(
+          storeClubs
+            .filter((c) => normalizedSelected.size === 0 || (c.league && normalizedSelected.has(c.league.trim().toLowerCase())))
+            .map((c) => c.name.trim().toLowerCase())
+        );
+        const found = (r?.items || []).filter(
+          (p: any) => normalizedSelected.size === 0 || !p.club_name || allowedClubNames.has(String(p.club_name).trim().toLowerCase())
+        );
+        setPlayers((prev) => {
+          const ids = new Set(prev.map((p: any) => p.id));
+          return [...found.filter((p: any) => !ids.has(p.id)), ...prev];
+        });
+      });
+    }, 250);
+    return () => clearTimeout(t);
+  }, [careerId, compareQuery]);
 
   React.useEffect(() => {
     if (!careerId || !playerA) return;
@@ -142,11 +178,7 @@ export default function AnalyticsHubPage() {
       <Tabs defaultValue="team" className="space-y-4">
         <TabsList className="rounded-2xl border border-white/10 bg-card/55 backdrop-blur-xl p-1 h-auto flex-wrap">
           <TabsTrigger value="team"><BarChart3 className="mr-1.5 h-4 w-4" /> Team Analytics</TabsTrigger>
-          <TabsTrigger value="match"><Network className="mr-1.5 h-4 w-4" /> Match Centre & Pitch</TabsTrigger>
-          <TabsTrigger value="players"><Users className="mr-1.5 h-4 w-4" /> Player Comparison</TabsTrigger>
-          <TabsTrigger value="league"><Trophy className="mr-1.5 h-4 w-4" /> League xG & Leaders</TabsTrigger>
-          <TabsTrigger value="domains"><Activity className="mr-1.5 h-4 w-4" /> 16-Domain Deep Stats</TabsTrigger>
-          <TabsTrigger value="catalogue"><BookOpen className="mr-1.5 h-4 w-4" /> Metric Catalogue</TabsTrigger>
+          <TabsTrigger value="players"><Users className="mr-1.5 h-4 w-4" /> Player Compare</TabsTrigger>
         </TabsList>
 
         {/* TAB 1: TEAM ANALYTICS */}
@@ -210,7 +242,7 @@ export default function AnalyticsHubPage() {
               <SelectContent>
                 {(teamData?.recentMatches || []).map((m: any) => (
                   <SelectItem key={m.id} value={m.id}>
-                    {m.date} · {m.home_score}-{m.away_score} (xG {Number(m.home_xg).toFixed(2)}-{Number(m.away_xg).toFixed(2)})
+                    {m.date} Â· {m.home_score}-{m.away_score} (xG {Number(m.home_xg).toFixed(2)}-{Number(m.away_xg).toFixed(2)})
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -274,7 +306,7 @@ export default function AnalyticsHubPage() {
                     {(tacticalFeedback?.observations || []).length === 0 ? (
                       <p>No tactical observations recorded.</p>
                     ) : (
-                      tacticalFeedback.observations.map((obs: string, i: number) => <p key={i}>• {obs}</p>)
+                      tacticalFeedback.observations.map((obs: string, i: number) => <p key={i}>â€¢ {obs}</p>)
                     )}
                   </CardContent>
                 </Card>
@@ -285,14 +317,20 @@ export default function AnalyticsHubPage() {
 
         {/* TAB 3: PLAYER COMPARISON & PERCENTILES */}
         <TabsContent value="players" className="space-y-4">
-          <div className="flex flex-wrap gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <Input
+              placeholder="Search any player in the world to compare (name or club)..."
+              value={compareQuery}
+              onChange={(e) => setCompareQuery(e.target.value)}
+              className="w-[320px]"
+            />
             <Select value={playerA} onValueChange={setPlayerA}>
               <SelectTrigger className="w-[240px]"><SelectValue placeholder="Player A" /></SelectTrigger>
-              <SelectContent>{players.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name} ({p.position})</SelectItem>)}</SelectContent>
+              <SelectContent>{players.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name} ({p.position}{p.club_name ? ` · ${p.club_name}` : ''})</SelectItem>)}</SelectContent>
             </Select>
             <Select value={playerB} onValueChange={setPlayerB}>
               <SelectTrigger className="w-[240px]"><SelectValue placeholder="Player B" /></SelectTrigger>
-              <SelectContent>{players.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name} ({p.position})</SelectItem>)}</SelectContent>
+              <SelectContent>{players.map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name} ({p.position}{p.club_name ? ` · ${p.club_name}` : ''})</SelectItem>)}</SelectContent>
             </Select>
           </div>
 
@@ -305,7 +343,7 @@ export default function AnalyticsHubPage() {
                 </CardContent>
               </Card>
               <Card>
-                <CardHeader><CardTitle className="section-title">{pA.player.full_name} — Competition Percentiles</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="section-title">{pA.player.full_name} â€” Competition Percentiles</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                   <PercentileBar label="xG per 90" percentile={pA.percentiles?.xgPer90} rawValue={pA.per90?.xgPer90 || 0} />
                   <PercentileBar label="xA per 90" percentile={pA.percentiles?.xaPer90} rawValue={pA.per90?.xaPer90 || 0} />
@@ -404,40 +442,8 @@ export default function AnalyticsHubPage() {
           )}
         </TabsContent>
 
-        {/* TAB 6: CENTRALIZED METRIC CATALOGUE */}
-        <TabsContent value="catalogue" className="space-y-4">
-          <Select value={metricCategory} onValueChange={setMetricCategory}>
-            <SelectTrigger className="w-[240px]"><SelectValue placeholder="Filter by category" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              {metricCategories.map((c) => (
-                <SelectItem key={c} value={c} className="capitalize">{c.replace('_', ' ')}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <div className="grid gap-3 md:grid-cols-2">
-            {metrics
-              .filter((m) => metricCategory === 'all' || m.category === metricCategory)
-              .map((m) => (
-                <Card key={m.id}>
-                  <CardHeader className="flex flex-row items-center justify-between pb-1">
-                    <CardTitle className="text-sm font-semibold">{m.name}</CardTitle>
-                    <Badge variant={m.status === 'implemented' ? 'default' : 'secondary'}>
-                      {m.status === 'implemented' ? 'Implemented' : 'Unsupported'}
-                    </Badge>
-                  </CardHeader>
-                  <CardContent className="space-y-1 text-xs text-muted-foreground">
-                    <p>{m.description}</p>
-                    <div>Formula: <code className="text-foreground">{m.formula}</code></div>
-                    <div>Category: <span className="capitalize">{m.category}</span> · Unit: {m.unit} · Version: {m.version}</div>
-                    {m.limitations && <div className="text-warning">{m.limitations}</div>}
-                  </CardContent>
-                </Card>
-              ))}
-          </div>
-        </TabsContent>
       </Tabs>
     </div>
   );
 }
+

@@ -46,6 +46,9 @@ export function TransferNegotiationModal({
   const [years, setYears] = React.useState('4');
   const [sellOn, setSellOn] = React.useState(0);
   const [squadRole, setSquadRole] = React.useState('First Team');
+  const [signingBonus, setSigningBonus] = React.useState(100000);
+  const [agentFee, setAgentFee] = React.useState(150000);
+  const [releaseClause, setReleaseClause] = React.useState(0);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -113,6 +116,9 @@ export function TransferNegotiationModal({
         weeklyWage: wage,
         contractYears: Number(years),
         squadRole,
+        signingBonus,
+        agentFee,
+        releaseClause: releaseClause > 0 ? releaseClause : undefined,
       });
       setActiveTransfer(res);
       if (res.status === 'completed') onCompleted?.();
@@ -272,6 +278,21 @@ export function TransferNegotiationModal({
             </div>
           )}
 
+          <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Signing Bonus</Label>
+              <Input type="number" value={signingBonus} onChange={(e) => setSigningBonus(Math.max(0, Number(e.target.value)))} className="font-num h-9 text-xs" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Agent Fee</Label>
+              <Input type="number" value={agentFee} onChange={(e) => setAgentFee(Math.max(0, Number(e.target.value)))} className="font-num h-9 text-xs" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Release Clause</Label>
+              <Input type="number" value={releaseClause} onChange={(e) => setReleaseClause(Math.max(0, Number(e.target.value)))} placeholder="0 = None" className="font-num h-9 text-xs" />
+            </div>
+          </div>
+
           {!isFreeAgent && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -330,6 +351,21 @@ export function TransferNegotiationModal({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Signing Bonus</Label>
+              <Input type="number" value={signingBonus} onChange={(e) => setSigningBonus(Math.max(0, Number(e.target.value)))} className="font-num h-9 text-xs" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Agent Fee</Label>
+              <Input type="number" value={agentFee} onChange={(e) => setAgentFee(Math.max(0, Number(e.target.value)))} className="font-num h-9 text-xs" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Release Clause</Label>
+              <Input type="number" value={releaseClause} onChange={(e) => setReleaseClause(Math.max(0, Number(e.target.value)))} placeholder="0 = None" className="font-num h-9 text-xs" />
             </div>
           </div>
 

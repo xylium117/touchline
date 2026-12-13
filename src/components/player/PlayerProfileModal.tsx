@@ -1490,9 +1490,9 @@ export function PlayerProfileModal({ player, club, isOpen, onClose }: PlayerProf
           </div>
 
           {/* Navigation Tabs */}
-          <div className="px-6 border-b border-border bg-muted/30 shrink-0">
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="bg-transparent h-12 p-0 gap-6">
+          <div className="px-6 border-b border-white/10 bg-white/[0.02] shrink-0 overflow-x-auto custom-scrollbar">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full min-w-max">
+              <TabsList className="bg-transparent border-0 shadow-none h-12 p-0 gap-6">
                 <TabsTrigger
                   value="attributes"
                   className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-1 font-semibold text-xs tracking-wider uppercase"
@@ -1527,13 +1527,6 @@ export function PlayerProfileModal({ player, club, isOpen, onClose }: PlayerProf
                 >
                   <Smile className="h-3.5 w-3.5 mr-1.5" />
                   Morale & Dynamics
-                </TabsTrigger>
-                <TabsTrigger
-                  value="analytics"
-                  className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-1 font-semibold text-xs tracking-wider uppercase"
-                >
-                  <Activity className="h-3.5 w-3.5 mr-1.5" />
-                  Analytics
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -1789,50 +1782,104 @@ export function PlayerProfileModal({ player, club, isOpen, onClose }: PlayerProf
               </div>
             )}
 
-            {/* 6. BACKEND MATCH ANALYTICS */}
-            {activeTab === 'analytics' && (
-              <div className="space-y-6 animate-fade-in">
-                {!activeCareerId ? (
-                  <div className="rounded-xl border border-border/60 bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-                    Load or start a backend career to view simulated match analytics, shot maps, and per-90 percentiles.
-                  </div>
-                ) : !playerAnalytics || !playerAnalytics.totals || Number(playerAnalytics.totals.matches || 0) === 0 ? (
-                  <div className="rounded-xl border border-border/60 bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-                    No simulated match minutes recorded yet for this player in the active career. Simulate a match to populate real Hattrk shot maps and per-90 percentiles.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Shot Map (Simulated xG)</h4>
-                      <PitchMap mode="shots" shots={playerAnalytics.shotMap || []} />
-                    </div>
-                    <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-4">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Per-90 Percentile Profile</h4>
-                      <RadarChart
-                        labelA={player.lastName || player.fullName || 'Player'}
-                        axes={[
-                          { label: 'xG/90', valueA: Math.min(100, Math.round((playerAnalytics.per90?.xg || 0) * 120)) },
-                          { label: 'xA/90', valueA: Math.min(100, Math.round((playerAnalytics.per90?.xa || 0) * 150)) },
-                          { label: 'Shots', valueA: Math.min(100, Math.round((playerAnalytics.per90?.shots || 0) * 20)) },
-                          { label: 'Passes', valueA: Math.min(100, Math.round((playerAnalytics.per90?.passes || 0) * 1.4)) },
-                          { label: 'Tackles', valueA: Math.min(100, Math.round((playerAnalytics.per90?.tackles || 0) * 25)) },
-                          { label: 'Rating', valueA: Math.min(100, Math.round(((playerAnalytics.totals?.avg_rating || 6.5) - 5.0) * 25)) },
-                        ]}
-                      />
-                      <div className="space-y-2">
-                        <PercentileBar label="xG per 90" rawValue={Number((playerAnalytics.per90?.xg || 0).toFixed(2))} percentile={Math.min(99, Math.round((playerAnalytics.per90?.xg || 0) * 120))} />
-                        <PercentileBar label="xA per 90" rawValue={Number((playerAnalytics.per90?.xa || 0).toFixed(2))} percentile={Math.min(99, Math.round((playerAnalytics.per90?.xa || 0) * 150))} />
-                        <PercentileBar label="Key Passes / 90" rawValue={Number((playerAnalytics.per90?.keyPasses || 0).toFixed(2))} percentile={Math.min(99, Math.round((playerAnalytics.per90?.keyPasses || 0) * 35))} />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 2. FORM & SEASON STATS */}
+            {/* 2. FORM, MATCH STATS & ANALYTICS */}
             {activeTab === 'form' && (
               <div className="space-y-6 animate-fade-in">
+                {/* Live Simulated Match Stats Table (with horizontal scrollbar) */}
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="font-display font-bold text-base flex items-center gap-2">
+                        <Activity className="h-4 w-4" style={{ color: 'var(--club-primary)' }} />
+                        Simulated Match Statistics (Season)
+                      </h4>
+                      <p className="text-xs text-muted-foreground">
+                        Real Hattrk match engine totals &amp; per-90 metrics
+                      </p>
+                    </div>
+                    {playerAnalytics?.totals?.appearances > 0 && (
+                      <Badge variant="outline" className="font-num border-white/15">
+                        Avg Rating: {Number(playerAnalytics.totals.avgRating || 0).toFixed(2)}
+                      </Badge>
+                    )}
+                  </div>
+
+                  {!activeCareerId ? (
+                    <p className="text-xs text-muted-foreground">
+                      Start or load a backend career to record live Hattrk match statistics.
+                    </p>
+                  ) : !playerAnalytics?.totals || Number(playerAnalytics.totals.appearances || 0) === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      No simulated matches played yet this season. Play or simulate a match to populate live stats, shot map, and per-90 radar.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="w-full overflow-x-auto custom-scrollbar pb-2">
+                        <table className="w-full min-w-[720px] text-xs font-num">
+                          <thead>
+                            <tr className="border-b border-white/10 text-muted-foreground uppercase tracking-wider text-[10px]">
+                              <th className="py-2 px-2.5 text-left">Apps</th>
+                              <th className="py-2 px-2.5 text-right">Mins</th>
+                              <th className="py-2 px-2.5 text-right">Goals</th>
+                              <th className="py-2 px-2.5 text-right">Assists</th>
+                              <th className="py-2 px-2.5 text-right">xG</th>
+                              <th className="py-2 px-2.5 text-right">xA</th>
+                              <th className="py-2 px-2.5 text-right">Shots (OT)</th>
+                              <th className="py-2 px-2.5 text-right">Passes (Cmp)</th>
+                              <th className="py-2 px-2.5 text-right">Key P</th>
+                              <th className="py-2 px-2.5 text-right">Tackles</th>
+                              <th className="py-2 px-2.5 text-right">Int</th>
+                              <th className="py-2 px-2.5 text-right">Dist (km)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr className="text-sm font-semibold">
+                              <td className="py-2.5 px-2.5">{playerAnalytics.totals.appearances}</td>
+                              <td className="py-2.5 px-2.5 text-right">{playerAnalytics.totals.minutes}</td>
+                              <td className="py-2.5 px-2.5 text-right text-emerald-400">{playerAnalytics.totals.goals}</td>
+                              <td className="py-2.5 px-2.5 text-right text-sky-400">{playerAnalytics.totals.assists}</td>
+                              <td className="py-2.5 px-2.5 text-right">{Number(playerAnalytics.totals.xg || 0).toFixed(2)}</td>
+                              <td className="py-2.5 px-2.5 text-right">{Number(playerAnalytics.totals.xa || 0).toFixed(2)}</td>
+                              <td className="py-2.5 px-2.5 text-right">{playerAnalytics.totals.shots} ({playerAnalytics.totals.shotsOnTarget})</td>
+                              <td className="py-2.5 px-2.5 text-right">{playerAnalytics.totals.passes} ({playerAnalytics.totals.passesCompleted})</td>
+                              <td className="py-2.5 px-2.5 text-right">{playerAnalytics.totals.keyPasses}</td>
+                              <td className="py-2.5 px-2.5 text-right">{playerAnalytics.totals.tackles}</td>
+                              <td className="py-2.5 px-2.5 text-right">{playerAnalytics.totals.interceptions}</td>
+                              <td className="py-2.5 px-2.5 text-right">{Number(playerAnalytics.totals.distanceKm || 0).toFixed(1)}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
+                        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-2 overflow-x-auto">
+                          <h5 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Shot Map (Simulated xG)</h5>
+                          <PitchMap mode="shots" shots={playerAnalytics.shotMap || []} />
+                        </div>
+                        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
+                          <h5 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Per-90 Profile</h5>
+                          <RadarChart
+                            labelA={player.lastName || player.fullName || 'Player'}
+                            axes={[
+                              { label: 'xG/90', valueA: Math.min(100, Math.round((playerAnalytics.per90?.xgPer90 || 0) * 120)) },
+                              { label: 'xA/90', valueA: Math.min(100, Math.round((playerAnalytics.per90?.xaPer90 || 0) * 150)) },
+                              { label: 'Shots/90', valueA: Math.min(100, Math.round((playerAnalytics.per90?.shotsPer90 || 0) * 20)) },
+                              { label: 'Prog P', valueA: Math.min(100, Math.round((playerAnalytics.per90?.progPassesPer90 || 0) * 12)) },
+                              { label: 'Tackles', valueA: Math.min(100, Math.round((playerAnalytics.per90?.tacklesPer90 || 0) * 25)) },
+                              { label: 'Int', valueA: Math.min(100, Math.round((playerAnalytics.per90?.interceptionsPer90 || 0) * 28)) },
+                            ]}
+                          />
+                          <div className="space-y-2">
+                            <PercentileBar label="xG / 90" rawValue={Number(playerAnalytics.per90?.xgPer90 || 0)} percentile={playerAnalytics.percentiles?.xgPer90 ?? 50} />
+                            <PercentileBar label="xA / 90" rawValue={Number(playerAnalytics.per90?.xaPer90 || 0)} percentile={playerAnalytics.percentiles?.xaPer90 ?? 50} />
+                            <PercentileBar label="Prog. Passes / 90" rawValue={Number(playerAnalytics.per90?.progPassesPer90 || 0)} percentile={playerAnalytics.percentiles?.progPassesPer90 ?? 50} />
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
                 {/* 5-Match Form */}
                 <div className="rounded-xl border border-border/60 bg-muted/20 p-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">

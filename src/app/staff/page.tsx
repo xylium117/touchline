@@ -36,6 +36,8 @@ export default function StaffPage() {
   const [activeTab, setActiveTab] = React.useState<'current' | 'market'>('current');
   const [currentStaff, setCurrentStaff] = React.useState<any[]>([]);
   const [availableStaff, setAvailableStaff] = React.useState<any[]>([]);
+  const [clubRatings, setClubRatings] = React.useState<{ coaching: number; scouting: number; medical: number }>({ coaching: 60, scouting: 60, medical: 60 });
+  const [offeredRoles, setOfferedRoles] = React.useState<Record<string, string>>({});
   const [loading, setLoading] = React.useState(true);
   const [msg, setMsg] = React.useState<string | null>(null);
 
@@ -43,9 +45,10 @@ export default function StaffPage() {
     if (!careerId) return;
     setLoading(true);
     try {
-      const res = await api.getStaffOverview(careerId, roleFilter);
+      const res: any = await api.getStaffOverview(careerId, roleFilter);
       setCurrentStaff(res.currentStaff || []);
       setAvailableStaff(res.availableStaff || []);
+      if (res.clubRatings) setClubRatings(res.clubRatings);
     } catch (e: any) {
       setMsg(e?.message || 'Failed to load staff');
     } finally {
@@ -59,9 +62,10 @@ export default function StaffPage() {
 
   const handleHire = async (member: any) => {
     if (!careerId) return;
+    const roleToOffer = offeredRoles[member.id] || member.role;
     try {
-      await api.hireStaff(careerId, member.id, member.wage || 12000, 3);
-      setMsg(`Hired ${member.full_name} (${member.role})`);
+      await api.hireStaff(careerId, member.id, member.wage || 12000, 3, roleToOffer);
+      setMsg(`Hired ${member.full_name} as ${roleToOffer}`);
       load();
     } catch (e: any) {
       setMsg(e?.message || 'Failed to hire staff');
@@ -126,13 +130,27 @@ export default function StaffPage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <GlassMetricTile
-          label="Contracted Staff"
-          value={currentStaff.length}
-          subtext="Active club personnel"
+          label="Coaching Dept"
+          value={`${clubRatings.coaching}/100`}
+          subtext="Drives player development"
           icon={<Users className="h-5 w-5" />}
           delay={0.04}
+        />
+        <GlassMetricTile
+          label="Scouting Dept"
+          value={`${clubRatings.scouting}/100`}
+          subtext="Drives scouting accuracy"
+          icon={<Sparkles className="h-5 w-5" />}
+          delay={0.08}
+        />
+        <GlassMetricTile
+          label="Medical Dept"
+          value={`${clubRatings.medical}/100`}
+          subtext="Drives fatigue recovery"
+          icon={<Briefcase className="h-5 w-5" />}
+          delay={0.12}
         />
         <GlassMetricTile
           label="Weekly Staff Wages"
@@ -142,16 +160,9 @@ export default function StaffPage() {
               <span className="text-xs font-normal text-muted-foreground">/wk</span>
             </>
           }
-          subtext="Total backroom payroll"
+          subtext={`${currentStaff.length} contracted`}
           icon={<Wallet className="h-5 w-5" />}
-          delay={0.08}
-        />
-        <GlassMetricTile
-          label="Available Candidates"
-          value={availableStaff.length}
-          subtext="Open market specialists"
-          icon={<Sparkles className="h-5 w-5" />}
-          delay={0.12}
+          delay={0.16}
         />
       </div>
 
@@ -246,19 +257,30 @@ export default function StaffPage() {
                   {s.role}
                 </Badge>
               </div>
-              <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-3 text-xs">
-                <div>
+                <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div>
-                    Reputation: <span className="font-semibold font-num">{s.reputation}</span>
+                    <div>
+                      Rep: <span className="font-semibold font-num">{s.reputation}</span> · Coach <span className="font-num">{s.attributes?.coaching ?? '-'}</span> · Scout <span className="font-num">{s.attributes?.scouting ?? '-'}</span> · Med <span className="font-num">{s.attributes?.medical ?? '-'}</span>
+                    </div>
+                    <div className="text-muted-foreground font-num mt-0.5">
+                      Demand: {formatCurrency(s.wage)}/wk · Roles: {(s.capable_roles || [s.role]).join(', ')}
+                    </div>
                   </div>
-                  <div className="text-muted-foreground font-num mt-0.5">
-                    Demand: {formatCurrency(s.wage)}/wk
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={offeredRoles[s.id] || s.role}
+                      onChange={(e) => setOfferedRoles((prev) => ({ ...prev, [s.id]: e.target.value }))}
+                      className="h-8 rounded-lg border border-white/15 bg-card/80 px-2 text-xs"
+                    >
+                      {(s.capable_roles || [s.role]).map((r: string) => (
+                        <option key={r} value={r}>{r}</option>
+                      ))}
+                    </select>
+                    <ClubButton size="sm" onClick={() => handleHire(s)}>
+                      <UserPlus className="h-3.5 w-3.5" /> Offer Role
+                    </ClubButton>
                   </div>
                 </div>
-                <ClubButton size="sm" onClick={() => handleHire(s)}>
-                  <UserPlus className="h-3.5 w-3.5" /> Hire
-                </ClubButton>
-              </div>
             </GlassPanel>
           ))}
         </div>

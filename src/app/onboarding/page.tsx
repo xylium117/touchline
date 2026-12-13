@@ -105,20 +105,58 @@ export default function OnboardingPage() {
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
   const recentBackend = backendCareers[0];
 
-  const handleLoadBackendCareer = (careerId: string) => {
+  const handleLoadBackendCareer = async (careerId: string) => {
     actions.setCareerId(careerId);
+    try {
+      const ov = await api.getCareerOverview(careerId);
+      const store = useGameStore.getState();
+      if (ov?.club) {
+        const matched =
+          store.clubs.find((c) => c.id === ov.club.id || c.name.toLowerCase() === String(ov.club.name || '').toLowerCase()) ||
+          {
+            id: ov.club.id,
+            uniqueId: ov.club.unique_id ?? null,
+            name: ov.club.name,
+            shortName: ov.club.short_name || String(ov.club.name || 'CLB').slice(0, 3).toUpperCase(),
+            city: ov.club.city || '',
+            nation: ov.club.nation || '',
+            league: ov.club.league_name || '',
+            reputation: ov.club.reputation || 75,
+            colors: {
+              primary: ov.club.primary_color || '#10b981',
+              secondary: ov.club.secondary_color || '#3b82f6',
+              tertiary: '#f59e0b',
+            },
+            finances: {
+              balance: ov.club.balance ?? 0,
+              transferBudget: ov.club.transfer_budget ?? 0,
+              wageBudget: ov.club.wage_budget ?? 0,
+            },
+            stadium: {
+              name: ov.club.stadium_name || 'Stadium',
+              capacity: ov.club.stadium_capacity || 35000,
+            },
+          };
+        actions.selectClub(matched as any);
+        await actions.refreshSquad().catch(() => {});
+      }
+    } catch {
+      // Fallback to local state if backend overview fails
+    }
     router.push('/');
     router.refresh();
     setShowLoadDialog(false);
   };
 
-  const handleRecentClick = () => {
-    if (recentSave) {
+  const handleRecentClick = async () => {
+    // Prefer live SQLite backend career if available so Continue Career & Load/Import stay unified
+    if (recentBackend) {
+      if (recentSave) actions.loadFromSlot(recentSave.index);
+      await handleLoadBackendCareer(recentBackend.id);
+    } else if (recentSave) {
       actions.loadFromSlot(recentSave.index);
       router.push('/');
       router.refresh();
-    } else if (recentBackend) {
-      handleLoadBackendCareer(recentBackend.id);
     }
   };
 

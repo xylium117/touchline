@@ -57,7 +57,9 @@ export const dynamic = 'force-dynamic';
 export default function MatchesPage() {
   const { fixtures, results, club, clubs, careerId: activeCareerId, _hasHydrated, isLoadingDatabase } = useGameStore();
   const [mounted, setMounted] = React.useState(false);
-  const [activeTab, setActiveTab] = React.useState<'fixtures' | 'results' | 'live'>('fixtures');
+  const [activeTab, setActiveTab] = React.useState<'all' | 'fixtures' | 'results' | 'live'>('all');
+  const [friendlyOpponent, setFriendlyOpponent] = React.useState('');
+  const [friendlyMsg, setFriendlyMsg] = React.useState<string | null>(null);
   const [selectedMatch, setSelectedMatch] = React.useState<any>(null);
   const [liveSession, setLiveSession] = React.useState<any>(null);
   const [liveCommentary, setLiveCommentary] = React.useState<any[]>([]);
@@ -88,12 +90,46 @@ export default function MatchesPage() {
 
   const upcomingFixtures = fixtures.filter((f) => f.status === 'scheduled');
   const pastResults = results.filter((f) => f.status === 'finished');
+  const allMatches = [...upcomingFixtures, ...pastResults].sort(
+    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+  );
   const getCompetition = (compId: string) => COMPETITIONS.find((c) => c.id === compId) || COMPETITIONS[0];
   const getClub = (clubId: string) => clubs.find((c) => c.id === clubId) || { name: 'Unknown', shortName: 'UNK' };
 
-  const simulateMatch = async (fixture: any) => {
-    const { actions } = useGameStore.getState();
-    await actions.simulateMatch(fixture.id);
+  const simulateMatch = async (fixture?: any) => {
+    if (activeCareerId) {
+      setLiveBusy(true);
+      setLiveError(null);
+      try {
+        const snap = await api.simulateNextMatch(activeCareerId, fixture?.id);
+        setLiveSession(snap);
+        setLiveCommentary(snap.commentary || []);
+        setActiveTab('live');
+        if (fixture?.id) {
+          await useGameStore.getState().actions.simulateMatch(fixture.id).catch(() => {});
+        }
+        return;
+      } catch (e: any) {
+        setLiveError(e?.message || 'Backend simulation failed, falling back');
+      } finally {
+        setLiveBusy(false);
+      }
+    }
+    if (fixture?.id) {
+      const { actions } = useGameStore.getState();
+      await actions.simulateMatch(fixture.id);
+    }
+  };
+
+  const handleArrangeFriendly = async () => {
+    if (!activeCareerId || !friendlyOpponent) return;
+    try {
+      const res = await api.arrangeFriendly(activeCareerId, friendlyOpponent);
+      setFriendlyMsg(`Scheduled Club Friendly vs ${res.opponent} on ${res.date}.`);
+      setFriendlyOpponent('');
+    } catch (e: any) {
+      setFriendlyMsg(e?.message || 'Could not arrange friendly');
+    }
   };
 
   const handleStartLive = async (fixtureId?: string) => {
@@ -117,12 +153,12 @@ export default function MatchesPage() {
     }
   };
 
-  const handleStepLive = async (mins: number) => {
+  const handleStepLive = async (mins: number, until?: 'ht' | 'ft') => {
     if (!activeCareerId || !liveSession) return;
     setLiveBusy(true);
     setLiveError(null);
     try {
-      const snap = await api.stepLiveMatch(activeCareerId, liveSession.sessionId, mins);
+      const snap = await api.stepLiveMatch(activeCareerId, liveSession.sessionId, mins, until);
       setLiveSession(snap);
       if (snap.commentary?.length) {
         setLiveCommentary((prev) => [...snap.commentary.slice().reverse(), ...prev]);
@@ -198,13 +234,11 @@ export default function MatchesPage() {
               {liveBusy ? 'Starting...' : 'Play Live Match'}
             </ClubButton>
             <ClubButton
-              onClick={() => {
-                if (upcomingFixtures[0]) simulateMatch(upcomingFixtures[0]);
-                else setActiveTab('fixtures');
-              }}
+              disabled={liveBusy}
+              onClick={() => simulateMatch(upcomingFixtures[0])}
             >
               <Play className="h-4 w-4" />
-              Simulate Next
+              {liveBusy ? 'Simulating...' : 'Simulate Next'}
             </ClubButton>
           </>
         }
@@ -234,16 +268,102 @@ export default function MatchesPage() {
         />
       </div>
 
-      <GlassTabBar
-        layoutId="matches-tab-pill"
-        active={activeTab}
-        onChange={setActiveTab}
-        tabs={[
-          { id: 'fixtures', label: 'Upcoming', icon: <Calendar className="h-3.5 w-3.5" />, badge: upcomingFixtures.length },
-          { id: 'results', label: 'Results', icon: <Trophy className="h-3.5 w-3.5" />, badge: pastResults.length },
-          { id: 'live', label: 'Live Broadcast', icon: <Radio className="h-3.5 w-3.5" /> },
-        ]}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <GlassTabBar
+          layoutId="matches-tab-pill"
+          active={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { id: 'all', label: 'All', icon: <Calendar className="h-3.5 w-3.5" />, badge: allMatches.length },
+            { id: 'fixtures', label: 'Upcoming', icon: <Calendar className="h-3.5 w-3.5" />, badge: upcomingFixtures.length },
+            { id: 'results', label: 'Results', icon: <Trophy className="h-3.5 w-3.5" />, badge: pastResults.length },
+            { id: 'live', label: 'Live Broadcast', icon: <Radio className="h-3.5 w-3.5" /> },
+          ]}
+        />
+
+        {activeCareerId && (
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={friendlyOpponent}
+              onChange={(e) => setFriendlyOpponent(e.target.value)}
+              className="h-9 rounded-xl border border-white/15 bg-card/70 px-3 text-xs backdrop-blur-md"
+            >
+              <option value="">Arrange Preseason Friendly...</option>
+              {clubs
+                .filter((c) => c.id !== club.id)
+                .slice(0, 60)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.nation})
+                  </option>
+                ))}
+            </select>
+            <ClubButton size="sm" variant="glass" disabled={!friendlyOpponent} onClick={handleArrangeFriendly}>
+              Arrange Friendly
+            </ClubButton>
+          </div>
+        )}
+      </div>
+
+      {friendlyMsg && (
+        <div
+          className="rounded-2xl border px-4 py-2.5 text-xs backdrop-blur-xl"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--club-primary) 12%, transparent)',
+            borderColor: 'color-mix(in srgb, var(--club-primary) 35%, transparent)',
+          }}
+        >
+          {friendlyMsg}
+        </div>
+      )}
+
+      {/* All Matches */}
+      {activeTab === 'all' && (
+        <GlassPanel title="All Matches (Season Calendar)" icon={<Calendar className="h-4 w-4" />}>
+          {allMatches.length === 0 ? (
+            <GlassEmptyState icon={<Calendar className="h-6 w-6" />} title="No matches on calendar yet" />
+          ) : (
+            <div className="space-y-2.5">
+              {allMatches.slice(0, 40).map((m) => {
+                const isHome = m.homeTeamId === club.id;
+                const opp = getClub(isHome ? m.awayTeamId : m.homeTeamId);
+                const finished = m.status === 'finished';
+                return (
+                  <div
+                    key={m.id}
+                    onClick={() => setSelectedMatch(m)}
+                    className="rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] p-3.5 flex flex-wrap items-center justify-between gap-3 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Badge variant="outline" className="text-[10px] border-white/15">
+                        {getCompetition(m.competitionId).shortName}
+                      </Badge>
+                      <span className="text-xs font-num text-muted-foreground w-24">{formatDate(m.date)}</span>
+                      <span className="text-sm font-medium">
+                        {isHome ? club.name : opp.name} <span className="text-muted-foreground mx-1">{finished ? `${m.homeScore ?? 0} - ${m.awayScore ?? 0}` : 'vs'}</span> {!isHome ? club.name : opp.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {!finished ? (
+                        <>
+                          <ClubButton size="sm" variant="glass" onClick={(e) => { e.stopPropagation(); handleStartLive(m.id); }}>
+                            Live
+                          </ClubButton>
+                          <ClubButton size="sm" onClick={(e) => { e.stopPropagation(); simulateMatch(m); }}>
+                            Sim
+                          </ClubButton>
+                        </>
+                      ) : (
+                        <Badge variant="outline" className="text-[10px] border-white/15">FT</Badge>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </GlassPanel>
+      )}
 
       {/* Upcoming Fixtures */}
       {activeTab === 'fixtures' && (
@@ -467,17 +587,33 @@ export default function MatchesPage() {
                 <GlassPanel title="Match Clock & Touchline Shouts" icon={<Zap className="h-4 w-4" />}>
                   <div className="space-y-4">
                     <div className="flex flex-wrap gap-2">
-                      {[1, 5, 15, 45].map((mins) => (
+                      {[1, 5, 15].map((mins) => (
                         <ClubButton
                           key={mins}
                           size="sm"
-                          variant={mins === 45 ? 'primary' : 'glass'}
+                          variant="glass"
                           disabled={liveBusy || liveSession.finished}
                           onClick={() => handleStepLive(mins)}
                         >
-                          {mins === 45 ? 'To Half / Full Time' : `+${mins} Min`}
+                          {`+${mins} Min`}
                         </ClubButton>
                       ))}
+                      <ClubButton
+                        size="sm"
+                        variant="primary"
+                        disabled={liveBusy || liveSession.finished || liveSession.minute >= 45}
+                        onClick={() => handleStepLive(0, 'ht')}
+                      >
+                        Play to Half-Time
+                      </ClubButton>
+                      <ClubButton
+                        size="sm"
+                        variant="primary"
+                        disabled={liveBusy || liveSession.finished}
+                        onClick={() => handleStepLive(0, 'ft')}
+                      >
+                        Play to Full-Time
+                      </ClubButton>
                     </div>
                     <div>
                       <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">
@@ -561,6 +697,44 @@ export default function MatchesPage() {
                   </div>
                 </GlassPanel>
               </div>
+
+              {/* Full-time match summary */}
+              {liveSession.finished && liveSession.summary && (
+                <GlassPanel title="Full-Time Match Summary" icon={<Trophy className="h-4 w-4" />}>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+                    {[
+                      ['Possession', `${liveSession.possession?.home}% - ${liveSession.possession?.away}%`],
+                      ['xG', `${liveSession.homeXG?.toFixed(2)} - ${liveSession.awayXG?.toFixed(2)}`],
+                      ['Shots', `${liveSession.summary?.stats?.home?.shots ?? '-'} - ${liveSession.summary?.stats?.away?.shots ?? '-'}`],
+                      ['On Target', `${liveSession.summary?.stats?.home?.shotsOnTarget ?? '-'} - ${liveSession.summary?.stats?.away?.shotsOnTarget ?? '-'}`],
+                      ['Corners', `${liveSession.summary?.stats?.home?.corners ?? '-'} - ${liveSession.summary?.stats?.away?.corners ?? '-'}`],
+                      ['Fouls', `${liveSession.summary?.stats?.home?.fouls ?? '-'} - ${liveSession.summary?.stats?.away?.fouls ?? '-'}`],
+                    ].map(([k, v]) => (
+                      <div key={k} className="rounded-xl border border-white/10 bg-white/5 p-3 text-center">
+                        <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</p>
+                        <p className="font-num font-bold mt-1">{v}</p>
+                      </div>
+                    ))}
+                  </div>
+                  {liveSession.summary?.playerRatings && (
+                    <div className="mt-4 grid md:grid-cols-2 gap-4">
+                      {(['home', 'away'] as const).map((side) => (
+                        <div key={side} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                          <p className="font-display font-semibold text-sm mb-2">
+                            {side === 'home' ? liveSession.homeClub?.name : liveSession.awayClub?.name} ratings
+                          </p>
+                          {(liveSession.summary.playerRatings[side] || []).slice(0, 11).map((p: any, i: number) => (
+                            <div key={i} className="flex justify-between text-xs py-0.5">
+                              <span>{p.name}</span>
+                              <span className="font-num font-bold">{Number(p.rating).toFixed(1)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </GlassPanel>
+              )}
 
               {/* Commentary Feed */}
               <GlassPanel title="Live Match Commentary" icon={<Radio className="h-4 w-4" />}>

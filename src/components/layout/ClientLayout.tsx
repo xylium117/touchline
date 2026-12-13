@@ -12,7 +12,15 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   const { club, isLoadingDatabase, _hasHydrated } = useGameStore();
 
   const hasClub = Boolean(club);
-  const isSetupRoute = pathname.startsWith('/onboarding') || pathname.startsWith('/career/');
+  const SETUP_PREFIXES = [
+    '/onboarding',
+    '/career/leagues',
+    '/career/manager',
+    '/career/club',
+    '/career/confirm',
+    '/career/create-club',
+  ];
+  const isSetupRoute = SETUP_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'));
 
   // The app always opens on the onboarding screen. This runs once per page load, so
   // in-app navigation to the dashboard is never bounced back.

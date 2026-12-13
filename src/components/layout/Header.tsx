@@ -174,16 +174,6 @@ export function Header({ sidebarOpen }: HeaderProps) {
             <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-num">Ctrl K</kbd>
           </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => router.push('/intelligence')}
-            className="hidden lg:inline-flex items-center gap-1.5 rounded-xl h-9 px-3 text-xs border-white/10 bg-white/[0.04] hover:bg-white/[0.09]"
-          >
-            <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--club-primary)' }} />
-            <span>AI Center</span>
-          </Button>
-
           <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-9 w-9 rounded-xl" aria-label="Toggle theme">
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : theme === 'light' ? <Moon className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
           </Button>

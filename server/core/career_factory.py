@@ -49,16 +49,22 @@ def generate_round_robin_fixtures(
     n = len(teams)
     half = n // 2
     start_dt = datetime.fromisoformat(start_date_str)
+    # FIFA International Break windows (month, day_start, day_end) where domestic leagues pause
+    intl_breaks = [(9, 2, 11), (10, 7, 16), (11, 11, 20), (3, 17, 26)]
     rows: List[tuple] = []
 
     rotating = teams[1:]
     fixed = teams[0]
+    current_dt = start_dt
 
     for leg in (1, 2):
         rot = list(rotating)
         for rnd in range(n - 1):
             matchday = rnd + 1 + (0 if leg == 1 else n - 1)
-            match_date = (start_dt + timedelta(days=(matchday - 1) * days_between_rounds)).date().isoformat()
+            while any(current_dt.month == m and d1 <= current_dt.day <= d2 for (m, d1, d2) in intl_breaks):
+                current_dt += timedelta(days=7)
+            match_date = current_dt.date().isoformat()
+            current_dt += timedelta(days=days_between_rounds)
             pairings = [(fixed, rot[0])] + [(rot[i], rot[n - 1 - i]) for i in range(1, half)]
             for idx, (h, a) in enumerate(pairings):
                 if h == "BYE" or a == "BYE":
