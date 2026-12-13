@@ -2,6 +2,11 @@ const { loadEnvConfig } = require('@next/env');
 loadEnvConfig(__dirname);
 
 const backendPort = process.env.BACKEND_PORT || '8773';
+const backendBaseUrl = (
+  process.env.BACKEND_URL ||
+  process.env.NEXT_PUBLIC_BACKEND_URL ||
+  `http://localhost:${backendPort}`
+).replace(/\/+$/, '');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -16,7 +21,7 @@ const nextConfig = {
     return [
       {
         source: '/api/match-engine/:path*',
-        destination: `http://localhost:${backendPort}/:path*`,
+        destination: `${backendBaseUrl}/:path*`,
       },
     ];
   },

@@ -23,9 +23,10 @@ from match_engine import (
     load_league_data
 )
 
-# Add hattrk path for predictor
-HATTRK_PATH = Path(os.environ.get("HATTRK_PATH", r"C:\Users\aayus\OneDrive\Projects\hattrik"))
-sys.path.insert(0, str(HATTRK_PATH))
+# Add hattrk path (bundled inside server/)
+HATTRK_PATH = Path(os.environ.get("HATTRK_PATH", str(Path(__file__).resolve().parent)))
+if str(HATTRK_PATH) not in sys.path:
+    sys.path.insert(0, str(HATTRK_PATH))
 
 def _env_value(name: str):
     """Read a value from the shared root .env (single source of truth for ports)."""
@@ -50,7 +51,10 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# CORS for frontend
+# CORS for frontend (local + Vercel + custom ALLOWED_ORIGINS)
+_extra_origins = [
+    o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -58,7 +62,9 @@ app.add_middleware(
         f"http://127.0.0.1:{FRONTEND_PORT}",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        *_extra_origins,
     ],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

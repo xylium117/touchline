@@ -7,9 +7,10 @@ from datetime import datetime
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 
-# Add hattrk to path
-HATTRK_PATH = Path(os.environ.get("HATTRK_PATH", r"C:\Users\aayus\OneDrive\Projects\hattrik"))
-sys.path.insert(0, str(HATTRK_PATH))
+# Add hattrk to path (bundled inside server/)
+HATTRK_PATH = Path(os.environ.get("HATTRK_PATH", str(Path(__file__).resolve().parent)))
+if str(HATTRK_PATH) not in sys.path:
+    sys.path.insert(0, str(HATTRK_PATH))
 
 from engine import fixture as FixtureClass, player as PlayerClass
 from game import setup, game as run_game, load_clubs, find_club, get_stadium
