@@ -202,10 +202,10 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                               key={item.name}
                               href={item.href}
                               className={cn(
-                                'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200',
+                                'relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200',
                                 active
-                                  ? (club?.colors?.primary ? 'font-semibold bg-accent/70' : 'bg-primary/15 text-primary font-semibold')
-                                  : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
+                                  ? 'font-semibold text-foreground bg-accent/80 shadow-sm'
+                                  : 'text-muted-foreground hover:bg-accent/45 hover:text-accent-foreground',
                                 !isOpen && 'justify-center'
                               )}
                               style={active && club?.colors?.primary ? {

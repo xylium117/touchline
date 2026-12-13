@@ -51,6 +51,9 @@
     --surface-elevated: 222 38% 13%;
     --glass-border: 215 28% 28% / 0.35;
     --glass-highlight: 0 0% 100% / 0.06;
+    --club-primary: #10b981;
+    --club-secondary: #3b82f6;
+    --club-tertiary: #f59e0b;
   }
 
   .light {

@@ -88,7 +88,24 @@ export default function DashboardPage() {
             className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-primary/20 text-primary mb-6"
           >
             <Shield className="h-10 w-10" />
-          </motion.div>
+            <div className="relative mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
+          {[
+            { label: 'Squad', href: '/squad' },
+            { label: 'Tactics', href: '/tactics' },
+            { label: 'Live Match', href: '/matches' },
+            { label: 'Transfers', href: '/transfers' },
+            { label: 'AI Center', href: '/intelligence' },
+          ].map((q) => (
+            <button
+              key={q.href}
+              onClick={() => router.push(q.href)}
+              className="rounded-full px-3 py-1 text-xs font-medium glass-subtle hover:bg-white/10 transition-colors border border-white/10"
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+      </motion.div>
           <motion.h1
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -115,8 +132,42 @@ export default function DashboardPage() {
               <ArrowRight className="h-4 w-4 mr-2" />
               Start New Career
             </Button>
-          </motion.div>
-        </motion.div>
+            <div className="relative mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
+          {[
+            { label: 'Squad', href: '/squad' },
+            { label: 'Tactics', href: '/tactics' },
+            { label: 'Live Match', href: '/matches' },
+            { label: 'Transfers', href: '/transfers' },
+            { label: 'AI Center', href: '/intelligence' },
+          ].map((q) => (
+            <button
+              key={q.href}
+              onClick={() => router.push(q.href)}
+              className="rounded-full px-3 py-1 text-xs font-medium glass-subtle hover:bg-white/10 transition-colors border border-white/10"
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+      </motion.div>
+          <div className="relative mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
+          {[
+            { label: 'Squad', href: '/squad' },
+            { label: 'Tactics', href: '/tactics' },
+            { label: 'Live Match', href: '/matches' },
+            { label: 'Transfers', href: '/transfers' },
+            { label: 'AI Center', href: '/intelligence' },
+          ].map((q) => (
+            <button
+              key={q.href}
+              onClick={() => router.push(q.href)}
+              className="rounded-full px-3 py-1 text-xs font-medium glass-subtle hover:bg-white/10 transition-colors border border-white/10"
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+      </motion.div>
       </div>
     );
   }
@@ -247,7 +298,11 @@ export default function DashboardPage() {
             <button
               onClick={() => handleAdvanceDays(7)}
               disabled={advancing}
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] border border-border bg-transparent hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
+              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-200 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] text-white shadow-md h-10 px-4 py-2 border-0"
+              style={{
+                backgroundColor: primaryColor,
+                boxShadow: `0 4px 16px ${primaryColor}45`,
+              }}
             >
               <Calendar className="h-4 w-4" />
               {advancing ? 'Advancing...' : 'Advance Week'}
@@ -263,7 +318,41 @@ export default function DashboardPage() {
               <span className="text-lg">⚡</span>
               <span>Speed {['⏸', '▶', '▶▶', '▶▶▶'][Math.min(3, useGameStore.getState().gameSpeed)]}</span>
             </button>
-          </motion.div>
+            <div className="relative mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
+          {[
+            { label: 'Squad', href: '/squad' },
+            { label: 'Tactics', href: '/tactics' },
+            { label: 'Live Match', href: '/matches' },
+            { label: 'Transfers', href: '/transfers' },
+            { label: 'AI Center', href: '/intelligence' },
+          ].map((q) => (
+            <button
+              key={q.href}
+              onClick={() => router.push(q.href)}
+              className="rounded-full px-3 py-1 text-xs font-medium glass-subtle hover:bg-white/10 transition-colors border border-white/10"
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+      </motion.div>
+        </div>
+        <div className="relative mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
+          {[
+            { label: 'Squad', href: '/squad' },
+            { label: 'Tactics', href: '/tactics' },
+            { label: 'Live Match', href: '/matches' },
+            { label: 'Transfers', href: '/transfers' },
+            { label: 'AI Center', href: '/intelligence' },
+          ].map((q) => (
+            <button
+              key={q.href}
+              onClick={() => router.push(q.href)}
+              className="rounded-full px-3 py-1 text-xs font-medium glass-subtle hover:bg-white/10 transition-colors border border-white/10"
+            >
+              {q.label}
+            </button>
+          ))}
         </div>
       </motion.div>
 
@@ -306,6 +395,23 @@ export default function DashboardPage() {
           bgColor="bg-purple-400/10"
           trend={{ value: `Budget: €${formatCurrency(effectiveClub.finances.transferBudget)}`, positive: true }}
         />
+        <div className="relative mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
+          {[
+            { label: 'Squad', href: '/squad' },
+            { label: 'Tactics', href: '/tactics' },
+            { label: 'Live Match', href: '/matches' },
+            { label: 'Transfers', href: '/transfers' },
+            { label: 'AI Center', href: '/intelligence' },
+          ].map((q) => (
+            <button
+              key={q.href}
+              onClick={() => router.push(q.href)}
+              className="rounded-full px-3 py-1 text-xs font-medium glass-subtle hover:bg-white/10 transition-colors border border-white/10"
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
       </motion.div>
 
       {/* Main Content Grid */}
@@ -320,7 +426,24 @@ export default function DashboardPage() {
           <NextFixtureCard club={club} fixture={nextFixture} />
           {lastResult && <LastResultCard club={club} result={lastResult} />}
           <FormGuideCard form={formIndicators} />
-        </motion.div>
+          <div className="relative mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
+          {[
+            { label: 'Squad', href: '/squad' },
+            { label: 'Tactics', href: '/tactics' },
+            { label: 'Live Match', href: '/matches' },
+            { label: 'Transfers', href: '/transfers' },
+            { label: 'AI Center', href: '/intelligence' },
+          ].map((q) => (
+            <button
+              key={q.href}
+              onClick={() => router.push(q.href)}
+              className="rounded-full px-3 py-1 text-xs font-medium glass-subtle hover:bg-white/10 transition-colors border border-white/10"
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+      </motion.div>
 
         {/* Right Column */}
         <motion.div
@@ -332,7 +455,24 @@ export default function DashboardPage() {
           <ClubOverviewCard club={club} />
           <NotificationsCard notifications={notifications} unreadCount={unreadNotifications} />
           <QuickActionsCard />
-        </motion.div>
+          <div className="relative mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
+          {[
+            { label: 'Squad', href: '/squad' },
+            { label: 'Tactics', href: '/tactics' },
+            { label: 'Live Match', href: '/matches' },
+            { label: 'Transfers', href: '/transfers' },
+            { label: 'AI Center', href: '/intelligence' },
+          ].map((q) => (
+            <button
+              key={q.href}
+              onClick={() => router.push(q.href)}
+              className="rounded-full px-3 py-1 text-xs font-medium glass-subtle hover:bg-white/10 transition-colors border border-white/10"
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+      </motion.div>
       </div>
 
       {/* Animated background orbs */}
