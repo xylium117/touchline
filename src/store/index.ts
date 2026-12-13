@@ -214,7 +214,7 @@ type GameActions = {
   advanceWeek: () => void;
   setCurrentDate: (dateIso: string) => void;
   addFixture: (fixture: Fixture) => void;
-  simulateMatch: (fixtureId: string) => Promise<void>;
+  simulateMatch: (fixtureId: string, precomputedSnap?: any) => Promise<void>;
   setGameSpeed: (speed: number) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
@@ -660,7 +660,7 @@ const createActions = (set: any, get: any): GameActions => ({
     console.log('Career loaded');
   },
 
-  simulateMatch: async (fixtureId: string) => {
+  simulateMatch: async (fixtureId: string, precomputedSnap?: any) => {
     const state = get();
     const fixture = state.fixtures.find((f: Fixture) => f.id === fixtureId) || state.results.find((f: Fixture) => f.id === fixtureId);
     if (!fixture) return;
@@ -671,20 +671,69 @@ const createActions = (set: any, get: any): GameActions => ({
 
     try {
       const { api } = await import('@/lib/api');
-      const result = await api.simulateMatch({
-        homeClub: homeClub.name,
-        awayClub: awayClub.name,
-        homeFormation: '4-3-3',
-        awayFormation: '4-3-3',
-      });
+      let snap = precomputedSnap;
+      if (!snap && state.careerId) {
+        snap = await api.simulateNextMatch(state.careerId, fixtureId);
+      }
+
+      let result: any;
+      if (snap) {
+        const s = snap.summary || {};
+        const hStats = s.stats?.home || {};
+        const aStats = s.stats?.away || {};
+        result = {
+          homeScore: snap.homeScore ?? s.homeScore ?? 0,
+          awayScore: snap.awayScore ?? s.awayScore ?? 0,
+          homeXG: snap.homeXG ?? s.homeXG ?? 0,
+          awayXG: snap.awayXG ?? s.awayXG ?? 0,
+          homePossession: snap.possession?.home ?? s.possession?.home ?? 50,
+          awayPossession: snap.possession?.away ?? s.possession?.away ?? 50,
+          homeShots: hStats.shots ?? 0,
+          awayShots: aStats.shots ?? 0,
+          homeShotsTarget: hStats.shotsOnTarget ?? 0,
+          awayShotsTarget: aStats.shotsOnTarget ?? 0,
+          homeCorners: hStats.corners ?? 0,
+          awayCorners: aStats.corners ?? 0,
+          homeFouls: hStats.fouls ?? 0,
+          awayFouls: aStats.fouls ?? 0,
+          events: s.events || [],
+          playerRatings: s.playerRatings || null,
+        };
+      } else {
+        const raw = await api.simulateMatch({
+          homeClub: homeClub.name,
+          awayClub: awayClub.name,
+          homeFormation: '4-3-3',
+          awayFormation: '4-3-3',
+        });
+        result = {
+          homeScore: raw.homeScore,
+          awayScore: raw.awayScore,
+          homeXG: (raw as any).homeXG ?? 0,
+          awayXG: (raw as any).awayXG ?? 0,
+          homePossession: (raw as any).possession?.home ?? 50,
+          awayPossession: (raw as any).possession?.away ?? 50,
+          homeShots: (raw as any).stats?.home?.shots ?? 0,
+          awayShots: (raw as any).stats?.away?.shots ?? 0,
+          homeShotsTarget: (raw as any).stats?.home?.shotsOnTarget ?? 0,
+          awayShotsTarget: (raw as any).stats?.away?.shotsOnTarget ?? 0,
+          homeCorners: (raw as any).stats?.home?.corners ?? 0,
+          awayCorners: (raw as any).stats?.away?.corners ?? 0,
+          homeFouls: (raw as any).stats?.home?.fouls ?? 0,
+          awayFouls: (raw as any).stats?.away?.fouls ?? 0,
+          events: (raw as any).events || [],
+          playerRatings: (raw as any).playerRatings || null,
+        };
+      }
 
       set((draft: any) => {
         draft.fixtures = draft.fixtures.filter((f: any) => f.id !== fixtureId);
         draft.results.unshift({
           ...fixture,
+          ...result,
+          homeTeam: { id: homeClub.id, name: homeClub.name },
+          awayTeam: { id: awayClub.id, name: awayClub.name },
           status: 'finished',
-          homeScore: result.homeScore,
-          awayScore: result.awayScore,
         });
 
         const isHome = fixture.homeTeamId === draft.club?.id;
@@ -697,7 +746,7 @@ const createActions = (set: any, get: any): GameActions => ({
           type: 'match',
           title: 'Match Result',
           message: `${draft.club?.name} ${resultText} ${ourScore}-${theirScore}`,
-          date: new Date().toISOString(),
+          date: fixture.date || draft.currentDate,
           isRead: false,
         });
       });

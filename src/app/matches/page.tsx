@@ -110,7 +110,7 @@ export default function MatchesPage() {
         setLiveCommentary(snap.commentary || []);
         setActiveTab('live');
         if (fixture?.id) {
-          await useGameStore.getState().actions.simulateMatch(fixture.id).catch(() => {});
+          await useGameStore.getState().actions.simulateMatch(fixture.id, snap).catch(() => {});
         }
         return;
       } catch (e: any) {
