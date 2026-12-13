@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
+import { api } from '@/lib/api';
 
 // Bump whenever the club records change shape or get new FM ids, so a cached
 // club list from an older build is refetched instead of trusted forever
@@ -869,7 +870,7 @@ const createActions = (set: any, get: any): GameActions => ({
           managerLastName: managerProfile.lastName || 'One',
           managerNationality: managerProfile.nationality || 'England',
           preferredFormation: managerProfile.preferredFormation || '4-3-3',
-          tacticalStyle: managerProfile.tacticalStyle || 'Balanced',
+          tacticalStyle: (managerProfile as any).tacticalStyle || 'Balanced',
           coachingLicense: managerProfile.coachingLicense || 'Continental Pro',
         });
         if (created?.career_id) {
