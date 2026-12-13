@@ -2,7 +2,7 @@
 
 import json
 import math
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 
 def compute_attacking_passing_possession(
