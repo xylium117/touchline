@@ -21,11 +21,11 @@ interface NextButtonProps extends SafeButtonProps {
 }
 
 const variantStyles: Record<NextButtonVariant, string> = {
-  primary: 'bg-primary text-primary-foreground hover:bg-primary/90 hover:shadow-[0_0_20px_rgba(var(--primary),0.4)]',
-  secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-  continue: 'bg-primary/20 text-primary border border-primary hover:bg-primary/10 hover:border-primary/50',
-  start: 'bg-success text-success-foreground hover:bg-success/90 hover:shadow-[0_0_20px_rgba(var(--success),0.4)]',
-  confirm: 'bg-warning text-warning-foreground hover:bg-warning/90 hover:shadow-[0_0_20px_rgba(var(--warning),0.4)]',
+  primary: 'text-white font-semibold shadow-lg hover:brightness-110 bg-primary',
+  secondary: 'border border-white/15 bg-white/[0.04] backdrop-blur-md text-foreground hover:bg-white/10',
+  continue: 'border border-white/15 bg-white/[0.06] backdrop-blur-md text-foreground hover:bg-white/15',
+  start: 'bg-emerald-600/90 text-white font-semibold hover:bg-emerald-500 shadow-lg shadow-emerald-950/40',
+  confirm: 'bg-amber-500/90 text-slate-950 font-semibold hover:bg-amber-400 shadow-lg shadow-amber-950/40',
 };
 
 const defaultLabels: Record<NextButtonVariant, string> = {

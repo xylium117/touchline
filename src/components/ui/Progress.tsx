@@ -15,14 +15,19 @@ export function Progress({ value, max = 100, className, ...props }: ProgressProp
   return (
     <div
       className={cn(
-        'relative h-2 w-full overflow-hidden rounded-full bg-muted',
+        'relative h-2 w-full overflow-hidden rounded-full bg-white/10 border border-white/5',
         className
       )}
       {...props}
     >
       <div
-        className="h-full bg-primary transition-all duration-300 ease-out"
-        style={{ width: `${percentage}%` }}
+        className="h-full rounded-full transition-all duration-500 ease-out"
+        style={{
+          width: `${percentage}%`,
+          background:
+            'linear-gradient(90deg, var(--club-primary), color-mix(in srgb, var(--club-secondary) 75%, var(--club-primary)))',
+          boxShadow: '0 0 12px color-mix(in srgb, var(--club-primary) 55%, transparent)',
+        }}
       />
     </div>
   );

@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/Input';
 import { cn } from '@/lib/utils';
 import { AttributeAllocator, getManagerAttributeSpend } from '@/components/career/AttributeAllocator';
 import { NextButton } from '@/components/ui/NextButton';
+import { CareerWizardHeader } from '@/components/onboarding/CareerWizardShell';
 
 const NATIONALITIES = [
   'England', 'Spain', 'Germany', 'France', 'Italy', 'Portugal', 'Brazil', 'Argentina',
@@ -226,31 +227,18 @@ export default function ManagerCreationPage() {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-40"
+          className="border-b border-white/10 bg-card/65 backdrop-blur-2xl sticky top-0 z-40"
         >
-          <div
-            className={cn(
-              'flex items-center justify-between overflow-hidden px-6 transition-all duration-300',
-              headerCollapsed ? 'h-0 opacity-0' : 'h-16 opacity-100'
-            )}
-          >
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleBack}
-              className="h-10 w-10"
-              disabled={!isFirstStep && currentStep === 'attributes'}
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-
-            <div className="flex-1 text-center">
-              <h1 className="font-display text-xl font-bold">Create Manager</h1>
-              <p className="text-sm text-muted-foreground">Step {currentStepIndex + 1} of {STEP_ORDER.length}: {STEP_LABELS[currentStep]}</p>
+          {!headerCollapsed && (
+            <div className="px-6 pt-4 max-w-5xl mx-auto w-full">
+              <CareerWizardHeader
+                step="manager"
+                title="Create Your Manager"
+                subtitle={`Step ${currentStepIndex + 1} of ${STEP_ORDER.length}: ${STEP_LABELS[currentStep]}`}
+                onBack={!isFirstStep && currentStep === 'attributes' ? undefined : handleBack}
+              />
             </div>
-
-            <div className="w-10" />
-          </div>
+          )}
 
           {/* Step Indicator Bar */}
           <div className="border-t border-border/50 px-6">

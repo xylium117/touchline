@@ -258,11 +258,11 @@ export function PressConferenceModal({
         onClick={onComplete}
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.9, y: 30 }}
+          initial={{ opacity: 0, scale: 0.93, y: 24 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.9, y: 30 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="scrollbar-thin w-full max-w-3xl max-h-[90vh] overflow-y-auto"
+          exit={{ opacity: 0, scale: 0.93, y: 24 }}
+          transition={{ type: 'spring', damping: 26, stiffness: 300 }}
+          className="scrollbar-thin w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-white/15 bg-card/85 backdrop-blur-2xl shadow-2xl"
           onClick={e => e.stopPropagation()}
         >
           {/* Newspaper-style header with club colors */}
@@ -330,7 +330,7 @@ export function PressConferenceModal({
           </motion.div>
 
           {/* Content */}
-          <div className="bg-card p-6">
+          <div className="bg-card/60 backdrop-blur-xl p-6">
             {/* Press conference header */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -535,7 +535,7 @@ export function PressConferenceModal({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: showContinue ? 1 : 0, y: showContinue ? 0 : 20 }}
             transition={{ delay: 2.5, duration: 0.5 }}
-            className="bg-card border-t border-border p-6 sticky bottom-0"
+            className="bg-card/85 backdrop-blur-2xl border-t border-white/10 p-6 sticky bottom-0"
           >
             <Button
               size="lg"

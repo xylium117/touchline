@@ -192,10 +192,10 @@ export function TransferNegotiationModal({
       <div className="grid gap-6 md:grid-cols-12">
         {/* Left panel: Player Dossier & Timeline */}
         <div className="space-y-4 md:col-span-5">
-          <div className="glass-subtle rounded-xl p-4 space-y-3">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <Badge variant="outline">{player?.position || 'CM'}</Badge>
-              <span className="font-num text-sm font-bold text-primary">
+              <Badge variant="outline" className="border-white/15">{player?.position || 'CM'}</Badge>
+              <span className="font-num text-sm font-bold" style={{ color: 'var(--club-primary)' }}>
                 {player?.overall || 75} OVR {player?.potential ? `/ ${player.potential} POT` : ''}
               </span>
             </div>
@@ -225,7 +225,7 @@ export function TransferNegotiationModal({
             </div>
           </div>
 
-          <div className="glass-subtle rounded-xl p-4 space-y-2.5">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md p-4 space-y-2.5">
             <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Deal Progress</div>
             <div className="space-y-2">
               {STAGES.map((st, i) => {

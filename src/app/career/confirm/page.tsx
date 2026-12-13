@@ -28,6 +28,7 @@ import { NextButton } from '@/components/ui/NextButton';
 import { PressConferenceModal } from '@/components/career/PressConferenceModal';
 import { SPECIALIZATION_PERKS, type Specialization } from '@/components/career/AttributeAllocator';
 import { ClubLogo } from '@/components/club/ClubLogo';
+import { CareerWizardHeader } from '@/components/onboarding/CareerWizardShell';
 
 const COACHING_ATTRIBUTES = [
   'attacking', 'defending', 'fitness', 'gkDistribution',
@@ -313,30 +314,16 @@ export default function ConfirmPage() {
       </div>
 
       <main className="flex min-h-screen flex-col">
-        {/* Header */}
-        <motion.header
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-40"
-        >
-          <div className="flex h-16 items-center justify-between px-6">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleBack}
-              className="h-10 w-10"
-              disabled={careerStarted}
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-            <div className="flex-1 text-center">
-              <h1 className="font-display text-xl font-bold">Confirm & Start Career</h1>
-              <p className="text-sm text-muted-foreground">Review your manager profile and club appointment</p>
-            </div>
-            <div className="h-10 w-10" />
-          </div>
-        </motion.header>
+        {/* Floating Glass Wizard Header */}
+        <div className="px-6 pt-5 max-w-6xl mx-auto w-full z-40">
+          <CareerWizardHeader
+            step="confirm"
+            title={`Confirm Appointment — ${club.name}`}
+            subtitle="Review your managerial dossier and finalize your contract with the board"
+            onBack={careerStarted ? undefined : handleBack}
+            accentColor={primaryColor}
+          />
+        </div>
 
         {/* Content */}
         <motion.div

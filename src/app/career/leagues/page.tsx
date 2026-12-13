@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Separator } from '@/components/ui/Separator';
 import { cn } from '@/lib/utils';
 import { NextButton } from '@/components/ui/NextButton';
+import { CareerWizardHeader } from '@/components/onboarding/CareerWizardShell';
 
 interface LeagueData {
   id: string;
@@ -243,29 +244,16 @@ export default function LeagueSelectionPage() {
       </div>
 
       <main className="flex h-screen flex-col">
-        {/* Header */}
-        <motion.header
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-40"
-        >
-          <div className="flex h-16 items-center px-6">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleBack}
-              className="h-10 w-10"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-            <div className="flex-1 text-center">
-              <h1 className="font-display text-xl font-bold">Select Leagues</h1>
-              <p className="text-sm text-muted-foreground">Choose which leagues to include in your career</p>
-            </div>
-            <div className="h-10 w-10 shrink-0" />
-          </div>
-        </motion.header>
+        {/* Floating Glass Wizard Header */}
+        <div className="px-6 pt-5 max-w-6xl mx-auto w-full z-40">
+          <CareerWizardHeader
+            step="leagues"
+            title="Select Leagues"
+            subtitle="Choose which playable divisions to simulate in your football universe"
+            onBack={handleBack}
+            backLabel="Home"
+          />
+        </div>
 
         {/* Time Estimate Bar */}
         <motion.div

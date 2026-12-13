@@ -1362,19 +1362,29 @@ export function PlayerProfileModal({ player, club, isOpen, onClose }: PlayerProf
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.94, y: 15 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="relative w-full max-w-5xl rounded-2xl bg-card border border-border shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
+          className="relative w-full max-w-5xl rounded-3xl bg-card/85 backdrop-blur-2xl border border-white/15 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
+          style={{
+            boxShadow: `0 28px 80px -20px rgba(0,0,0,0.7), 0 14px 44px -18px color-mix(in srgb, var(--club-primary) 40%, transparent)`,
+          }}
           onClick={(e) => e.stopPropagation()}
         >
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] opacity-85"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent, var(--club-primary), var(--club-secondary), transparent)',
+            }}
+          />
           {/* Top Bar Header */}
           <div
-            className="relative px-6 py-5 border-b border-border/70 overflow-hidden shrink-0"
+            className="relative px-6 py-5 border-b border-white/10 overflow-hidden shrink-0"
             style={{
-              background: `linear-gradient(135deg, ${primaryColor}22 0%, rgba(15, 23, 42, 0.95) 100%)`,
+              background: `radial-gradient(ellipse 80% 120% at 15% 0%, color-mix(in srgb, var(--club-primary) 26%, transparent), transparent 70%)`,
             }}
           >
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 z-10 h-8 w-8 rounded-full bg-background/60 hover:bg-background border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-all"
+              className="absolute top-4 right-4 z-10 h-8 w-8 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 flex items-center justify-center text-muted-foreground hover:text-foreground transition-all cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>

@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/Label';
 import { cn } from '@/lib/utils';
 import { NextButton } from '@/components/ui/NextButton';
 import { ClubLogo } from '@/components/club/ClubLogo';
+import { CareerWizardHeader } from '@/components/onboarding/CareerWizardShell';
 
 // Returns black or white text based on W3C perceived luminance of a hex background
 function getContrastColor(hex: string): string {
@@ -156,31 +157,16 @@ export default function ClubSelectionPage() {
       </div>
 
       <main className='flex h-screen flex-col'>
-        {/* Header */}
-        <motion.header
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className='border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-40'
-        >
-          <div className='flex h-16 items-center justify-between px-6'>
-            <Button
-              variant='ghost'
-              size='icon'
-              onClick={handleBack}
-              className='h-10 w-10'
-            >
-              <ChevronLeft className='h-5 w-5' />
-            </Button>
-            <div className='flex-1 text-center'>
-              <h1 className='font-display text-xl font-bold'>Select Your Club</h1>
-              <p className='text-sm text-muted-foreground'>
-                {filteredClubs.length} clubs available in selected leagues
-              </p>
-            </div>
-            <div className='h-10 w-10' />
-          </div>
-        </motion.header>
+        {/* Floating Glass Wizard Header */}
+        <div className='px-6 pt-5 max-w-7xl mx-auto w-full z-40'>
+          <CareerWizardHeader
+            step='club'
+            title='Select Your Club'
+            subtitle={`${filteredClubs.length} clubs available in your selected leagues`}
+            onBack={handleBack}
+            accentColor={selectedClub?.colors?.primary}
+          />
+        </div>
 
         {/* Club List - the page's own scroll container */}
         <motion.div

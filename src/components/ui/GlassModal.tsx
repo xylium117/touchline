@@ -31,7 +31,7 @@ const VARIANT_CLASSES: Record<GlassModalVariant, string> = {
   workspace: 'max-w-4xl max-h-[90vh] flex flex-col p-0 overflow-hidden',
   split: 'max-w-5xl max-h-[90vh] flex flex-col p-0 overflow-hidden',
   'side-panel':
-    'left-auto right-0 top-0 bottom-0 translate-x-0 translate-y-0 h-screen max-w-lg w-full rounded-none sm:rounded-l-2xl flex flex-col p-0 overflow-hidden',
+    'left-auto right-0 top-0 bottom-0 translate-x-0 translate-y-0 h-screen max-w-lg w-full rounded-none sm:rounded-l-3xl flex flex-col p-0 overflow-hidden',
 };
 
 export function GlassModal({
@@ -52,26 +52,40 @@ export function GlassModal({
       <DialogContent className={cn(VARIANT_CLASSES[variant], className)}>
         {isStructured ? (
           <>
-            <DialogHeader className="border-b border-border/40 px-6 py-4 text-left">
-              <div className="flex flex-wrap items-center justify-between gap-3 pr-6">
+            <DialogHeader
+              className="relative border-b border-white/10 px-6 py-5 text-left"
+              style={{
+                backgroundImage:
+                  'radial-gradient(ellipse 80% 120% at 90% 0%, color-mix(in srgb, var(--club-primary) 18%, transparent), transparent 70%)',
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 pr-9">
                 <div>
-                  <DialogTitle className="font-display text-xl">{title}</DialogTitle>
-                  {description && <DialogDescription className="mt-1">{description}</DialogDescription>}
+                  <DialogTitle className="font-display text-xl font-bold tracking-tight">
+                    {title}
+                  </DialogTitle>
+                  {description && (
+                    <DialogDescription className="mt-1 text-xs sm:text-sm">
+                      {description}
+                    </DialogDescription>
+                  )}
                 </div>
                 {headerExtra}
               </div>
             </DialogHeader>
             <div className="flex-1 overflow-y-auto custom-scrollbar px-6 py-5">{children}</div>
             {footer && (
-              <DialogFooter className="border-t border-border/40 bg-card/40 px-6 py-4">
+              <DialogFooter className="border-t border-white/10 bg-white/[0.02] px-6 py-4">
                 {footer}
               </DialogFooter>
             )}
           </>
         ) : (
           <>
-            <DialogHeader>
-              <DialogTitle className="font-display text-xl">{title}</DialogTitle>
+            <DialogHeader className="pr-8">
+              <DialogTitle className="font-display text-xl font-bold tracking-tight">
+                {title}
+              </DialogTitle>
               {description && <DialogDescription>{description}</DialogDescription>}
             </DialogHeader>
             <div className="py-2">{children}</div>

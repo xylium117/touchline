@@ -117,10 +117,10 @@ export function ContractNegotiationModal({
     >
       <div className="grid gap-6 md:grid-cols-12">
         <div className="space-y-4 md:col-span-5">
-          <div className="glass-subtle rounded-xl p-4 space-y-2.5">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <Badge variant="outline">{contract?.position || contract?.role || entityType}</Badge>
-              {contract?.overall && <span className="font-num text-sm font-bold text-primary">{contract.overall} OVR</span>}
+              <Badge variant="outline" className="border-white/15">{contract?.position || contract?.role || entityType}</Badge>
+              {contract?.overall && <span className="font-num text-sm font-bold" style={{ color: 'var(--club-primary)' }}>{contract.overall} OVR</span>}
             </div>
             <h3 className="font-display text-lg font-bold">{contract?.entity_name}</h3>
             <div className="space-y-1.5 border-t border-border/40 pt-3 text-xs">
