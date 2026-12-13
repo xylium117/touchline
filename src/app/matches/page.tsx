@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/Dialog';
 import { ClubLogo } from '@/components/club/ClubLogo';
 import { MatchCalendarModal } from '@/components/matches/MatchCalendarModal';
+import { ArrangeFriendlyModal } from '@/components/matches/ArrangeFriendlyModal';
 import {
   ClubPageHero,
   GlassMetricTile,
@@ -51,6 +52,7 @@ const COMPETITIONS = [
   { id: 'league', name: 'Premier League', shortName: 'PL', color: 'text-purple-400 border-purple-500/30 bg-purple-500/10' },
   { id: 'cup', name: 'FA Cup', shortName: 'FAC', color: 'text-rose-400 border-rose-500/30 bg-rose-500/10' },
   { id: 'europe', name: 'Champions League', shortName: 'UCL', color: 'text-blue-400 border-blue-500/30 bg-blue-500/10' },
+  { id: 'friendly', name: 'Club Friendly', shortName: 'FRD', color: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10' },
 ];
 
 export const dynamic = 'force-dynamic';
@@ -60,7 +62,7 @@ export default function MatchesPage() {
   const [mounted, setMounted] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<'all' | 'fixtures' | 'results' | 'live'>('all');
   const [calendarOpen, setCalendarOpen] = React.useState(false);
-  const [friendlyOpponent, setFriendlyOpponent] = React.useState('');
+  const [friendlyModalOpen, setFriendlyModalOpen] = React.useState(false);
   const [friendlyMsg, setFriendlyMsg] = React.useState<string | null>(null);
   const [selectedMatch, setSelectedMatch] = React.useState<any>(null);
   const [liveSession, setLiveSession] = React.useState<any>(null);
@@ -123,14 +125,35 @@ export default function MatchesPage() {
     }
   };
 
-  const handleArrangeFriendly = async () => {
-    if (!activeCareerId || !friendlyOpponent) return;
+  const handleScheduleFriendly = async ({
+    opponentClub,
+    matchDate,
+    venue,
+  }: {
+    opponentClub: any;
+    matchDate: string;
+    venue: 'home' | 'away';
+  }) => {
+    setLiveBusy(true);
     try {
-      const res = await api.arrangeFriendly(activeCareerId, friendlyOpponent);
-      setFriendlyMsg(`Scheduled Club Friendly vs ${res.opponent} on ${res.date}.`);
-      setFriendlyOpponent('');
+      let fixtureId = `fix_friendly_${Date.now()}`;
+      if (activeCareerId) {
+        const res = await api.arrangeFriendly(activeCareerId, opponentClub.id, matchDate);
+        if (res?.fixtureId) fixtureId = res.fixtureId;
+      }
+      useGameStore.getState().actions.addFixture({
+        id: fixtureId,
+        homeTeamId: venue === 'home' ? club.id : opponentClub.id,
+        awayTeamId: venue === 'home' ? opponentClub.id : club.id,
+        date: `${matchDate}T15:00:00.000Z`,
+        competitionId: 'friendly',
+        status: 'scheduled',
+      });
+      setFriendlyMsg(`Scheduled Club Friendly vs ${opponentClub.name} (${venue === 'home' ? 'Home' : 'Away'}) on ${matchDate}.`);
     } catch (e: any) {
       setFriendlyMsg(e?.message || 'Could not arrange friendly');
+    } finally {
+      setLiveBusy(false);
     }
   };
 
@@ -235,6 +258,10 @@ export default function MatchesPage() {
               <Calendar className="h-4 w-4" style={{ color: 'var(--club-primary)' }} />
               Calendar
             </ClubButton>
+            <ClubButton variant="glass" onClick={() => setFriendlyModalOpen(true)}>
+              <Target className="h-4 w-4 text-emerald-400" />
+              Arrange Friendly
+            </ClubButton>
             <ClubButton variant="glass" onClick={() => handleStartLive()} disabled={liveBusy}>
               <Radio className="h-4 w-4 text-amber-400" />
               {liveBusy ? 'Starting...' : 'Play Live Match'}
@@ -286,29 +313,6 @@ export default function MatchesPage() {
             { id: 'live', label: 'Live Broadcast', icon: <Radio className="h-3.5 w-3.5" /> },
           ]}
         />
-
-        {activeCareerId && (
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={friendlyOpponent}
-              onChange={(e) => setFriendlyOpponent(e.target.value)}
-              className="h-9 rounded-xl border border-white/15 bg-card/70 px-3 text-xs backdrop-blur-md"
-            >
-              <option value="">Arrange Preseason Friendly...</option>
-              {clubs
-                .filter((c) => c.id !== club.id)
-                .slice(0, 60)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.nation})
-                  </option>
-                ))}
-            </select>
-            <ClubButton size="sm" variant="glass" disabled={!friendlyOpponent} onClick={handleArrangeFriendly}>
-              Arrange Friendly
-            </ClubButton>
-          </div>
-        )}
       </div>
 
       {friendlyMsg && (
@@ -773,6 +777,17 @@ export default function MatchesPage() {
           )}
         </div>
       )}
+
+      {/* Arrange Preseason Friendly Modal */}
+      <ArrangeFriendlyModal
+        open={friendlyModalOpen}
+        onOpenChange={setFriendlyModalOpen}
+        currentDate={currentDate}
+        club={club}
+        clubs={clubs}
+        busy={liveBusy}
+        onSchedule={handleScheduleFriendly}
+      />
 
       {/* Season Calendar Modal */}
       <MatchCalendarModal

@@ -168,13 +168,22 @@ export default function DashboardPage() {
     if (activeCareerId) {
       setAdvancing(true);
       try {
-        await api.advanceCareer(activeCareerId, days);
+        const res = await api.advanceCareer(activeCareerId, days);
+        if (res?.current_date) {
+          actions.setCurrentDate(res.current_date);
+        }
         await refreshFromBackend();
       } finally {
         setAdvancing(false);
       }
     } else {
-      actions.advanceWeek();
+      if (days === 1) {
+        const d = new Date(currentDate);
+        d.setDate(d.getDate() + 1);
+        actions.setCurrentDate(d.toISOString());
+      } else {
+        actions.advanceWeek();
+      }
     }
   };
 

@@ -212,6 +212,8 @@ type GameActions = {
   initializeGame: () => void;
   initializeCareer: (club: Club, managerProfile: ManagerProfile, squadData: any) => void;
   advanceWeek: () => void;
+  setCurrentDate: (dateIso: string) => void;
+  addFixture: (fixture: Fixture) => void;
   simulateMatch: (fixtureId: string) => Promise<void>;
   setGameSpeed: (speed: number) => void;
   markNotificationRead: (id: string) => void;
@@ -423,7 +425,7 @@ function generateStaff(clubId: string, clubName: string): Staff[] {
   }));
 }
 
-// Helper: Generate fixtures for a club's league
+// Helper: Generate future league fixtures starting August 17 (after July–mid-Aug preseason)
 function generateFixturesForLeague(clubId: string, clubs: Club[], clubLeague?: string): Fixture[] {
   const fixtures: Fixture[] = [];
 
@@ -434,52 +436,49 @@ function generateFixturesForLeague(clubId: string, clubs: Club[], clubLeague?: s
 
   if (leagueClubs.length === 0) return fixtures;
 
-  let date = new Date();
-  date.setDate(date.getDate() + 3);
+  // League kicks off August 17, 2024; July 1 – Aug 16 is Preseason (no scheduled matches except user-arranged friendlies)
+  const intlBreaks: Array<[number, number, number]> = [
+    [9, 2, 11],
+    [10, 7, 16],
+    [11, 11, 20],
+    [3, 17, 26],
+  ];
+  let cursor = new Date('2024-08-17T15:00:00.000Z');
+  const nextLeagueDate = () => {
+    while (intlBreaks.some(([m, d1, d2]) => cursor.getUTCMonth() + 1 === m && cursor.getUTCDate() >= d1 && cursor.getUTCDate() <= d2)) {
+      cursor = new Date(cursor.getTime() + 7 * 24 * 60 * 60 * 1000);
+    }
+    const iso = cursor.toISOString();
+    cursor = new Date(cursor.getTime() + 7 * 24 * 60 * 60 * 1000);
+    return iso;
+  };
 
-  // Home and away fixtures
+  // First half (home/away alternating) + second half return fixtures — NO fake past results
   leagueClubs.forEach((opponent, i) => {
-    // Home fixture
+    const isHomeFirst = i % 2 === 0;
     fixtures.push({
-      id: `fixture-${clubId}-h-${i}`,
-      homeTeamId: clubId,
-      awayTeamId: opponent.id,
-      date: new Date(date.getTime() + i * 7 * 24 * 60 * 60 * 1000).toISOString(),
-      competitionId: clubLeague || 'LEAGUE',
-      status: 'scheduled',
-    });
-
-    // Away fixture
-    fixtures.push({
-      id: `fixture-${clubId}-a-${i}`,
-      homeTeamId: opponent.id,
-      awayTeamId: clubId,
-      date: new Date(date.getTime() + (i + leagueClubs.length) * 7 * 24 * 60 * 60 * 1000).toISOString(),
-      competitionId: clubLeague || 'LEAGUE',
+      id: `fixture-${clubId}-leg1-${i}`,
+      homeTeamId: isHomeFirst ? clubId : opponent.id,
+      awayTeamId: isHomeFirst ? opponent.id : clubId,
+      date: nextLeagueDate(),
+      competitionId: clubLeague || 'league',
       status: 'scheduled',
     });
   });
 
-  // Add some past results
-  for (let i = 0; i < 5; i++) {
-    const pastDate = new Date(date.getTime() - (i + 1) * 7 * 24 * 60 * 60 * 1000);
-    const opponent = leagueClubs[i % leagueClubs.length];
-    const isHome = i % 2 === 0;
-    const homeScore = Math.floor(Math.random() * 4);
-    const awayScore = Math.floor(Math.random() * 4);
+  leagueClubs.forEach((opponent, i) => {
+    const isHomeFirst = i % 2 === 0;
     fixtures.push({
-      id: `result-${clubId}-${i}`,
-      homeTeamId: isHome ? clubId : opponent.id,
-      awayTeamId: isHome ? opponent.id : clubId,
-      date: pastDate.toISOString(),
-      competitionId: clubLeague || 'LEAGUE',
-      status: 'finished',
-      homeScore,
-      awayScore,
+      id: `fixture-${clubId}-leg2-${i}`,
+      homeTeamId: isHomeFirst ? opponent.id : clubId,
+      awayTeamId: isHomeFirst ? clubId : opponent.id,
+      date: nextLeagueDate(),
+      competitionId: clubLeague || 'league',
+      status: 'scheduled',
     });
-  }
+  });
 
-  return fixtures;
+  return fixtures.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 }
 
 // Helper: Generate sample notifications
@@ -564,12 +563,26 @@ const createActions = (set: any, get: any): GameActions => ({
       draft.players = players;
       draft.staff = staff;
       draft.fixtures = fixtures;
-      draft.results = results;
+      draft.results = [];
       draft.notifications = notifications;
       draft.managerProfile = managerProfile;
       draft.initialized = true;
-      draft.currentDate = new Date().toISOString();
+      // Always begin at start of Preseason (July 1, 2024)
+      draft.currentDate = '2024-07-01T09:00:00.000Z';
       draft.season = '2024/25';
+    });
+  },
+
+  setCurrentDate: (dateIso: string) => {
+    set((draft: any) => {
+      draft.currentDate = dateIso;
+    });
+  },
+
+  addFixture: (fixture: Fixture) => {
+    set((draft: any) => {
+      draft.fixtures.push(fixture);
+      draft.fixtures.sort((a: Fixture, b: Fixture) => new Date(a.date).getTime() - new Date(b.date).getTime());
     });
   },
 
@@ -579,7 +592,8 @@ const createActions = (set: any, get: any): GameActions => ({
       currentDate.setDate(currentDate.getDate() + 7);
       draft.currentDate = currentDate.toISOString();
 
-      if (draft.fixtures.length > 0) {
+      // Only resolve fixtures scheduled on or before the new currentDate (never play August league matches in July preseason!)
+      while (draft.fixtures.length > 0 && new Date(draft.fixtures[0].date).getTime() <= currentDate.getTime()) {
         const fixture = draft.fixtures.shift()!;
         const homeScore = Math.floor(Math.random() * 4);
         const awayScore = Math.floor(Math.random() * 4);
@@ -596,11 +610,11 @@ const createActions = (set: any, get: any): GameActions => ({
         const result = ourScore > theirScore ? 'won' : ourScore === theirScore ? 'drew' : 'lost';
 
         draft.notifications.unshift({
-          id: `notification-${Date.now()}`,
+          id: `notification-${Date.now()}-${fixture.id}`,
           type: 'match',
           title: 'Match Result',
           message: `${draft.club?.name} ${result} ${ourScore}-${theirScore}`,
-          date: currentDate.toISOString(),
+          date: fixture.date,
           isRead: false,
         });
       }
@@ -1273,7 +1287,7 @@ export const useGameStore = create<GameStore>()(
         fixtures: [],
         results: [],
         notifications: [],
-        currentDate: new Date().toISOString(),
+        currentDate: '2024-07-01T09:00:00.000Z',
         season: '2024/25',
         gameSpeed: 1,
         managerProfile: {
