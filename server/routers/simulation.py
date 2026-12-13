@@ -154,15 +154,21 @@ def _persist_live_if_finished(career_id: str, sess: Any) -> None:
 
 def _resolve_user_fixture(orch: SimulationOrchestrator, fixture_id: Optional[str]) -> Optional[Dict[str, Any]]:
     meta = orch.db.fetch_one("SELECT user_club_id, current_date FROM career_meta LIMIT 1")
+    today = (meta["current_date"] or "")[:10] if meta else ""
     fix = None
     if fixture_id:
         fix = orch.db.fetch_one("SELECT * FROM fixtures WHERE id = ? AND status = 'scheduled'", (fixture_id,))
     if not fix and meta:
         fix = orch.db.fetch_one(
             """SELECT * FROM fixtures
-               WHERE (home_club_id = ? OR away_club_id = ?) AND status = 'scheduled'
+               WHERE (home_club_id = ? OR away_club_id = ?) AND status = 'scheduled' AND date <= ?
                ORDER BY date ASC LIMIT 1""",
-            (meta["user_club_id"], meta["user_club_id"]),
+            (meta["user_club_id"], meta["user_club_id"], today),
+        )
+    if fix and today and str(fix.get("date") or "")[:10] > today:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot play or simulate a future match ({str(fix['date'])[:10]}). Advance to matchday first (today is {today}).",
         )
     return fix
 

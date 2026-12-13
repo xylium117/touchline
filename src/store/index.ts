@@ -679,23 +679,22 @@ const createActions = (set: any, get: any): GameActions => ({
       let result: any;
       if (snap) {
         const s = snap.summary || {};
-        const hStats = s.stats?.home || {};
-        const aStats = s.stats?.away || {};
+        const st = s.stats || {};
         result = {
           homeScore: snap.homeScore ?? s.homeScore ?? 0,
           awayScore: snap.awayScore ?? s.awayScore ?? 0,
-          homeXG: snap.homeXG ?? s.homeXG ?? 0,
-          awayXG: snap.awayXG ?? s.awayXG ?? 0,
-          homePossession: snap.possession?.home ?? s.possession?.home ?? 50,
-          awayPossession: snap.possession?.away ?? s.possession?.away ?? 50,
-          homeShots: hStats.shots ?? 0,
-          awayShots: aStats.shots ?? 0,
-          homeShotsTarget: hStats.shotsOnTarget ?? 0,
-          awayShotsTarget: aStats.shotsOnTarget ?? 0,
-          homeCorners: hStats.corners ?? 0,
-          awayCorners: aStats.corners ?? 0,
-          homeFouls: hStats.fouls ?? 0,
-          awayFouls: aStats.fouls ?? 0,
+          homeXG: snap.homeXG ?? st.xG?.home ?? s.homeXG ?? 0,
+          awayXG: snap.awayXG ?? st.xG?.away ?? s.awayXG ?? 0,
+          homePossession: snap.possession?.home ?? st.possession?.home ?? 50,
+          awayPossession: snap.possession?.away ?? st.possession?.away ?? 50,
+          homeShots: st.shots?.home ?? st.home?.shots ?? 0,
+          awayShots: st.shots?.away ?? st.away?.shots ?? 0,
+          homeShotsTarget: st.shotsOnTarget?.home ?? st.home?.shotsOnTarget ?? 0,
+          awayShotsTarget: st.shotsOnTarget?.away ?? st.away?.shotsOnTarget ?? 0,
+          homeCorners: st.corners?.home ?? st.home?.corners ?? 0,
+          awayCorners: st.corners?.away ?? st.away?.corners ?? 0,
+          homeFouls: st.fouls?.home ?? st.home?.fouls ?? 0,
+          awayFouls: st.fouls?.away ?? st.away?.fouls ?? 0,
           events: s.events || [],
           playerRatings: s.playerRatings || null,
         };

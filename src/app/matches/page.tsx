@@ -94,6 +94,9 @@ export default function MatchesPage() {
 
   const upcomingFixtures = fixtures.filter((f) => f.status === 'scheduled');
   const pastResults = results.filter((f) => f.status === 'finished');
+  const todayKey = currentDate ? String(currentDate).slice(0, 10) : '';
+  const isFixturePlayableToday = (f?: any) => Boolean(f?.date && todayKey && String(f.date).slice(0, 10) <= todayKey);
+  const todaysFixture = upcomingFixtures.find((f) => isFixturePlayableToday(f)) || null;
   const allMatches = [...upcomingFixtures, ...pastResults].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
@@ -101,6 +104,14 @@ export default function MatchesPage() {
   const getClub = (clubId: string) => clubs.find((c) => c.id === clubId) || { name: 'Unknown', shortName: 'UNK' };
 
   const simulateMatch = async (fixture?: any) => {
+    if (!fixture || !isFixturePlayableToday(fixture)) {
+      setLiveError(
+        fixture
+          ? `Match is scheduled for ${formatDate(fixture.date)}. Advance the calendar to matchday first.`
+          : 'No match scheduled for today. Advance the calendar to matchday.'
+      );
+      return;
+    }
     if (activeCareerId) {
       setLiveBusy(true);
       setLiveError(null);
@@ -158,6 +169,16 @@ export default function MatchesPage() {
   };
 
   const handleStartLive = async (fixtureId?: string) => {
+    const targetFix = fixtureId ? upcomingFixtures.find((f) => f.id === fixtureId) : todaysFixture;
+    if (!targetFix || !isFixturePlayableToday(targetFix)) {
+      setLiveError(
+        targetFix
+          ? `Match is scheduled for ${formatDate(targetFix.date)}. Advance the calendar to matchday first.`
+          : 'No match scheduled for today. Advance the calendar to matchday.'
+      );
+      setActiveTab('live');
+      return;
+    }
     if (!activeCareerId) {
       setLiveError('Create or load a backend career to play a live Hattrk match.');
       setActiveTab('live');
@@ -262,16 +283,22 @@ export default function MatchesPage() {
               <Target className="h-4 w-4 text-emerald-400" />
               Arrange Friendly
             </ClubButton>
-            <ClubButton variant="glass" onClick={() => handleStartLive()} disabled={liveBusy}>
+            <ClubButton
+              variant="glass"
+              onClick={() => handleStartLive(todaysFixture?.id)}
+              disabled={liveBusy || !todaysFixture}
+              title={todaysFixture ? 'Kick off today’s match live' : 'No match scheduled today — advance to matchday'}
+            >
               <Radio className="h-4 w-4 text-amber-400" />
-              {liveBusy ? 'Starting...' : 'Play Live Match'}
+              {liveBusy ? 'Starting...' : todaysFixture ? 'Play Matchday Live' : 'No Match Today'}
             </ClubButton>
             <ClubButton
-              disabled={liveBusy}
-              onClick={() => simulateMatch(upcomingFixtures[0])}
+              disabled={liveBusy || !todaysFixture}
+              onClick={() => simulateMatch(todaysFixture)}
+              title={todaysFixture ? 'Simulate today’s match' : 'No match scheduled today'}
             >
               <Play className="h-4 w-4" />
-              {liveBusy ? 'Simulating...' : 'Simulate Next'}
+              {liveBusy ? 'Simulating...' : 'Simulate Matchday'}
             </ClubButton>
           </>
         }
@@ -355,14 +382,20 @@ export default function MatchesPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       {!finished ? (
-                        <>
-                          <ClubButton size="sm" variant="glass" onClick={(e) => { e.stopPropagation(); handleStartLive(m.id); }}>
-                            Live
-                          </ClubButton>
-                          <ClubButton size="sm" onClick={(e) => { e.stopPropagation(); simulateMatch(m); }}>
-                            Sim
-                          </ClubButton>
-                        </>
+                        isFixturePlayableToday(m) ? (
+                          <>
+                            <ClubButton size="sm" variant="glass" onClick={(e) => { e.stopPropagation(); handleStartLive(m.id); }}>
+                              Live
+                            </ClubButton>
+                            <ClubButton size="sm" onClick={(e) => { e.stopPropagation(); simulateMatch(m); }}>
+                              Sim
+                            </ClubButton>
+                          </>
+                        ) : (
+                          <Badge variant="outline" className="text-[10px] border-white/10 text-muted-foreground">
+                            Scheduled {formatDate(m.date)}
+                          </Badge>
+                        )
                       ) : (
                         <Badge variant="outline" className="text-[10px] border-white/15">FT</Badge>
                       )}
@@ -422,12 +455,20 @@ export default function MatchesPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <ClubButton size="sm" variant="glass" onClick={() => handleStartLive(fixture.id)}>
-                        <Radio className="h-3.5 w-3.5 text-amber-400" /> Live
-                      </ClubButton>
-                      <ClubButton size="sm" onClick={() => simulateMatch(fixture)}>
-                        <Play className="h-3.5 w-3.5" /> Sim
-                      </ClubButton>
+                      {isFixturePlayableToday(fixture) ? (
+                        <>
+                          <ClubButton size="sm" variant="glass" onClick={() => handleStartLive(fixture.id)}>
+                            <Radio className="h-3.5 w-3.5 text-amber-400" /> Live
+                          </ClubButton>
+                          <ClubButton size="sm" onClick={() => simulateMatch(fixture)}>
+                            <Play className="h-3.5 w-3.5" /> Sim
+                          </ClubButton>
+                        </>
+                      ) : (
+                        <Badge variant="outline" className="text-[10px] border-white/10 text-muted-foreground">
+                          Matchday {formatDate(fixture.date)}
+                        </Badge>
+                      )}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <ClubButton variant="ghost" size="sm" className="px-2">
@@ -713,12 +754,12 @@ export default function MatchesPage() {
                 <GlassPanel title="Full-Time Match Summary" icon={<Trophy className="h-4 w-4" />}>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                     {[
-                      ['Possession', `${liveSession.possession?.home}% - ${liveSession.possession?.away}%`],
-                      ['xG', `${liveSession.homeXG?.toFixed(2)} - ${liveSession.awayXG?.toFixed(2)}`],
-                      ['Shots', `${liveSession.summary?.stats?.home?.shots ?? '-'} - ${liveSession.summary?.stats?.away?.shots ?? '-'}`],
-                      ['On Target', `${liveSession.summary?.stats?.home?.shotsOnTarget ?? '-'} - ${liveSession.summary?.stats?.away?.shotsOnTarget ?? '-'}`],
-                      ['Corners', `${liveSession.summary?.stats?.home?.corners ?? '-'} - ${liveSession.summary?.stats?.away?.corners ?? '-'}`],
-                      ['Fouls', `${liveSession.summary?.stats?.home?.fouls ?? '-'} - ${liveSession.summary?.stats?.away?.fouls ?? '-'}`],
+                      ['Possession', `${liveSession.possession?.home ?? 50}% - ${liveSession.possession?.away ?? 50}%`],
+                      ['xG', `${Number(liveSession.homeXG ?? 0).toFixed(2)} - ${Number(liveSession.awayXG ?? 0).toFixed(2)}`],
+                      ['Shots', `${liveSession.summary?.stats?.shots?.home ?? liveSession.summary?.stats?.home?.shots ?? 0} - ${liveSession.summary?.stats?.shots?.away ?? liveSession.summary?.stats?.away?.shots ?? 0}`],
+                      ['On Target', `${liveSession.summary?.stats?.shotsOnTarget?.home ?? liveSession.summary?.stats?.home?.shotsOnTarget ?? 0} - ${liveSession.summary?.stats?.shotsOnTarget?.away ?? liveSession.summary?.stats?.away?.shotsOnTarget ?? 0}`],
+                      ['Corners', `${liveSession.summary?.stats?.corners?.home ?? liveSession.summary?.stats?.home?.corners ?? 0} - ${liveSession.summary?.stats?.corners?.away ?? liveSession.summary?.stats?.away?.corners ?? 0}`],
+                      ['Fouls', `${liveSession.summary?.stats?.fouls?.home ?? liveSession.summary?.stats?.home?.fouls ?? 0} - ${liveSession.summary?.stats?.fouls?.away ?? liveSession.summary?.stats?.away?.fouls ?? 0}`],
                     ].map(([k, v]) => (
                       <div key={k} className="rounded-xl border border-white/10 bg-white/5 p-3 text-center">
                         <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</p>

@@ -163,16 +163,29 @@ export default function DashboardPage() {
   const nextFixture = backendOverview?.upcomingFixtures?.[0] || fixtures[0];
   const lastResult = backendOverview?.recentResults?.[0] || results[0];
   const unreadNotifications = notifications.filter((n) => !n.isRead).length;
+  const todayIso = String(effectiveDate || '').slice(0, 10);
+  const isMatchdayToday = Boolean(
+    nextFixture?.date && todayIso && String(nextFixture.date).slice(0, 10) <= todayIso
+  );
 
   const handleAdvanceDays = async (days: number) => {
+    if (days === 1 && isMatchdayToday) {
+      router.push('/matches');
+      return;
+    }
     if (activeCareerId) {
       setAdvancing(true);
       try {
         const res = await api.advanceCareer(activeCareerId, days);
+        const newDateIso = String(res?.current_date || '').slice(0, 10);
         if (res?.current_date) {
           actions.setCurrentDate(res.current_date);
         }
         await refreshFromBackend();
+        // FM/FC behavior: advancing +1 Day onto a matchday opens the Matches page automatically
+        if (days === 1 && newDateIso && nextFixture?.date && String(nextFixture.date).slice(0, 10) <= newDateIso) {
+          router.push('/matches');
+        }
       } finally {
         setAdvancing(false);
       }
@@ -180,7 +193,11 @@ export default function DashboardPage() {
       if (days === 1) {
         const d = new Date(currentDate);
         d.setDate(d.getDate() + 1);
-        actions.setCurrentDate(d.toISOString());
+        const newIso = d.toISOString();
+        actions.setCurrentDate(newIso);
+        if (nextFixture?.date && String(nextFixture.date).slice(0, 10) <= newIso.slice(0, 10)) {
+          router.push('/matches');
+        }
       } else {
         actions.advanceWeek();
       }
@@ -213,20 +230,20 @@ export default function DashboardPage() {
         actions={
           <>
             <ClubButton
-              variant="glass"
+              variant={isMatchdayToday ? 'primary' : 'glass'}
               onClick={() => handleAdvanceDays(1)}
               disabled={advancing}
             >
-              <Calendar className="h-4 w-4" />
-              {advancing ? 'Simulating...' : '+1 Day'}
+              {isMatchdayToday ? <Play className="h-4 w-4" /> : <Calendar className="h-4 w-4" />}
+              {advancing ? 'Simulating...' : isMatchdayToday ? 'Play Matchday (Live)' : '+1 Day'}
             </ClubButton>
             <ClubButton
-              variant="primary"
+              variant={isMatchdayToday ? 'glass' : 'primary'}
               onClick={() => handleAdvanceDays(7)}
               disabled={advancing}
             >
               <Sparkles className="h-4 w-4" />
-              {advancing ? 'Advancing...' : 'Advance Week'}
+              {advancing ? 'Advancing...' : 'Advance Week (Sim)'}
             </ClubButton>
             <ClubButton
               variant="glass"

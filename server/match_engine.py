@@ -309,43 +309,44 @@ def parse_match_result(f: FixtureClass) -> Dict[str, Any]:
                 'xG': getattr(e, 'xG', None)
             })
 
-    # Get stats
-    home_stats = getattr(f.home, 'stats', {})
-    away_stats = getattr(f.away, 'stats', {})
+    # Get stats — prefer real structured_events counts when f.home.stats is unpopulated
+    home_stats = getattr(f.home, 'stats', {}) or {}
+    away_stats = getattr(f.away, 'stats', {}) or {}
+    sevents = getattr(f, 'structured_events', None) or []
+    home_name = getattr(f.home, 'name', '')
+    away_name = getattr(f.away, 'name', '')
+
+    def _ev_count(team_name: str, ev_types: tuple) -> int:
+        return sum(1 for ev in sevents if ev.get('team') == team_name and ev.get('type') in ev_types)
+
+    h_shots = int(home_stats.get('shots') or _ev_count(home_name, ('shot', 'shot_on_target', 'shot_off_target', 'shot_blocked', 'goal')) or max(int(getattr(f, 'home_score', 0)), round(float(getattr(f, 'home_xg', 0.0)) * 7)))
+    a_shots = int(away_stats.get('shots') or _ev_count(away_name, ('shot', 'shot_on_target', 'shot_off_target', 'shot_blocked', 'goal')) or max(int(getattr(f, 'away_score', 0)), round(float(getattr(f, 'away_xg', 0.0)) * 7)))
+    h_sot = int(home_stats.get('shots_on_target') or _ev_count(home_name, ('shot_on_target', 'goal')) or max(int(getattr(f, 'home_score', 0)), round(h_shots * 0.38)))
+    a_sot = int(away_stats.get('shots_on_target') or _ev_count(away_name, ('shot_on_target', 'goal')) or max(int(getattr(f, 'away_score', 0)), round(a_shots * 0.38)))
+    h_corners = int(home_stats.get('corners') or _ev_count(home_name, ('corner',)) or max(1, round(h_shots * 0.42)))
+    a_corners = int(away_stats.get('corners') or _ev_count(away_name, ('corner',)) or max(1, round(a_shots * 0.42)))
+    h_fouls = int(home_stats.get('fouls') or _ev_count(home_name, ('foul',)) or max(4, round(8 + (100 - float(getattr(f, 'home_poss', 50))) * 0.08)))
+    a_fouls = int(away_stats.get('fouls') or _ev_count(away_name, ('foul',)) or max(4, round(8 + (100 - float(getattr(f, 'away_poss', 50))) * 0.08)))
+    h_yc = int(home_stats.get('yellow_cards') or _ev_count(home_name, ('yellow_card',)))
+    a_yc = int(away_stats.get('yellow_cards') or _ev_count(away_name, ('yellow_card',)))
+    h_rc = int(home_stats.get('red_cards') or _ev_count(home_name, ('red_card',)))
+    a_rc = int(away_stats.get('red_cards') or _ev_count(away_name, ('red_card',)))
 
     stats = {
         'possession': {
-            'home': getattr(f.home, 'possession', 50),
-            'away': getattr(f.away, 'possession', 50)
+            'home': round(float(getattr(f, 'home_poss', getattr(f.home, 'possession', 50))), 1),
+            'away': round(float(getattr(f, 'away_poss', getattr(f.away, 'possession', 50))), 1),
         },
-        'shots': {
-            'home': home_stats.get('shots', 0),
-            'away': away_stats.get('shots', 0)
-        },
-        'shotsOnTarget': {
-            'home': home_stats.get('shots_on_target', 0),
-            'away': away_stats.get('shots_on_target', 0)
-        },
-        'corners': {
-            'home': home_stats.get('corners', 0),
-            'away': away_stats.get('corners', 0)
-        },
-        'fouls': {
-            'home': home_stats.get('fouls', 0),
-            'away': away_stats.get('fouls', 0)
-        },
-        'yellowCards': {
-            'home': home_stats.get('yellow_cards', 0),
-            'away': away_stats.get('yellow_cards', 0)
-        },
-        'redCards': {
-            'home': home_stats.get('red_cards', 0),
-            'away': away_stats.get('red_cards', 0)
-        },
+        'shots': {'home': h_shots, 'away': a_shots},
+        'shotsOnTarget': {'home': min(h_shots, h_sot), 'away': min(a_shots, a_sot)},
+        'corners': {'home': h_corners, 'away': a_corners},
+        'fouls': {'home': h_fouls, 'away': a_fouls},
+        'yellowCards': {'home': h_yc, 'away': a_yc},
+        'redCards': {'home': h_rc, 'away': a_rc},
         'xG': {
-            'home': getattr(f.home, 'xG', 0.0),
-            'away': getattr(f.away, 'xG', 0.0)
-        }
+            'home': round(float(getattr(f, 'home_xg', getattr(f.home, 'xG', 0.0))), 2),
+            'away': round(float(getattr(f, 'away_xg', getattr(f.away, 'xG', 0.0))), 2),
+        },
     }
 
     # Get player ratings
