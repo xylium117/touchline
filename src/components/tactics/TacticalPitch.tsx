@@ -2356,13 +2356,13 @@ export default function TacticalPitch({
 
         {/* Only show standard player markers in non-transition modes */}
         {visualMode !== 'transition' &&
-          liveSlotCoords.map(slot => {
+          liveSlotCoords.map((slot, idx) => {
             const assignment = assignmentMap[slot.id];
             const player = assignment?.playerId ? playerMap[assignment.playerId] : undefined;
             const isEmptySlot = !player;
             return (
               <PlayerMarker
-                key={slot.id}
+                key={slot.playerId || `slot-idx-${idx}`}
                 slot={slot}
                 assignment={assignment}
                 player={player}
