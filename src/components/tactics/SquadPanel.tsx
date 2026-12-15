@@ -203,7 +203,12 @@ export default function SquadPanel({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 draggable
-                onDragStart={() => onDragStart(p.id)}
+                onDragStartCapture={(e: React.DragEvent<HTMLDivElement>) => {
+                  e.dataTransfer.setData('application/touchline-player', p.id);
+                  e.dataTransfer.setData('text/plain', p.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                  onDragStart(p.id);
+                }}
                 onClick={() => {
                   if (selectedSlotId) {
                     onAssignToSlot(p.id, selectedSlotId);

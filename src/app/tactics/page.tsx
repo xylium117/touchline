@@ -99,6 +99,7 @@ export default function TacticsPage() {
   const [tactics, setTactics] = React.useState<TacticsState>(() => defaultTacticsState());
   const [activePhase, setActivePhase] = React.useState<ActivePhase>('ip');
   const [sideTab, setSideTab] = React.useState<SideTab>('squad');
+  const [activeOverlays, setActiveOverlays] = React.useState<string[]>(['passing_lanes']);
   const [selectedSlotId, setSelectedSlotId] = React.useState<string | null>(null);
   const [subOrder, setSubOrder] = React.useState<string[]>([]);
   const [saveToast, setSaveToast] = React.useState(false);
@@ -390,6 +391,33 @@ export default function TacticsPage() {
             </ClubButton>
           }
         >
+          <div className="flex flex-wrap items-center gap-1.5 mb-3">
+            {[
+              { id: 'passing_lanes', label: 'Passing Lanes' },
+              { id: 'pressing_zones', label: 'Pressing Zones' },
+              { id: 'compactness', label: 'Width & Compactness' },
+            ].map((ov) => {
+              const active = activeOverlays.includes(ov.id);
+              return (
+                <button
+                  key={ov.id}
+                  type="button"
+                  onClick={() =>
+                    setActiveOverlays((prev) =>
+                      prev.includes(ov.id) ? prev.filter((x) => x !== ov.id) : [...prev, ov.id]
+                    )
+                  }
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-medium border transition-colors cursor-pointer ${
+                    active
+                      ? 'border-white/25 bg-white/15 text-foreground'
+                      : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07]'
+                  }`}
+                >
+                  {ov.label}
+                </button>
+              );
+            })}
+          </div>
           <TacticalPitch
             formation={currentFormation}
             assignments={currentAssignments}
@@ -397,6 +425,8 @@ export default function TacticsPage() {
             phase={activePhase}
             selectedSlotId={selectedSlotId}
             visualMode="formation"
+            showOverlays={activeOverlays}
+            teamInstructions={tactics.teamInstructions}
             onSelectSlot={handleSelectSlot}
             onAssignPoolPlayer={(slotId: string, pid: string) => handleAssignPlayer(slotId, pid)}
             onMovePlayer={(fromSlotId: string, toSlotId: string) => {
