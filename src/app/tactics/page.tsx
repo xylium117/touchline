@@ -451,6 +451,7 @@ export default function TacticsPage() {
                 onAssignPlayer={(slotId, pid) => handleAssignPlayer(slotId, pid)}
                 onRemovePlayer={(slotId) => handleAssignPlayer(slotId, null)}
                 onOpenProfile={() => selectedPlayer && setProfilePlayer(selectedPlayer)}
+                onOpenRoleInstructionModal={() => selectedSlotId && setRoleModalSlotId(selectedSlotId)}
                 onOpenAssignModal={(slotId, pos) => {
                   const eligible = players
                     .filter((p) => !currentAssignments.some((a) => a.playerId === p.id))
