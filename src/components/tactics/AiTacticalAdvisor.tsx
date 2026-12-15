@@ -1,17 +1,29 @@
 'use client';
 
 import * as React from 'react';
-import { Sparkles, Check, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Sparkles, Check, RefreshCw, AlertTriangle, Layers, Sliders, Users } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { api } from '@/lib/api';
 import { useGameStore } from '@/store';
+import { TacticsState } from '@/lib/tactics';
 
 interface AiTacticalAdvisorProps {
-  onApplyRecommendation?: (patch: { formation?: string; mentality?: string }) => void;
+  activePhase?: 'ip' | 'oop';
+  tactics?: TacticsState;
+  onApplyRecommendation?: (patch: {
+    formation?: string;
+    mentality?: string;
+    teamInstructions?: Record<string, any>;
+    roles?: Array<{ slotId: string; roleId: string; duty?: string }>;
+  }) => void;
 }
 
-export function AiTacticalAdvisor({ onApplyRecommendation }: AiTacticalAdvisorProps) {
+export function AiTacticalAdvisor({
+  activePhase = 'ip',
+  tactics,
+  onApplyRecommendation,
+}: AiTacticalAdvisorProps) {
   const { careerId } = useGameStore();
   const [loading, setLoading] = React.useState(false);
   const [rec, setRec] = React.useState<any>(null);
@@ -33,6 +45,12 @@ export function AiTacticalAdvisor({ onApplyRecommendation }: AiTacticalAdvisorPr
     handleFetch();
   }, [handleFetch]);
 
+  const phaseLabel = activePhase === 'oop' ? 'Out of Possession (OOP)' : 'In Possession (IP)';
+  const recommendedFormation = rec?.recommendedPatch?.formation;
+  const recommendedInstructions = rec?.recommendedPatch?.teamInstructions || {};
+  const recommendedRoles: Array<{ slotId: string; roleId: string; duty?: string }> =
+    rec?.recommendedPatch?.roles || [];
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -42,12 +60,12 @@ export function AiTacticalAdvisor({ onApplyRecommendation }: AiTacticalAdvisorPr
           </div>
           <div>
             <h3 className="text-sm font-semibold text-foreground leading-none">AI Tactical Advisor</h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Squad-fit &amp; tactical coherence</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{phaseLabel}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
           <Badge variant="outline" className="text-[10px] border-cyan-500/30 text-cyan-400 bg-cyan-500/10">
-            Advisory
+            {activePhase.toUpperCase()}
           </Badge>
           {careerId && (
             <Button
@@ -71,7 +89,7 @@ export function AiTacticalAdvisor({ onApplyRecommendation }: AiTacticalAdvisorPr
       ) : loading ? (
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs text-muted-foreground flex items-center gap-2">
           <RefreshCw className="h-3.5 w-3.5 animate-spin text-cyan-400" />
-          Evaluating squad positional depth &amp; tactical coherence...
+          Evaluating {phaseLabel} shape, roles, and team instructions...
         </div>
       ) : !rec ? (
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs text-muted-foreground">
@@ -84,14 +102,92 @@ export function AiTacticalAdvisor({ onApplyRecommendation }: AiTacticalAdvisorPr
             <span className="font-bold font-num text-sm text-cyan-400">{rec.currentSuitability}/100</span>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Recommended Setup</span>
-              <Badge className="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-num">
-                {rec.recommendedPatch?.formation || 'Balanced'}
-              </Badge>
+          {/* 1. Formation Suggestion */}
+          {recommendedFormation && (
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <Layers className="h-3.5 w-3.5 text-cyan-400" />
+                  {activePhase.toUpperCase()} Formation
+                </span>
+                {onApplyRecommendation && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 px-2 text-[11px] text-cyan-300 hover:text-cyan-200"
+                    onClick={() => onApplyRecommendation({ formation: recommendedFormation })}
+                  >
+                    Apply
+                  </Button>
+                )}
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-foreground/80">Recommended Shape</span>
+                <Badge className="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-num">
+                  {recommendedFormation}
+                </Badge>
+              </div>
             </div>
-            <div className="space-y-1.5 pt-1">
+          )}
+
+          {/* 2. Team Instructions Suggestion */}
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <Sliders className="h-3.5 w-3.5 text-emerald-400" />
+                Team Instructions
+              </span>
+              {onApplyRecommendation && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-2 text-[11px] text-emerald-300 hover:text-emerald-200"
+                  onClick={() =>
+                    onApplyRecommendation({
+                      mentality: recommendedInstructions.mentality,
+                      teamInstructions: recommendedInstructions,
+                    })
+                  }
+                >
+                  Apply
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge variant="outline" className="text-[10px] border-white/15 capitalize">
+                Mentality: {(recommendedInstructions.mentality || tactics?.teamInstructions?.mentality || 'balanced').replace(/_/g, ' ')}
+              </Badge>
+              {activePhase === 'ip' ? (
+                <Badge variant="outline" className="text-[10px] border-white/15">
+                  Tempo &amp; Width tuned for {recommendedFormation || 'shape'}
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="text-[10px] border-white/15">
+                  Pressing &amp; Line Height tuned for OOP
+                </Badge>
+              )}
+            </div>
+          </div>
+
+          {/* 3. Roles & Reasons */}
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <Users className="h-3.5 w-3.5 text-amber-400" />
+                Roles &amp; Tactical Notes
+              </span>
+              {onApplyRecommendation && recommendedRoles.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-2 text-[11px] text-amber-300 hover:text-amber-200"
+                  onClick={() => onApplyRecommendation({ roles: recommendedRoles })}
+                >
+                  Apply
+                </Button>
+              )}
+            </div>
+            <div className="space-y-1.5">
               {rec.reasons?.map((r: string, i: number) => (
                 <p key={i} className="text-foreground/80 leading-relaxed">• {r}</p>
               ))}
@@ -110,13 +206,15 @@ export function AiTacticalAdvisor({ onApplyRecommendation }: AiTacticalAdvisorPr
               className="w-full gap-1.5"
               onClick={() =>
                 onApplyRecommendation({
-                  formation: rec.recommendedPatch?.formation,
-                  mentality: rec.recommendedPatch?.teamInstructions?.mentality,
+                  formation: recommendedFormation,
+                  mentality: recommendedInstructions.mentality,
+                  teamInstructions: recommendedInstructions,
+                  roles: recommendedRoles,
                 })
               }
             >
               <Check className="h-3.5 w-3.5" />
-              Apply Recommended Setup
+              Apply All Suggestions ({activePhase.toUpperCase()})
             </Button>
           )}
         </div>

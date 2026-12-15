@@ -1266,6 +1266,8 @@ export {
   canPlayPosition,
   getBestPositionFit,
   calculateRoleSuitability,
+  calculateSquadRelativeRoleSuitability,
+  type SquadRelativeSuitability,
   getAllRoleSuitabilities,
   getBestRole,
   scoreAllAssignments,

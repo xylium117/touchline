@@ -473,10 +473,36 @@ export default function TacticsPage() {
 
             {sideTab === 'ai' && (
               <AiTacticalAdvisor
+                activePhase={activePhase}
+                tactics={tactics}
                 onApplyRecommendation={(patch) => {
                   if (patch?.formation) {
                     const found = FORMATIONS.find((f) => f.name === patch.formation || f.id === patch.formation);
                     if (found) handleFormationChange(found.id);
+                  }
+                  if (patch?.teamInstructions || patch?.mentality) {
+                    setTactics((prev) => ({
+                      ...prev,
+                      teamInstructions: {
+                        ...prev.teamInstructions,
+                        ...(patch.teamInstructions || {}),
+                        ...(patch.mentality ? { mentality: patch.mentality as any } : {}),
+                      },
+                      hasUnsavedChanges: true,
+                    }));
+                  }
+                  if (patch?.roles?.length) {
+                    setTactics((prev) => ({
+                      ...prev,
+                      [activePhase]: {
+                        ...prev[activePhase],
+                        assignments: prev[activePhase].assignments.map((a) => {
+                          const r = patch.roles?.find((x) => x.slotId === a.slotId);
+                          return r ? { ...a, roleId: r.roleId, duty: (r.duty as any) || a.duty } : a;
+                        }),
+                      },
+                      hasUnsavedChanges: true,
+                    }));
                   }
                 }}
               />
@@ -522,25 +548,33 @@ export default function TacticsPage() {
             hasUnsavedChanges: true,
           }))
         }
-        onToggle={(_phase, id) =>
-          setTactics((prev) => ({
-            ...prev,
-            teamInstructions: {
-              ...prev.teamInstructions,
-              [id]: !(prev.teamInstructions as any)?.[id],
-            },
-            hasUnsavedChanges: true,
-          }))
+        onToggle={(phase, id) =>
+          setTactics((prev) => {
+            const key = phase === 'oop' ? 'oopToggles' : phase === 'transition' ? 'transitionToggles' : 'ipToggles';
+            const currentMap = (prev.teamInstructions as any)[key] || {};
+            return {
+              ...prev,
+              teamInstructions: {
+                ...prev.teamInstructions,
+                [key]: { ...currentMap, [id]: !currentMap[id] },
+              },
+              hasUnsavedChanges: true,
+            };
+          })
         }
-        onDropdownChange={(_phase, id, value) =>
-          setTactics((prev) => ({
-            ...prev,
-            teamInstructions: {
-              ...prev.teamInstructions,
-              [id]: value,
-            },
-            hasUnsavedChanges: true,
-          }))
+        onDropdownChange={(phase, id, value) =>
+          setTactics((prev) => {
+            const key = phase === 'transition' ? 'transitionDropdowns' : 'oopDropdowns';
+            const currentMap = (prev.teamInstructions as any)[key] || {};
+            return {
+              ...prev,
+              teamInstructions: {
+                ...prev.teamInstructions,
+                [key]: { ...currentMap, [id]: value },
+              },
+              hasUnsavedChanges: true,
+            };
+          })
         }
         onMentalityChange={(mentality) =>
           setTactics((prev) => ({

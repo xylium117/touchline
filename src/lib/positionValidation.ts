@@ -546,3 +546,61 @@ function hungarianAlgorithm(costMatrix: number[][]): number[] {
 
   return assignment;
 }
+
+export interface SquadRelativeSuitability extends RoleSuitability {
+  rawScore: number;
+  squadRank: number;
+  squadTotal: number;
+  squadPercentile: number;
+}
+
+/**
+ * Calculate role suitability relative to the entire squad (not global database OVR).
+ */
+export function calculateSquadRelativeRoleSuitability(
+  player: Player,
+  roleId: string,
+  targetPosition: string,
+  squadPlayers: Player[]
+): SquadRelativeSuitability {
+  const base = calculateRoleSuitability(player, roleId, targetPosition);
+  if (!squadPlayers || squadPlayers.length <= 1) {
+    return {
+      ...base,
+      rawScore: base.score,
+      squadRank: 1,
+      squadTotal: 1,
+      squadPercentile: 100,
+    };
+  }
+
+  const scores = squadPlayers.map((p) =>
+    p.id === player.id ? base.score : calculateRoleSuitability(p, roleId, targetPosition).score
+  );
+  const maxScore = Math.max(...scores, 1);
+  const minScore = Math.min(...scores);
+  const sortedDesc = [...scores].sort((a, b) => b - a);
+  const squadRank = sortedDesc.indexOf(base.score) + 1;
+  const squadTotal = scores.length;
+  const squadPercentile = Math.round(((squadTotal - squadRank) / Math.max(1, squadTotal - 1)) * 100);
+
+  // Normalize relative to squad range, blended with raw attribute+position score
+  const range = Math.max(10, maxScore - minScore);
+  const relativeNorm = Math.round(((base.score - minScore) / range) * 100);
+  const blendedScore = Math.round(base.score * 0.55 + relativeNorm * 0.45);
+
+  let suitability: RoleSuitability['suitability'] = 'poor';
+  if (blendedScore >= 82) suitability = 'ideal';
+  else if (blendedScore >= 68) suitability = 'good';
+  else if (blendedScore >= 50) suitability = 'adequate';
+
+  return {
+    ...base,
+    score: Math.min(100, Math.max(0, blendedScore)),
+    suitability,
+    rawScore: base.score,
+    squadRank,
+    squadTotal,
+    squadPercentile,
+  };
+}

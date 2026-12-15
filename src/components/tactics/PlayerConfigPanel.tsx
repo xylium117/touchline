@@ -6,10 +6,10 @@ import {
   User,
   UserMinus,
   UserPlus,
-  Settings,
   Sliders,
-  Check,
+  Lock,
   Target,
+  Sparkles,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -24,7 +24,7 @@ import {
   PLAYER_INSTRUCTIONS_IP,
   PLAYER_INSTRUCTIONS_OOP,
   getRoleDef,
-  calculateRoleSuitability,
+  calculateSquadRelativeRoleSuitability,
   POSITION_COLORS,
   getPositionGroup,
 } from '@/lib/tactics';
@@ -56,10 +56,10 @@ export default function PlayerConfigPanel({
   slot,
   assignment,
   player,
+  allPlayers,
   phase,
   onRoleChange,
   onDutyChange,
-  onToggleInstruction,
   onRemovePlayer,
   onOpenProfile,
   onOpenAssignModal,
@@ -79,15 +79,25 @@ export default function PlayerConfigPanel({
     );
   }
 
-  const posStyle = POSITION_COLORS[getPositionGroup(slot.position)] || { bg: 'bg-slate-500/15', border: 'border-slate-500/30', text: 'text-slate-300' };
+  const posStyle = POSITION_COLORS[getPositionGroup(slot.position)] || {
+    bg: 'bg-slate-500/15',
+    border: 'border-slate-500/30',
+    text: 'text-slate-300',
+  };
   const availableRoleIds = POSITION_ROLES[slot.position] || POSITION_ROLES['CM'] || [];
   const currentRoleId = assignment?.roleId || availableRoleIds[0] || 'cm';
-  const currentDuty: Duty = assignment?.duty || 'support';
-  const suitability = player ? calculateRoleSuitability(player, currentRoleId, currentDuty) : null;
+  const currentRole = getRoleDef(currentRoleId);
+  const currentDuty: Duty = assignment?.duty || (currentRole as any)?.defaultDuty || 'support';
 
-  const instructionsList = phase === 'oop' ? PLAYER_INSTRUCTIONS_OOP : PLAYER_INSTRUCTIONS_IP;
-  const activeInstructions =
+  const suitability = player
+    ? calculateSquadRelativeRoleSuitability(player, currentRoleId, slot.position, allPlayers)
+    : null;
+
+  const allInstructionDefs = phase === 'oop' ? PLAYER_INSTRUCTIONS_OOP : PLAYER_INSTRUCTIONS_IP;
+  const lockedRoleInstructions: string[] = (currentRole as any)?.defaultInstructions || [];
+  const customInstructions =
     phase === 'oop' ? assignment?.instructionsOOP || [] : assignment?.instructionsIP || [];
+  const totalActiveCount = new Set([...lockedRoleInstructions, ...customInstructions]).size;
 
   return (
     <motion.div
@@ -151,11 +161,16 @@ export default function PlayerConfigPanel({
           </div>
         </div>
 
-        {suitability !== null && (
-          <div className="space-y-1">
+        {suitability && (
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-muted-foreground">Role Suitability</span>
-              <span className="font-num font-semibold text-foreground">{Math.round(suitability.score)}%</span>
+              <span className="text-muted-foreground">
+                Squad-Relative Role Fit{' '}
+                <span className="text-foreground/70 font-num">
+                  (#{suitability.squadRank}/{suitability.squadTotal} in squad)
+                </span>
+              </span>
+              <span className="font-num font-semibold text-foreground">{suitability.score}%</span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
               <div
@@ -170,103 +185,134 @@ export default function PlayerConfigPanel({
         )}
       </div>
 
-      {/* Role & Duty */}
+      {/* Tactical Role Selector */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Tactical Role
           </span>
-          {onOpenRoleInstructionModal && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={onOpenRoleInstructionModal}
-              className="h-6 px-2 text-[11px] gap-1 text-cyan-400 hover:text-cyan-300"
-            >
-              <Settings className="h-3 w-3" />
-              Role Modal
-            </Button>
+          {currentRole && (
+            <Badge variant="outline" className="text-[10px] border-white/15 bg-white/[0.04]">
+              {currentRole.name}
+            </Badge>
           )}
         </div>
 
         <div className="grid grid-cols-2 gap-1.5">
-          {availableRoleIds.slice(0, 6).map((roleId) => {
+          {availableRoleIds.map((roleId) => {
             const role = getRoleDef(roleId);
             const active = roleId === currentRoleId;
+            const roleFit = player
+              ? calculateSquadRelativeRoleSuitability(player, roleId, slot.position, allPlayers).score
+              : null;
             return (
               <button
                 key={roleId}
                 type="button"
                 onClick={() => onRoleChange(slot.id, roleId)}
                 className={cn(
-                  'rounded-lg border px-2.5 py-2 text-left text-xs transition-all cursor-pointer',
+                  'flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-2 text-left text-xs transition-all cursor-pointer',
                   active
                     ? 'border-white/25 bg-white/12 text-foreground font-semibold'
                     : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07]'
                 )}
               >
-                <div className="truncate">{role?.name || roleId}</div>
+                <span className="truncate">{role?.name || roleId}</span>
+                {roleFit !== null && (
+                  <span className="font-num text-[10px] opacity-80 shrink-0">{roleFit}%</span>
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* Duty */}
-        <div className="flex items-center gap-1 pt-1">
-          {DUTIES.map((d) => {
-            const active = currentDuty === d.id;
-            return (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => onDutyChange(slot.id, d.id)}
-                className={cn(
-                  'flex-1 rounded-lg py-1.5 text-[11px] font-medium border transition-all cursor-pointer',
-                  active
-                    ? 'border-white/25 bg-white/15 text-foreground'
-                    : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07]'
-                )}
-              >
-                {d.label}
-              </button>
-            );
-          })}
+        {/* Role Description & Key Attributes */}
+        {currentRole && (
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
+            <p className="text-[11px] text-muted-foreground leading-relaxed">{currentRole.description}</p>
+            {currentRole.keyAttributes?.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {currentRole.keyAttributes.slice(0, 5).map((attr) => (
+                  <span
+                    key={attr}
+                    className="rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-foreground/80 capitalize"
+                  >
+                    {attr.replace(/_/g, ' ')}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Duty Selector (Always Editable) */}
+        <div className="space-y-1.5 pt-1">
+          <span className="text-[11px] font-medium text-muted-foreground">Duty</span>
+          <div className="flex items-center gap-1">
+            {DUTIES.map((d) => {
+              const active = currentDuty === d.id;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => onDutyChange(slot.id, d.id)}
+                  className={cn(
+                    'flex-1 rounded-lg py-1.5 text-[11px] font-medium border transition-all cursor-pointer',
+                    active
+                      ? 'border-white/25 bg-white/15 text-foreground'
+                      : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07]'
+                  )}
+                >
+                  {d.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Phase Player Instructions */}
-      <div className="space-y-2">
+      {/* Role-Locked Instructions + Separate Instructions Modal Trigger */}
+      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <Sliders className="h-3.5 w-3.5" />
-            {phase === 'oop' ? 'Out of Possession' : 'In Possession'} Instructions
+            Player Instructions ({totalActiveCount})
           </span>
-          <Badge variant="outline" className="text-[10px] font-num border-white/15">
-            {activeInstructions.length} active
-          </Badge>
+          {onOpenRoleInstructionModal && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onOpenRoleInstructionModal}
+              className="h-7 px-2.5 text-xs gap-1.5 border-white/15 bg-white/[0.05] hover:bg-white/[0.1]"
+            >
+              <Sparkles className="h-3 w-3" style={{ color: 'var(--club-primary)' }} />
+              Instructions
+            </Button>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 max-h-[180px] overflow-y-auto pr-1 custom-scrollbar">
-          {instructionsList.map((inst) => {
-            const isActive = activeInstructions.includes(inst.id);
-            return (
-              <button
-                key={inst.id}
-                type="button"
-                onClick={() => onToggleInstruction(slot.id, inst.id, phase)}
-                className={cn(
-                  'flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] text-left transition-all cursor-pointer',
-                  isActive
-                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 font-medium'
-                    : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07]'
-                )}
-              >
-                <span className="truncate">{inst.label}</span>
-                {isActive && <Check className="h-3 w-3 shrink-0 text-emerald-400" />}
-              </button>
-            );
-          })}
-        </div>
+        {lockedRoleInstructions.length > 0 && (
+          <div className="space-y-1">
+            <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+              <Lock className="h-2.5 w-2.5" />
+              Defined by {currentRole?.name} (locked)
+            </p>
+            <div className="flex flex-wrap gap-1">
+              {lockedRoleInstructions.map((id) => {
+                const def = allInstructionDefs.find((d) => d.id === id);
+                return (
+                  <span
+                    key={id}
+                    className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300"
+                  >
+                    <Lock className="h-2.5 w-2.5" />
+                    {def?.label || id.replace(/_/g, ' ')}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </motion.div>
   );
