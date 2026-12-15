@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FormationDefinition,
@@ -2256,9 +2257,9 @@ export default function TacticalPitch({
           })}
       </svg>
 
-      {pointerDrag && (
+      {pointerDrag && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed pointer-events-none z-50 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 rounded-full border border-white/30 bg-slate-950/90 px-3 py-1.5 text-xs font-semibold text-white shadow-2xl backdrop-blur-md"
+          className="fixed pointer-events-none z-[9999] -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 rounded-full border border-white/30 bg-slate-950/90 px-3 py-1.5 text-xs font-semibold text-white shadow-2xl backdrop-blur-md"
           style={{ left: pointerDrag.x, top: pointerDrag.y }}
         >
           <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold">{pointerDrag.pos}</span>
@@ -2266,7 +2267,8 @@ export default function TacticalPitch({
           {hoveredDropSlotId && hoveredDropSlotId !== pointerDrag.slotId && (
             <span className="text-[10px] text-emerald-400">→ {hoveredDropSlotId}</span>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
