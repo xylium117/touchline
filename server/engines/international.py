@@ -226,3 +226,63 @@ class InternationalFootballEngine(SimulationEngine):
             (nation_id,),
         )
         return {"team": team, "squad": squad, "recentCallups": callups}
+
+    def run_summer_tournament(self, career_id: str, sim_date: str, season_id: str) -> Optional[Dict[str, Any]]:
+        """Run major summer international tournaments (World Cup, Euros/Copa America, AFCON/Asian Cup)."""
+        year = int(sim_date[:4])
+        if year % 4 == 2:
+            t_name = f"FIFA World Cup {year}"
+            confed = None
+        elif year % 4 == 0:
+            t_name = f"UEFA Euro {year}"
+            confed = "UEFA"
+        else:
+            t_name = f"Continental Nations Cup {year}"
+            confed = None
+
+        self.seed_national_teams(limit=24)
+        teams = self.db.fetch_all(
+            "SELECT * FROM national_teams" + (" WHERE confederation = ?" if confed else "") + " ORDER BY reputation DESC LIMIT 16",
+            (confed,) if confed else (),
+        )
+        if len(teams) < 4:
+            return None
+
+        r = self.rng.stream("intl_tournament", sim_date)
+        contenders = list(teams)
+        while len(contenders) > 1:
+            next_round = []
+            for i in range(0, len(contenders) - 1, 2):
+                a, b = contenders[i], contenders[i + 1]
+                a_str = float(a.get("reputation") or 75) + r.uniform(-12.0, 12.0)
+                b_str = float(b.get("reputation") or 75) + r.uniform(-12.0, 12.0)
+                next_round.append(a if a_str >= b_str else b)
+            if len(contenders) % 2 == 1:
+                next_round.append(contenders[-1])
+            contenders = next_round
+
+        champion = contenders[0]
+        with self.db.transaction():
+            self.db.execute(
+                """INSERT INTO news_articles (id, date, category, headline, body, related_club_id, importance)
+                   VALUES (?, ?, 'international', ?, ?, NULL, 'high')""",
+                (
+                    f"news_intl_{uuid.uuid4().hex[:8]}",
+                    sim_date,
+                    f"{champion['name']} win {t_name}!",
+                    f"{champion['name']} lifted the {t_name} trophy after a dramatic knockout campaign.",
+                ),
+            )
+            self.db.execute(
+                """INSERT INTO records (id, category, season_id, holder_name, numeric_value, display_value, metadata_json)
+                   VALUES (?, 'international_tournament', ?, ?, ?, ?, ?)""",
+                (
+                    f"rec_intl_{uuid.uuid4().hex[:8]}",
+                    season_id,
+                    champion["name"],
+                    float(champion.get("reputation") or 80),
+                    t_name,
+                    json.dumps({"tournament": t_name, "nation": champion["nation"]}),
+                ),
+            )
+        return {"tournament": t_name, "champion": champion["name"]}

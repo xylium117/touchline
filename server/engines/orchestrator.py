@@ -196,6 +196,7 @@ class SimulationOrchestrator:
                 new_start = f"{start_y}-07-01"
                 fin_res = self.competitions.finalize_season(self.career_id, season_id, new_season, sim_date, new_start)
                 self.records.archive_season(season_id, fin_res["champions"])
+                self.international.run_summer_tournament(self.career_id, sim_date, season_id)
                 self.world.process_annual_aging_and_retirements(self.career_id, sim_date)
                 self.contracts.process_expiring_contracts(self.career_id, sim_date)
                 self.youth.generate_annual_intake(self.career_id, sim_date, user_club_id, count=4)

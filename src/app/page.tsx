@@ -61,6 +61,9 @@ export default function DashboardPage() {
     try {
       const ov = await api.getCareerOverview(activeCareerId);
       setBackendOverview(ov);
+      if (ov?.meta?.current_date) {
+        actions.setCurrentDate(ov.meta.current_date);
+      }
     } catch {
       // Backend optional fallback
     }
@@ -217,9 +220,10 @@ export default function DashboardPage() {
       setAdvancing(true);
       try {
         const res = await api.advanceCareer(activeCareerId, days);
-        const newDateIso = String(res?.current_date || '').slice(0, 10);
-        if (res?.current_date) {
-          actions.setCurrentDate(res.current_date);
+        const newDate = res?.currentDate || res?.current_date;
+        const newDateIso = String(newDate || '').slice(0, 10);
+        if (newDate) {
+          actions.setCurrentDate(newDate);
         }
         await refreshFromBackend();
         // FM/FC behavior: advancing +1 Day onto a matchday opens the Matches page automatically
@@ -283,7 +287,7 @@ export default function DashboardPage() {
               disabled={advancing}
             >
               <Sparkles className="h-4 w-4" />
-              {advancing ? 'Advancing...' : 'Advance Week (Sim)'}
+              {advancing ? 'Advancing...' : 'Advance Week'}
             </ClubButton>
             <ClubButton
               variant="glass"

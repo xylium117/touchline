@@ -37,6 +37,7 @@ import {
 import { ClubLogo } from '@/components/club/ClubLogo';
 import { MatchCalendarModal } from '@/components/matches/MatchCalendarModal';
 import { ArrangeFriendlyModal } from '@/components/matches/ArrangeFriendlyModal';
+import { LiveTacticsModal } from '@/components/matches/LiveTacticsModal';
 import {
   ClubPageHero,
   GlassMetricTile,
@@ -63,6 +64,7 @@ export default function MatchesPage() {
   const [activeTab, setActiveTab] = React.useState<'all' | 'fixtures' | 'results' | 'live'>('all');
   const [calendarOpen, setCalendarOpen] = React.useState(false);
   const [friendlyModalOpen, setFriendlyModalOpen] = React.useState(false);
+  const [liveTacticsOpen, setLiveTacticsOpen] = React.useState(false);
   const [friendlyMsg, setFriendlyMsg] = React.useState<string | null>(null);
   const [selectedMatch, setSelectedMatch] = React.useState<any>(null);
   const [liveSession, setLiveSession] = React.useState<any>(null);
@@ -233,16 +235,18 @@ export default function MatchesPage() {
     }
   };
 
-  const handleLiveSub = async () => {
-    if (!activeCareerId || !liveSession || !subOut || !subIn) return;
+  const handleLiveSub = async (playerOutArg?: string, playerInArg?: string) => {
+    const outName = playerOutArg ?? subOut;
+    const inName = playerInArg ?? subIn;
+    if (!activeCareerId || !liveSession || !outName || !inName) return;
     const userSide = liveSession.homeClub?.id === club?.id ? 'home' : 'away';
     setLiveBusy(true);
     setLiveError(null);
     try {
       const snap = await api.makeLiveSubstitution(activeCareerId, liveSession.sessionId, {
         side: userSide,
-        playerOut: subOut,
-        playerIn: subIn,
+        playerOut: outName,
+        playerIn: inName,
       });
       setLiveSession(snap);
       setSubOut('');
@@ -261,7 +265,7 @@ export default function MatchesPage() {
     <div className="space-y-6">
       <ClubPageHero
         eyebrow="Matchday Broadcast Studio"
-        title="Matches & Live Hattrk"
+        title="Matches & Live Engine"
         subtitle={`${club.name} — Schedule, results, and minute-by-minute live touchline control`}
         leading={
           <ClubLogo
@@ -320,7 +324,7 @@ export default function MatchesPage() {
           delay={0.08}
         />
         <GlassMetricTile
-          label="Hattrk Live Engine"
+          label="Match Engine"
           value={liveSession ? `${liveSession.minute}'` : 'Ready'}
           subtext={liveSession ? (liveSession.finished ? 'Full Time' : 'Live on Pitch') : 'Spatial tick engine idle'}
           icon={<Zap className="h-5 w-5" />}
@@ -485,7 +489,7 @@ export default function MatchesPage() {
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem onClick={() => handleStartLive(fixture.id)}>
-                            <Target className="h-4 w-4 mr-2" /> Launch Live Hattrk
+                            <Target className="h-4 w-4 mr-2" /> Launch Live Match
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -574,7 +578,7 @@ export default function MatchesPage() {
           {!liveSession ? (
             <GlassEmptyState
               icon={<Radio className="h-6 w-6" />}
-              title="Live Hattrk Broadcast Ready"
+              title="Live Matchday Broadcast Ready"
               description="Take command of your next fixture minute-by-minute with live tactical mentality switches, formation changes, and substitutions."
               action={
                 <div className="flex items-center gap-2.5">
@@ -634,120 +638,51 @@ export default function MatchesPage() {
               </div>
 
               {/* Touchline Controls */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <GlassPanel title="Match Clock & Touchline Shouts" icon={<Zap className="h-4 w-4" />}>
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap gap-2">
-                      {[1, 5, 15].map((mins) => (
-                        <ClubButton
-                          key={mins}
-                          size="sm"
-                          variant="glass"
-                          disabled={liveBusy || liveSession.finished}
-                          onClick={() => handleStepLive(mins)}
-                        >
-                          {`+${mins} Min`}
-                        </ClubButton>
-                      ))}
-                      <ClubButton
-                        size="sm"
-                        variant="primary"
-                        disabled={liveBusy || liveSession.finished || liveSession.minute >= 45}
-                        onClick={() => handleStepLive(0, 'ht')}
-                      >
-                        Play to Half-Time
-                      </ClubButton>
-                      <ClubButton
-                        size="sm"
-                        variant="primary"
-                        disabled={liveBusy || liveSession.finished}
-                        onClick={() => handleStepLive(0, 'ft')}
-                      >
-                        Play to Full-Time
-                      </ClubButton>
-                    </div>
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">
-                        Live Mentality
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {['low_block', 'balanced', 'high_press', 'attacking_overload'].map((m) => (
-                          <ClubButton
-                            key={m}
-                            size="sm"
-                            variant="glass"
-                            disabled={liveBusy || liveSession.finished}
-                            onClick={() => handleLiveTactic({ mentality: m })}
-                            className="capitalize"
-                          >
-                            {m.replace(/_/g, ' ')}
-                          </ClubButton>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">
-                        Shape Switch
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {['4-3-3', '4-2-3-1', '3-5-2', '4-4-2', '5-3-2'].map((f) => (
-                          <ClubButton
-                            key={f}
-                            size="sm"
-                            variant="ghost"
-                            disabled={liveBusy || liveSession.finished}
-                            onClick={() => handleLiveTactic({ formation: f })}
-                          >
-                            {f}
-                          </ClubButton>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </GlassPanel>
-
-                <GlassPanel title="Live Substitutions" icon={<Users className="h-4 w-4" />}>
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <select
-                        className="rounded-xl border border-white/15 bg-background/80 px-3 py-2 text-sm"
-                        value={subOut}
-                        onChange={(e) => setSubOut(e.target.value)}
-                      >
-                        <option value="">Player Off...</option>
-                        {(liveSession.homeClub?.id === club?.id ? liveSession.homeXI : liveSession.awayXI)?.map(
-                          (p: any) => (
-                            <option key={p.name} value={p.name}>
-                              {p.position} {p.shortName} ({p.fitness}%)
-                            </option>
-                          )
-                        )}
-                      </select>
-                      <select
-                        className="rounded-xl border border-white/15 bg-background/80 px-3 py-2 text-sm"
-                        value={subIn}
-                        onChange={(e) => setSubIn(e.target.value)}
-                      >
-                        <option value="">Player On...</option>
-                        {(liveSession.homeClub?.id === club?.id ? liveSession.homeBench : liveSession.awayBench)?.map(
-                          (p: any) => (
-                            <option key={p.name} value={p.name}>
-                              {p.position} {p.shortName}
-                            </option>
-                          )
-                        )}
-                      </select>
-                    </div>
+              <GlassPanel
+                title="Match Clock & Touchline Control"
+                icon={<Zap className="h-4 w-4" />}
+                action={
+                  <ClubButton
+                    size="sm"
+                    variant="glass"
+                    disabled={liveSession.finished}
+                    onClick={() => setLiveTacticsOpen(true)}
+                  >
+                    <Target className="h-3.5 w-3.5" style={{ color: 'var(--club-primary)' }} />
+                    Tactics &amp; Substitutions
+                  </ClubButton>
+                }
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {[1, 5, 15].map((mins) => (
                     <ClubButton
+                      key={mins}
                       size="sm"
-                      disabled={liveBusy || liveSession.finished || !subOut || !subIn}
-                      onClick={handleLiveSub}
+                      variant="glass"
+                      disabled={liveBusy || liveSession.finished}
+                      onClick={() => handleStepLive(mins)}
                     >
-                      Confirm Substitution
+                      {`+${mins} Min`}
                     </ClubButton>
-                  </div>
-                </GlassPanel>
-              </div>
+                  ))}
+                  <ClubButton
+                    size="sm"
+                    variant="primary"
+                    disabled={liveBusy || liveSession.finished || liveSession.minute >= 45}
+                    onClick={() => handleStepLive(0, 'ht')}
+                  >
+                    Play to Half-Time
+                  </ClubButton>
+                  <ClubButton
+                    size="sm"
+                    variant="primary"
+                    disabled={liveBusy || liveSession.finished}
+                    onClick={() => handleStepLive(0, 'ft')}
+                  >
+                    Play to Full-Time
+                  </ClubButton>
+                </div>
+              </GlassPanel>
 
               {/* Full-time match summary */}
               {liveSession.finished && liveSession.summary && (
@@ -818,6 +753,17 @@ export default function MatchesPage() {
           )}
         </div>
       )}
+
+      {/* Live Tactics & Substitutions Modal */}
+      <LiveTacticsModal
+        open={liveTacticsOpen}
+        onOpenChange={setLiveTacticsOpen}
+        liveSession={liveSession}
+        userClubId={club?.id}
+        busy={liveBusy}
+        onApplyTactics={handleLiveTactic}
+        onMakeSub={(pOut, pIn) => handleLiveSub(pOut, pIn)}
+      />
 
       {/* Arrange Preseason Friendly Modal */}
       <ArrangeFriendlyModal
