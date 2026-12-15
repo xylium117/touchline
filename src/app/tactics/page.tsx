@@ -423,6 +423,8 @@ export default function TacticsPage() {
               { id: 'passing_lanes', label: 'Passing Lanes' },
               { id: 'pressing_zones', label: 'Pressing Zones' },
               { id: 'compactness', label: 'Width & Compactness' },
+              { id: 'movement', label: 'Movement & Runs' },
+              { id: 'coverage', label: 'Coverage & Channels' },
             ].map((ov) => {
               const active = activeOverlays.includes(ov.id);
               return (
@@ -444,6 +446,15 @@ export default function TacticsPage() {
                 </button>
               );
             })}
+            {activeOverlays.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveOverlays([])}
+                className="rounded-lg px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
           </div>
           <TacticalPitch
             formation={currentFormation}
@@ -592,15 +603,19 @@ export default function TacticsPage() {
         onClose={() => setTeamInstructionsOpen(false)}
         teamInstructions={tactics.teamInstructions}
         activePhase={activePhase}
-        onUpdateSlider={(_phase, id, value) =>
-          setTactics((prev) => ({
-            ...prev,
-            teamInstructions: {
-              ...prev.teamInstructions,
-              [id]: value,
-            },
-            hasUnsavedChanges: true,
-          }))
+        onUpdateSlider={(phase, id, value) =>
+          setTactics((prev) => {
+            const key = phase === 'oop' ? 'oopSliders' : phase === 'transition' ? 'transitionSliders' : 'ipSliders';
+            const currentMap = (prev.teamInstructions as any)[key] || {};
+            return {
+              ...prev,
+              teamInstructions: {
+                ...prev.teamInstructions,
+                [key]: { ...currentMap, [id]: value },
+              },
+              hasUnsavedChanges: true,
+            };
+          })
         }
         onToggle={(phase, id) =>
           setTactics((prev) => {

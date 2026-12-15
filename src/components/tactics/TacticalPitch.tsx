@@ -1062,21 +1062,9 @@ function PitchOverlays({
         </g>
       )}
 
-      {/* ─── PRESSING ZONES & DEFENSIVE COMPACTNESS OVERLAY ─── */}
+      {/* ─── PRESSING ZONES OVERLAY ─── */}
       {showZones && (
         <g clipPath="url(#pitchClip)">
-          {/* Team Compactness Shaded Corridor */}
-          <rect
-            x={lineEngageX}
-            y={PITCH_TOP}
-            width={Math.max(10, defLineX - lineEngageX)}
-            height={PITCH_HEIGHT}
-            fill="url(#compactnessGrad)"
-            stroke="rgba(56, 189, 248, 0.2)"
-            strokeWidth={1}
-            strokeDasharray="6 4"
-          />
-
           {/* Line of Engagement (LoE) */}
           <line
             x1={lineEngageX}
@@ -1175,6 +1163,9 @@ function PitchOverlays({
         const compVal = (teamInstructions as any)?.compactness ?? 5;
         const mentality = (teamInstructions as any)?.mentality ?? 'balanced';
 
+        const cx = outfield.reduce((acc, s) => acc + s.x, 0) / outfield.length;
+        const cy = outfield.reduce((acc, s) => acc + s.y, 0) / outfield.length;
+
         return (
           <g clipPath="url(#pitchClip)">
             <rect
@@ -1182,9 +1173,9 @@ function PitchOverlays({
               y={minY}
               width={PITCH_WIDTH}
               height={blockH}
-              fill="rgba(16, 185, 129, 0.06)"
-              stroke="rgba(16, 185, 129, 0.35)"
-              strokeWidth={1.5}
+              fill="rgba(16, 185, 129, 0.05)"
+              stroke="rgba(16, 185, 129, 0.3)"
+              strokeWidth={1.2}
               strokeDasharray="6 4"
             />
             <rect
@@ -1192,20 +1183,26 @@ function PitchOverlays({
               y={minY}
               width={blockW}
               height={blockH}
-              rx={14}
-              fill="rgba(16, 185, 129, 0.1)"
+              rx={16}
+              fill="rgba(16, 185, 129, 0.09)"
               stroke="#10b981"
               strokeWidth={2}
               strokeDasharray="8 4"
             />
+            {/* Block Centroid Crosshair */}
+            <g transform={`translate(${cx}, ${cy})`} opacity={0.85}>
+              <circle cx={0} cy={0} r={10} fill="rgba(16, 185, 129, 0.15)" stroke="#34d399" strokeWidth={1.2} />
+              <line x1={-15} y1={0} x2={15} y2={0} stroke="#34d399" strokeWidth={1} />
+              <line x1={0} y1={-15} x2={0} y2={15} stroke="#34d399" strokeWidth={1} />
+            </g>
             <g transform={`translate(${(minX + maxX) / 2}, ${minY - 12})`}>
-              <rect x={-95} y={-11} width={190} height={20} rx={10} fill="rgba(15, 23, 42, 0.9)" stroke="#10b981" strokeWidth={1.2} />
+              <rect x={-98} y={-11} width={196} height={20} rx={10} fill="rgba(15, 23, 42, 0.92)" stroke="#10b981" strokeWidth={1.2} />
               <text x={0} y={3} textAnchor="middle" fontSize={9} fontWeight="700" fill="#34d399">
                 BLOCK {depthMeters}m × {widthMeters}m · {mentality.replace(/_/g, ' ').toUpperCase()}
               </text>
             </g>
             <g transform={`translate(${PITCH_RIGHT - 90}, ${maxY + 14})`}>
-              <rect x={-82} y={-10} width={164} height={18} rx={9} fill="rgba(15, 23, 42, 0.85)" stroke="rgba(16,185,129,0.5)" strokeWidth={1} />
+              <rect x={-82} y={-10} width={164} height={18} rx={9} fill="rgba(15, 23, 42, 0.88)" stroke="rgba(16,185,129,0.5)" strokeWidth={1} />
               <text x={0} y={2} textAnchor="middle" fontSize={8.5} fontWeight="600" fill="#a7f3d0">
                 WIDTH {widthVal}/10 · COMPACT {compVal}/10
               </text>
@@ -1661,7 +1658,7 @@ function PlayerMarker({
     <motion.g
       initial={false}
       animate={{ x, y }}
-      transition={{ type: 'spring', stiffness: 260, damping: 24, mass: 0.8 }}
+      transition={{ type: 'tween', duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
     >
       <g className="cursor-pointer select-none" onClick={handleClick}>
         {isSelectedForSwap && swapMode === 'selecting_first' && (
@@ -2074,7 +2071,7 @@ export default function TacticalPitch({
         })
         .filter(Boolean) as Array<{ id: string; x1: number; y1: number; x2: number; y2: number }>;
       setPhaseGuidelines(lines);
-      const timer = setTimeout(() => setPhaseGuidelines([]), 1600);
+      const timer = setTimeout(() => setPhaseGuidelines([]), 2700);
       prevPhaseRef.current = phase;
       prevCoordsRef.current = curr;
       return () => clearTimeout(timer);
@@ -2340,7 +2337,7 @@ export default function TacticalPitch({
                 markerEnd={phase === 'oop' ? 'url(#arrow-amber)' : 'url(#arrow-cyan)'}
                 initial={{ opacity: 0.95 }}
                 animate={{ opacity: 0 }}
-                transition={{ duration: 1.5, ease: 'easeOut' }}
+                transition={{ duration: 2.6, ease: 'easeOut' }}
               />
             ))}
           </g>

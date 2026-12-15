@@ -629,7 +629,7 @@ export default function PlayerRoleInstructionModal({
   onDutyChange,
   onToggleInstruction,
 }: PlayerRoleInstructionModalProps) {
-  const [activeTab, setActiveTab] = React.useState<'roles' | 'instructions'>('roles');
+  const [activeTab] = React.useState<'instructions'>('instructions');
   const [instructionSubTab, setInstructionSubTab] = React.useState<'ip' | 'oop'>(phase);
 
   if (!isOpen) return null;
@@ -784,52 +784,20 @@ export default function PlayerRoleInstructionModal({
                   )}
                 </p>
                 <p className="text-[11px] text-white/50 flex items-center gap-1.5">
-                  <span className="relative">
-                    {activeTab === 'roles' ? (
-                      <span className="text-amber-400 font-medium">Roles</span>
-                    ) : (
-                      <span className="text-primary-foreground font-medium">Instructions</span>
-                    )}
-                  </span>
+                  <span className="text-primary-foreground font-medium">Player Instructions</span>
                   <span className="text-white/20">·</span>
                   <span>{instructionData.instructions.length} available</span>
-                  {instructionData.defaultInstructions.length > 0 && activeTab === 'instructions' && (
+                  {instructionData.defaultInstructions.length > 0 && (
                     <>
                       <span className="text-white/20">·</span>
                       <span className="flex items-center gap-1 text-emerald-400">
                         <Shield className="h-3 w-3" />
-                        {instructionData.defaultInstructions.length} role defaults
+                        {instructionData.defaultInstructions.length} role defaults (locked)
                       </span>
                     </>
                   )}
                 </p>
               </div>
-            </div>
-
-            {/* Tab Navigation - ROLES | INSTRUCTIONS only */}
-            <div className="flex items-center gap-1 p-1 rounded-lg bg-white/5 border border-white/10">
-              {(['roles', 'instructions'] as const).map(tab => (
-                <motion.button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  whileTap={{ scale: 0.95 }}
-                  className={cn(
-                    'px-4 py-2 text-xs font-semibold rounded-md transition-all relative overflow-hidden flex items-center gap-1.5',
-                    activeTab === tab
-                      ? 'bg-gradient-to-r from-primary/30 via-primary/10 to-transparent text-primary-foreground shadow-[0_0_0_1px_rgba(99,102,241,0.4)] shadow-lg'
-                      : 'text-white/50 hover:text-white hover:bg-white/10'
-                  )}
-                >
-                  <span className="relative z-10">{tab.toUpperCase()}</span>
-                  {activeTab === tab && (
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: '100%' }}
-                      className="absolute inset-0 bg-gradient-to-r from-primary/20 to-primary/5 rounded-md"
-                    />
-                  )}
-                </motion.button>
-              ))}
             </div>
 
             <button
@@ -841,78 +809,8 @@ export default function PlayerRoleInstructionModal({
             </button>
           </div>
 
-          {/* Content */}
+          {/* Content - Player Instructions Only */}
           <div className="flex-1 h-full min-h-0 overflow-y-auto custom-scrollbar p-5 space-y-6">
-            {/* Roles Tab */}
-            {activeTab === 'roles' && roleDef && (
-              <div className="space-y-6">
-                {/* Role Selector */}
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-1.5 h-5 rounded-full"
-                      style={{ backgroundColor: accentColor.replace('bg-', '') }}
-                    />
-                    <p className="text-[10px] uppercase tracking-widest text-white/40 font-semibold">Select Role</p>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {validRoles.map((rid) => {
-                      const rd = getRoleDef(rid);
-                      if (!rd) return null;
-                      const isActive = rid === roleId;
-                      const suitability = roleSuitabilities.find(s => s.roleId === rid) || { score: 0, label: 'Poor', colorClass: '' };
-                      const isRecommended = recommendedRoleId === rid && !isActive;
-                      return (
-                        <RoleCard
-                          key={rid}
-                          role={rd}
-                          isActive={isActive}
-                          onClick={() => onRoleChange(slot.id, rid)}
-                          suitability={suitability}
-                          accentColor={accentColor}
-                          isRecommended={isRecommended}
-                          player={player}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Duty Selector */}
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-1.5 h-5 rounded-full"
-                      style={{ backgroundColor: accentColor.replace('bg-', '') }}
-                    />
-                    <p className="text-[10px] uppercase tracking-widest text-white/40 font-semibold">Duty</p>
-                  </div>
-                  <div className="flex gap-1.5">
-                    {(['defend', 'support', 'attack'] as Duty[]).map((d) => {
-                      const isValid = validDuties.includes(d);
-                      const isActive = d === duty;
-                      const isDefault = roleDef?.duties?.[0] === d;
-                      return (
-                        <DutyButton
-                          key={d}
-                          duty={d}
-                          isActive={isActive}
-                          isValid={isValid}
-                          isDefault={isDefault}
-                          onClick={() => isValid && onDutyChange(slot.id, d)}
-                          accentColor={accentColor}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Role Responsibilities */}
-                <RoleResponsibilities roleDef={roleDef} accentColor={accentColor} />
-              </div>
-            )}
-
-            {/* Instructions Tab (with IP/OOP subtabs) */}
             {activeTab === 'instructions' && (
               <>
                 {/* IP/OOP Sub-tabs - Center aligned with better UI + bar beneath like Team Instructions */}

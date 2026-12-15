@@ -94,7 +94,10 @@ export default function PlayerConfigPanel({
     : null;
 
   const allInstructionDefs = phase === 'oop' ? PLAYER_INSTRUCTIONS_OOP : PLAYER_INSTRUCTIONS_IP;
-  const lockedRoleInstructions: string[] = (currentRole as any)?.defaultInstructions || [];
+  const lockedRoleInstructions: string[] =
+    phase === 'oop'
+      ? (currentRole?.defaultInstructionsOOP || [])
+      : (currentRole?.defaultInstructionsIP || []);
   const customInstructions =
     phase === 'oop' ? assignment?.instructionsOOP || [] : assignment?.instructionsIP || [];
   const totalActiveCount = new Set([...lockedRoleInstructions, ...customInstructions]).size;
