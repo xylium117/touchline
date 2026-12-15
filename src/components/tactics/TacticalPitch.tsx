@@ -1658,7 +1658,7 @@ function PlayerMarker({
     <motion.g
       initial={false}
       animate={{ x, y }}
-      transition={{ type: 'tween', duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ type: 'tween', duration: 5, ease: [0.22, 1, 0.36, 1] }}
     >
       <g className="cursor-pointer select-none" onClick={handleClick}>
         {isSelectedForSwap && swapMode === 'selecting_first' && (
@@ -2051,6 +2051,7 @@ export default function TacticalPitch({
   const [phaseGuidelines, setPhaseGuidelines] = useState<
     Array<{ id: string; x1: number; y1: number; x2: number; y2: number }>
   >([]);
+  const isTransitioningPhase = phaseGuidelines.length > 0;
 
   useEffect(() => {
     const curr = liveSlotCoords.map((s) => ({
@@ -2071,7 +2072,7 @@ export default function TacticalPitch({
         })
         .filter(Boolean) as Array<{ id: string; x1: number; y1: number; x2: number; y2: number }>;
       setPhaseGuidelines(lines);
-      const timer = setTimeout(() => setPhaseGuidelines([]), 2700);
+      const timer = setTimeout(() => setPhaseGuidelines([]), 5000);
       prevPhaseRef.current = phase;
       prevCoordsRef.current = curr;
       return () => clearTimeout(timer);
@@ -2230,7 +2231,14 @@ export default function TacticalPitch({
         </div>
       )}
 
-      <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid meet" className="w-full h-full drop-shadow-2xl">
+      <svg
+        viewBox={`0 0 ${VB_W} ${VB_H}`}
+        preserveAspectRatio="xMidYMid meet"
+        className={cn(
+          'w-full h-full drop-shadow-2xl',
+          isTransitioningPhase && 'pointer-events-none cursor-wait'
+        )}
+      >
         <defs>
           {/* Arrowhead Markers for All Tactical Colors */}
           <marker id="arrow-amber" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
@@ -2307,22 +2315,24 @@ export default function TacticalPitch({
 
         <PitchBackground />
 
-        <AnimatePresence>
-          <PitchOverlays
-            key={visualMode}
-            visualMode={visualMode}
-            showOverlays={showOverlays}
-            slots={overlaySlots}
-            ipSlots={ipSlots}
-            oopSlots={oopSlots}
-            teamInstructions={teamInstructions}
-            phase={phase}
-            transitionProgress={effectiveTransitionProgress}
-          />
-        </AnimatePresence>
+        {!isTransitioningPhase && (
+          <AnimatePresence>
+            <PitchOverlays
+              key={visualMode}
+              visualMode={visualMode}
+              showOverlays={showOverlays}
+              slots={overlaySlots}
+              ipSlots={ipSlots}
+              oopSlots={oopSlots}
+              teamInstructions={teamInstructions}
+              phase={phase}
+              transitionProgress={effectiveTransitionProgress}
+            />
+          </AnimatePresence>
+        )}
 
-        {/* Positional Transition Guidelines when switching IP ↔ OOP */}
-        {phaseGuidelines.length > 0 && (
+        {/* Flowing Animated Positional Transition Pathways (5s, overlays off) */}
+        {isTransitioningPhase && (
           <g clipPath="url(#pitchClip)" style={{ pointerEvents: 'none' }}>
             {phaseGuidelines.map((g) => (
               <motion.line
@@ -2332,12 +2342,13 @@ export default function TacticalPitch({
                 x2={g.x2}
                 y2={g.y2}
                 stroke={phase === 'oop' ? '#f97316' : '#06b6d4'}
-                strokeWidth={2.5}
-                strokeDasharray="6 4"
+                strokeWidth={3}
+                strokeDasharray="10 6"
+                className="animate-run-flow"
                 markerEnd={phase === 'oop' ? 'url(#arrow-amber)' : 'url(#arrow-cyan)'}
                 initial={{ opacity: 0.95 }}
                 animate={{ opacity: 0 }}
-                transition={{ duration: 2.6, ease: 'easeOut' }}
+                transition={{ duration: 5, ease: 'easeOut' }}
               />
             ))}
           </g>
