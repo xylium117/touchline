@@ -29,6 +29,7 @@ import {
 import {
   FORMATIONS,
   getFormation,
+  getFormationSlotDefaults,
   defaultTacticsState,
   analyzeTactics,
   canPlayPosition,
@@ -218,13 +219,17 @@ export default function TacticsPage() {
       [phaseKey]: {
         ...prev[phaseKey],
         formationId,
-        assignments: form.slots.map((s) => ({
-          slotId: s.id,
-          playerId: assigned.startingXI[s.id] || null,
-          roleId: (s as any).defaultRole || 'balanced',
-          duty: (s as any).defaultDuty || 'support',
-          instructions: { ip: [], oop: [] },
-        })),
+        assignments: form.slots.map((s) => {
+          const defaults = getFormationSlotDefaults(formationId, s);
+          return {
+            slotId: s.id,
+            playerId: assigned.startingXI[s.id] || null,
+            roleId: defaults.roleId,
+            duty: defaults.duty,
+            instructionsIP: [],
+            instructionsOOP: [],
+          };
+        }),
       },
       hasUnsavedChanges: true,
     }));
