@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Sparkles, Check, X, AlertTriangle } from 'lucide-react';
+import { Sparkles, Check, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { api } from '@/lib/api';
@@ -13,12 +13,10 @@ interface AiTacticalAdvisorProps {
 
 export function AiTacticalAdvisor({ onApplyRecommendation }: AiTacticalAdvisorProps) {
   const { careerId } = useGameStore();
-  const [open, setOpen] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [rec, setRec] = React.useState<any>(null);
 
-  const handleFetch = async () => {
-    setOpen(true);
+  const handleFetch = React.useCallback(async () => {
     if (!careerId) return;
     setLoading(true);
     try {
@@ -29,76 +27,97 @@ export function AiTacticalAdvisor({ onApplyRecommendation }: AiTacticalAdvisorPr
     } finally {
       setLoading(false);
     }
-  };
+  }, [careerId]);
+
+  React.useEffect(() => {
+    handleFetch();
+  }, [handleFetch]);
 
   return (
-    <div className="relative">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={handleFetch}
-        className="h-8 border-cyan-500/30 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 gap-1.5"
-      >
-        <Sparkles className="h-3.5 w-3.5" />
-        AI Advisor
-      </Button>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-400">
+            <Sparkles className="h-3.5 w-3.5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground leading-none">AI Tactical Advisor</h3>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Squad-fit &amp; tactical coherence</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Badge variant="outline" className="text-[10px] border-cyan-500/30 text-cyan-400 bg-cyan-500/10">
+            Advisory
+          </Badge>
+          {careerId && (
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={handleFetch}
+              disabled={loading}
+              className="h-7 w-7 text-muted-foreground hover:text-foreground"
+              title="Refresh recommendation"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+          )}
+        </div>
+      </div>
 
-      {open && (
-        <div className="absolute right-0 top-10 z-50 w-96 rounded-2xl border border-white/15 bg-slate-950/95 backdrop-blur-xl p-4 shadow-2xl text-white space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-cyan-400" />
-              <span className="text-sm font-bold">AI Tactical Advisor</span>
-              <Badge variant="outline" className="text-[10px] border-cyan-500/30 text-cyan-300">Advisory</Badge>
-            </div>
-            <button onClick={() => setOpen(false)} className="text-white/50 hover:text-white">
-              <X className="h-4 w-4" />
-            </button>
+      {!careerId ? (
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs text-muted-foreground">
+          Load a backend career to compute neural &amp; squad-fit tactical recommendations.
+        </div>
+      ) : loading ? (
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs text-muted-foreground flex items-center gap-2">
+          <RefreshCw className="h-3.5 w-3.5 animate-spin text-cyan-400" />
+          Evaluating squad positional depth &amp; tactical coherence...
+        </div>
+      ) : !rec ? (
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs text-muted-foreground">
+          Unable to load tactical recommendation right now.
+        </div>
+      ) : (
+        <div className="space-y-3 text-xs">
+          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
+            <span className="text-muted-foreground font-medium">Current Suitability</span>
+            <span className="font-bold font-num text-sm text-cyan-400">{rec.currentSuitability}/100</span>
           </div>
 
-          {!careerId ? (
-            <p className="text-xs text-white/60">Load a backend career to compute neural &amp; squad-fit tactical recommendations.</p>
-          ) : loading ? (
-            <p className="text-xs text-white/60">Evaluating squad positional depth &amp; tactical coherence...</p>
-          ) : !rec ? (
-            <p className="text-xs text-white/60">Unable to load tactical recommendation.</p>
-          ) : (
-            <div className="space-y-3 text-xs">
-              <div className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
-                <span className="text-white/70">Current Suitability</span>
-                <span className="font-bold font-mono text-cyan-300">{rec.currentSuitability}/100</span>
-              </div>
-              <div className="space-y-1">
-                <p className="font-semibold text-white/80">Recommended Setup: {rec.recommendedPatch?.formation}</p>
-                {rec.reasons?.map((r: string, i: number) => (
-                  <p key={i} className="text-white/70">• {r}</p>
-                ))}
-                {rec.risks?.map((r: string, i: number) => (
-                  <p key={i} className="text-amber-300 flex items-center gap-1">
-                    <AlertTriangle className="h-3 w-3 shrink-0" />
-                    {r}
-                  </p>
-                ))}
-              </div>
-              {onApplyRecommendation && (
-                <div className="flex justify-end gap-2 pt-1">
-                  <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Dismiss</Button>
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      onApplyRecommendation({
-                        formation: rec.recommendedPatch?.formation,
-                        mentality: rec.recommendedPatch?.teamInstructions?.mentality,
-                      });
-                      setOpen(false);
-                    }}
-                  >
-                    <Check className="h-3.5 w-3.5 mr-1" />
-                    Apply Recommendation
-                  </Button>
-                </div>
-              )}
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Recommended Setup</span>
+              <Badge className="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-num">
+                {rec.recommendedPatch?.formation || 'Balanced'}
+              </Badge>
             </div>
+            <div className="space-y-1.5 pt-1">
+              {rec.reasons?.map((r: string, i: number) => (
+                <p key={i} className="text-foreground/80 leading-relaxed">• {r}</p>
+              ))}
+              {rec.risks?.map((r: string, i: number) => (
+                <p key={i} className="text-amber-400 flex items-start gap-1.5 leading-relaxed">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                  <span>{r}</span>
+                </p>
+              ))}
+            </div>
+          </div>
+
+          {onApplyRecommendation && (
+            <Button
+              size="sm"
+              className="w-full gap-1.5"
+              onClick={() =>
+                onApplyRecommendation({
+                  formation: rec.recommendedPatch?.formation,
+                  mentality: rec.recommendedPatch?.teamInstructions?.mentality,
+                })
+              }
+            >
+              <Check className="h-3.5 w-3.5" />
+              Apply Recommended Setup
+            </Button>
           )}
         </div>
       )}

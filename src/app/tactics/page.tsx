@@ -507,13 +507,47 @@ export default function TacticsPage() {
       </Dialog>
 
       <TeamInstructionsModal
-        {...({
-          isOpen: teamInstructionsOpen,
-          onClose: () => setTeamInstructionsOpen(false),
-          teamInstructions: tactics.teamInstructions,
-          onUpdate: (next: TeamInstructionState) =>
-            setTactics((prev) => ({ ...prev, teamInstructions: next, hasUnsavedChanges: true })),
-        } as any)}
+        isOpen={teamInstructionsOpen}
+        onClose={() => setTeamInstructionsOpen(false)}
+        teamInstructions={tactics.teamInstructions}
+        activePhase={activePhase}
+        onUpdateSlider={(_phase, id, value) =>
+          setTactics((prev) => ({
+            ...prev,
+            teamInstructions: {
+              ...prev.teamInstructions,
+              [id]: value,
+            },
+            hasUnsavedChanges: true,
+          }))
+        }
+        onToggle={(_phase, id) =>
+          setTactics((prev) => ({
+            ...prev,
+            teamInstructions: {
+              ...prev.teamInstructions,
+              [id]: !(prev.teamInstructions as any)?.[id],
+            },
+            hasUnsavedChanges: true,
+          }))
+        }
+        onDropdownChange={(_phase, id, value) =>
+          setTactics((prev) => ({
+            ...prev,
+            teamInstructions: {
+              ...prev.teamInstructions,
+              [id]: value,
+            },
+            hasUnsavedChanges: true,
+          }))
+        }
+        onMentalityChange={(mentality) =>
+          setTactics((prev) => ({
+            ...prev,
+            teamInstructions: { ...prev.teamInstructions, mentality },
+            hasUnsavedChanges: true,
+          }))
+        }
       />
 
       <TacticalAnalysisModal
