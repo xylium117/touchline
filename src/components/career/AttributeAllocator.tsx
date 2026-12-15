@@ -147,9 +147,10 @@ const ARCHETYPE_PRESETS: Array<{ id: string; label: string; spec: Specialization
 
 function stepCost(val: number, hasDiscount: boolean): number {
   let base = 1;
-  if (val >= 17) base = 5;
-  else if (val >= 14) base = 3;
-  else if (val >= 10) base = 2;
+  if (val >= 18) base = 9;
+  else if (val >= 16) base = 6;
+  else if (val >= 13) base = 4;
+  else if (val >= 9) base = 2;
   return hasDiscount && base >= 2 ? Math.max(1, Math.round(base * 0.7)) : base;
 }
 
