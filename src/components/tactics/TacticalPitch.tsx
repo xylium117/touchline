@@ -789,8 +789,8 @@ function PitchOverlays({
   const showZones =
     visualMode === 'pressing_zones' ||
     showOverlays.includes('zones') ||
-    showOverlays.includes('pressing_zones') ||
-    showOverlays.includes('compactness');
+    showOverlays.includes('pressing_zones');
+  const showCompactness = showOverlays.includes('compactness');
   const showCoverage = visualMode === 'coverage' || showOverlays.includes('coverage');
   const showMovement =
     visualMode === 'movement' || showOverlays.includes('arrows') || showOverlays.includes('movement');
@@ -1158,6 +1158,61 @@ function PitchOverlays({
             })}
         </g>
       )}
+
+      {/* ─── WIDTH & COMPACTNESS OVERLAY (Team Instructions & Role Duties) ─── */}
+      {showCompactness && (() => {
+        const outfield = enhancedSlots.filter((s) => s.group !== 'GK');
+        if (outfield.length === 0) return null;
+        const minX = Math.min(...outfield.map((s) => s.x));
+        const maxX = Math.max(...outfield.map((s) => s.x));
+        const minY = Math.min(...outfield.map((s) => s.y));
+        const maxY = Math.max(...outfield.map((s) => s.y));
+        const blockW = Math.max(40, maxX - minX);
+        const blockH = Math.max(40, maxY - minY);
+        const widthMeters = Math.round((blockH / PITCH_HEIGHT) * 68);
+        const depthMeters = Math.round((blockW / PITCH_WIDTH) * 105);
+        const widthVal = (teamInstructions as any)?.attackingWidth ?? 5;
+        const compVal = (teamInstructions as any)?.compactness ?? 5;
+        const mentality = (teamInstructions as any)?.mentality ?? 'balanced';
+
+        return (
+          <g clipPath="url(#pitchClip)">
+            <rect
+              x={PITCH_LEFT}
+              y={minY}
+              width={PITCH_WIDTH}
+              height={blockH}
+              fill="rgba(16, 185, 129, 0.06)"
+              stroke="rgba(16, 185, 129, 0.35)"
+              strokeWidth={1.5}
+              strokeDasharray="6 4"
+            />
+            <rect
+              x={minX}
+              y={minY}
+              width={blockW}
+              height={blockH}
+              rx={14}
+              fill="rgba(16, 185, 129, 0.1)"
+              stroke="#10b981"
+              strokeWidth={2}
+              strokeDasharray="8 4"
+            />
+            <g transform={`translate(${(minX + maxX) / 2}, ${minY - 12})`}>
+              <rect x={-95} y={-11} width={190} height={20} rx={10} fill="rgba(15, 23, 42, 0.9)" stroke="#10b981" strokeWidth={1.2} />
+              <text x={0} y={3} textAnchor="middle" fontSize={9} fontWeight="700" fill="#34d399">
+                BLOCK {depthMeters}m × {widthMeters}m · {mentality.replace(/_/g, ' ').toUpperCase()}
+              </text>
+            </g>
+            <g transform={`translate(${PITCH_RIGHT - 90}, ${maxY + 14})`}>
+              <rect x={-82} y={-10} width={164} height={18} rx={9} fill="rgba(15, 23, 42, 0.85)" stroke="rgba(16,185,129,0.5)" strokeWidth={1} />
+              <text x={0} y={2} textAnchor="middle" fontSize={8.5} fontWeight="600" fill="#a7f3d0">
+                WIDTH {widthVal}/10 · COMPACT {compVal}/10
+              </text>
+            </g>
+          </g>
+        );
+      })()}
 
       {/* ─── COVERAGE ZONES OVERLAY ─── */}
       {showCoverage && (
@@ -1609,55 +1664,6 @@ function PlayerMarker({
       transition={{ type: 'spring', stiffness: 260, damping: 24, mass: 0.8 }}
     >
       <g className="cursor-pointer select-none" onClick={handleClick}>
-        <foreignObject
-          x={-R - 12}
-          y={-R - 12}
-          width={2 * R + 24}
-          height={2 * R + 24}
-          style={{ pointerEvents: 'all' }}
-        >
-            <div
-              data-pitch-slot={slot.id}
-              style={{
-                width: '100%',
-                height: '100%',
-                cursor: hasPlayer ? 'grab' : isPoolDragTarget ? 'copy' : 'default',
-              }}
-              onPointerDown={(e) => {
-                if (!hasPlayer || e.button !== 0) return;
-                const startX = e.clientX;
-                const startY = e.clientY;
-                const onMoveCheck = (ev: PointerEvent) => {
-                  if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) {
-                    window.removeEventListener('pointermove', onMoveCheck);
-                    window.removeEventListener('pointerup', onCancelCheck);
-                    onDragStart();
-                    window.dispatchEvent(
-                      new CustomEvent('touchline:pitch-drag-start', {
-                        detail: {
-                          slotId: slot.id,
-                          label: player?.shortName || player?.lastName || slot.position,
-                          pos: slot.position,
-                          x: ev.clientX,
-                          y: ev.clientY,
-                        },
-                      })
-                    );
-                  }
-                };
-                const onCancelCheck = () => {
-                  window.removeEventListener('pointermove', onMoveCheck);
-                  window.removeEventListener('pointerup', onCancelCheck);
-                };
-                window.addEventListener('pointermove', onMoveCheck);
-                window.addEventListener('pointerup', onCancelCheck);
-              }}
-              onDragOver={isPoolDragTarget ? handlePoolDragOver : handleDragOver}
-              onDragLeave={isPoolDragTarget ? handlePoolDragLeave : handleDragLeave}
-              onDrop={isPoolDragTarget ? handlePoolDrop : handleDrop}
-            />
-        </foreignObject>
-
         {isSelectedForSwap && swapMode === 'selecting_first' && (
           <circle
             cx={0}
@@ -1801,20 +1807,6 @@ function PlayerMarker({
           <circle cx={0} cy={0} r={R + 3} fill="none" stroke="#f97316" strokeWidth={1.5} strokeDasharray="3 2" />
         )}
 
-        {isActiveDragSource && (
-          <text
-            x={R + 8}
-            y={-R - 8}
-            textAnchor="start"
-            fontSize={10}
-            fontWeight="700"
-            fill="#fbbf24"
-            style={{ textShadow: '0 1px 3px rgba(0,0,0,0.8)', fontFamily: 'var(--font-display, sans-serif)' }}
-          >
-            DRAGGING
-          </text>
-        )}
-
         {/* Shirt Number or Position */}
         <text
           x={0}
@@ -1862,6 +1854,57 @@ function PlayerMarker({
             {displayName.length > 12 ? `${displayName.slice(0, 11)}...` : displayName}
           </text>
         )}
+
+        {/* Full-circle hit target placed last so it sits on top of SVG shapes */}
+        <foreignObject
+          x={-R - 12}
+          y={-R - 12}
+          width={2 * R + 24}
+          height={2 * R + 24}
+          style={{ pointerEvents: 'all' }}
+        >
+          <div
+            data-pitch-slot={slot.id}
+            style={{
+              width: '100%',
+              height: '100%',
+              borderRadius: '9999px',
+              cursor: hasPlayer ? 'grab' : isPoolDragTarget ? 'copy' : 'default',
+            }}
+            onPointerDown={(e) => {
+              if (!hasPlayer || e.button !== 0) return;
+              const startX = e.clientX;
+              const startY = e.clientY;
+              const onMoveCheck = (ev: PointerEvent) => {
+                if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) {
+                  window.removeEventListener('pointermove', onMoveCheck);
+                  window.removeEventListener('pointerup', onCancelCheck);
+                  onDragStart();
+                  window.dispatchEvent(
+                    new CustomEvent('touchline:pitch-drag-start', {
+                      detail: {
+                        slotId: slot.id,
+                        label: player?.shortName || player?.lastName || slot.position,
+                        pos: slot.position,
+                        x: ev.clientX,
+                        y: ev.clientY,
+                      },
+                    })
+                  );
+                }
+              };
+              const onCancelCheck = () => {
+                window.removeEventListener('pointermove', onMoveCheck);
+                window.removeEventListener('pointerup', onCancelCheck);
+              };
+              window.addEventListener('pointermove', onMoveCheck);
+              window.addEventListener('pointerup', onCancelCheck);
+            }}
+            onDragOver={isPoolDragTarget ? handlePoolDragOver : handleDragOver}
+            onDragLeave={isPoolDragTarget ? handlePoolDragLeave : handleDragLeave}
+            onDrop={isPoolDragTarget ? handlePoolDrop : handleDrop}
+          />
+        </foreignObject>
       </g>
     </motion.g>
   );
@@ -1977,6 +2020,68 @@ export default function TacticalPitch({
       }),
     [formation]
   );
+
+  const liveSlotCoords = useMemo(() => {
+    const base = slotCoords.map((s) => {
+      const assignment = assignmentMap[s.id];
+      const roleId = assignment?.roleId || getDefaultRole(s.position);
+      const duty = assignment?.duty || 'support';
+      const instructions =
+        phase === 'ip' ? assignment?.instructionsIP || [] : assignment?.instructionsOOP || [];
+      return {
+        x: s.svgX,
+        y: s.svgY,
+        group: groupFromPosition(s.position),
+        position: s.position,
+        slotId: s.id,
+        roleId,
+        duty,
+        instructions,
+        playerId: assignment?.playerId || null,
+      };
+    });
+    const enhanced = getEnhancedSlots(base as any, teamInstructions, phase);
+    return slotCoords.map((s, idx) => ({
+      ...s,
+      svgX: enhanced[idx]?.x ?? s.svgX,
+      svgY: enhanced[idx]?.y ?? s.svgY,
+      playerId: base[idx]?.playerId || null,
+    }));
+  }, [slotCoords, assignmentMap, teamInstructions, phase]);
+
+  const prevPhaseRef = useRef(phase);
+  const prevCoordsRef = useRef<Array<{ id: string; playerId: string | null; x: number; y: number }>>([]);
+  const [phaseGuidelines, setPhaseGuidelines] = useState<
+    Array<{ id: string; x1: number; y1: number; x2: number; y2: number }>
+  >([]);
+
+  useEffect(() => {
+    const curr = liveSlotCoords.map((s) => ({
+      id: s.id,
+      playerId: s.playerId,
+      x: s.svgX,
+      y: s.svgY,
+    }));
+    if (prevPhaseRef.current !== phase && prevCoordsRef.current.length > 0) {
+      const prev = prevCoordsRef.current;
+      const lines = curr
+        .map((c, idx) => {
+          const match =
+            (c.playerId && prev.find((p) => p.playerId === c.playerId)) || prev[idx];
+          if (!match) return null;
+          if (Math.hypot(c.x - match.x, c.y - match.y) < 8) return null;
+          return { id: `${phase}-${c.id}-${idx}`, x1: match.x, y1: match.y, x2: c.x, y2: c.y };
+        })
+        .filter(Boolean) as Array<{ id: string; x1: number; y1: number; x2: number; y2: number }>;
+      setPhaseGuidelines(lines);
+      const timer = setTimeout(() => setPhaseGuidelines([]), 1600);
+      prevPhaseRef.current = phase;
+      prevCoordsRef.current = curr;
+      return () => clearTimeout(timer);
+    }
+    prevPhaseRef.current = phase;
+    prevCoordsRef.current = curr;
+  }, [phase, liveSlotCoords]);
 
   // Enhanced overlay slots containing full player assignment info
   const overlaySlots = useMemo(
@@ -2219,9 +2324,31 @@ export default function TacticalPitch({
           />
         </AnimatePresence>
 
+        {/* Positional Transition Guidelines when switching IP ↔ OOP */}
+        {phaseGuidelines.length > 0 && (
+          <g clipPath="url(#pitchClip)" style={{ pointerEvents: 'none' }}>
+            {phaseGuidelines.map((g) => (
+              <motion.line
+                key={g.id}
+                x1={g.x1}
+                y1={g.y1}
+                x2={g.x2}
+                y2={g.y2}
+                stroke={phase === 'oop' ? '#f97316' : '#06b6d4'}
+                strokeWidth={2.5}
+                strokeDasharray="6 4"
+                markerEnd={phase === 'oop' ? 'url(#arrow-amber)' : 'url(#arrow-cyan)'}
+                initial={{ opacity: 0.95 }}
+                animate={{ opacity: 0 }}
+                transition={{ duration: 1.5, ease: 'easeOut' }}
+              />
+            ))}
+          </g>
+        )}
+
         {/* Only show standard player markers in non-transition modes */}
         {visualMode !== 'transition' &&
-          slotCoords.map(slot => {
+          liveSlotCoords.map(slot => {
             const assignment = assignmentMap[slot.id];
             const player = assignment?.playerId ? playerMap[assignment.playerId] : undefined;
             const isEmptySlot = !player;

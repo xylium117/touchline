@@ -251,6 +251,28 @@ export default function TacticsPage() {
     setSideTab('player');
   };
 
+  const handleSwapSlots = (fromSlotId: string, toSlotId: string) => {
+    if (fromSlotId === toSlotId) return;
+    setTactics((prev) => {
+      const list = prev[activePhase].assignments;
+      const fromAsgn = list.find((a) => a.slotId === fromSlotId);
+      const toAsgn = list.find((a) => a.slotId === toSlotId);
+      if (!fromAsgn || !toAsgn) return prev;
+      return {
+        ...prev,
+        [activePhase]: {
+          ...prev[activePhase],
+          assignments: list.map((a) => {
+            if (a.slotId === fromSlotId) return { ...a, playerId: toAsgn.playerId };
+            if (a.slotId === toSlotId) return { ...a, playerId: fromAsgn.playerId };
+            return a;
+          }),
+        },
+        hasUnsavedChanges: true,
+      };
+    });
+  };
+
   const handleAssignPlayer = (slotId: string, playerId: string | null) => {
     setTactics((prev) => ({
       ...prev,
@@ -429,10 +451,7 @@ export default function TacticsPage() {
             teamInstructions={tactics.teamInstructions}
             onSelectSlot={handleSelectSlot}
             onAssignPoolPlayer={(slotId: string, pid: string) => handleAssignPlayer(slotId, pid)}
-            onMovePlayer={(fromSlotId: string, toSlotId: string) => {
-              const fromAsgn = currentAssignments.find((a) => a.slotId === fromSlotId);
-              if (fromAsgn?.playerId) handleAssignPlayer(toSlotId, fromAsgn.playerId);
-            }}
+            onMovePlayer={handleSwapSlots}
             onDropPlayerToSlot={(pid: string, slotId: string) => handleAssignPlayer(slotId, pid)}
           />
         </GlassPanel>
