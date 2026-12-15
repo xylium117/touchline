@@ -230,30 +230,61 @@ export function AttributeAllocator({ totalPoints, coachingPoints, experiencePoin
     if (clamped === cur) return;
     const disc = hasDiscount(attr);
     const deltaCost = attrTotalCost(clamped, disc) - attrTotalCost(cur, disc);
-    if (deltaCost > remaining) return;
+    const catBudget = attr.category === 'coaching' ? coachingBudget : mentalBudget;
+    const catSpent = attr.category === 'coaching' ? coachingSpent : mentalSpent;
+    if (deltaCost > remaining || catSpent + deltaCost > catBudget) return;
     setLocalAttrs((prev) => ({ ...prev, [attr.id]: clamped }));
   };
 
-  const handleAutoBalance = () => {
-    const next = { ...localAttrs };
-    const unlocked = ATTRIBUTES.filter((a) => !lockedAttributes.includes(a.id));
-    unlocked.forEach((a) => {
-      const cap = a.category === 'coaching' ? maxCoachingVal : maxMentalVal;
-      const target = a.category === 'coaching' ? Math.round((coachingBudget / coachingAttrs.length) * 0.95) : Math.round((mentalBudget / mentalAttrs.length) * 0.95);
-      next[a.id] = Math.max(1, Math.min(cap, target));
+  const distributeCategory = (
+    list: AttributeDef[],
+    budget: number,
+    cap: number,
+    weights: Record<string, number>,
+    baseAttrs: Record<string, number>
+  ): Record<string, number> => {
+    const result: Record<string, number> = {};
+    list.forEach((a) => {
+      result[a.id] = lockedAttributes.includes(a.id) ? (baseAttrs[a.id] || 1) : 1;
     });
-    // Trim if slightly over totalPoints
-    let spent = ATTRIBUTES.reduce((s, a) => s + attrTotalCost(next[a.id] || 0, hasDiscount(a)), 0);
-    let idx = 0;
-    while (spent > totalPoints && idx < 400) {
-      const a = unlocked[idx % unlocked.length];
-      if (next[a.id] > 1) {
-        next[a.id] -= 1;
-        spent = ATTRIBUTES.reduce((s, x) => s + attrTotalCost(next[x.id] || 0, hasDiscount(x)), 0);
+    const unlocked = list.filter((a) => !lockedAttributes.includes(a.id));
+    if (unlocked.length === 0) return result;
+
+    let spent = list.reduce((s, a) => s + attrTotalCost(result[a.id], hasDiscount(a)), 0);
+    // Weighted greedy distribution: pick the unlocked attr with highest (weight / currentValue) that fits budget
+    let guard = 0;
+    while (guard < 500) {
+      guard += 1;
+      let bestAttr: AttributeDef | null = null;
+      let bestScore = -1;
+      for (const a of unlocked) {
+        const cur = result[a.id];
+        if (cur >= cap) continue;
+        const disc = hasDiscount(a);
+        const stepCost = attrTotalCost(cur + 1, disc) - attrTotalCost(cur, disc);
+        if (spent + stepCost > budget) continue;
+        const w = weights[a.id] ?? 1;
+        const score = w / cur;
+        if (score > bestScore) {
+          bestScore = score;
+          bestAttr = a;
+        }
       }
-      idx += 1;
+      if (!bestAttr) break;
+      const disc = hasDiscount(bestAttr);
+      const stepCost = attrTotalCost(result[bestAttr.id] + 1, disc) - attrTotalCost(result[bestAttr.id], disc);
+      result[bestAttr.id] += 1;
+      spent += stepCost;
     }
-    setLocalAttrs(next);
+    return result;
+  };
+
+  const handleAutoBalance = () => {
+    const equalWeights: Record<string, number> = {};
+    ATTRIBUTES.forEach((a) => { equalWeights[a.id] = 1; });
+    const cNext = distributeCategory(coachingAttrs, coachingBudget, maxCoachingVal, equalWeights, localAttrs);
+    const mNext = distributeCategory(mentalAttrs, mentalBudget, maxMentalVal, equalWeights, localAttrs);
+    setLocalAttrs({ ...cNext, ...mNext });
   };
 
   const handleReset = () => {
@@ -268,28 +299,14 @@ export function AttributeAllocator({ totalPoints, coachingPoints, experiencePoin
     setSpec(preset.spec);
     actions.setManagementStyle(preset.id);
     actions.setManagerProfileField('tacticalSpecialization', preset.spec);
-    const next: Record<string, number> = {};
+    const weights: Record<string, number> = {};
     ATTRIBUTES.forEach((a) => {
-      if (lockedAttributes.includes(a.id)) {
-        next[a.id] = localAttrs[a.id] || 1;
-        return;
-      }
-      const cap = a.category === 'coaching' ? maxCoachingVal : maxMentalVal;
-      next[a.id] = Math.min(cap, preset.weights[a.id] ?? 7);
+      // Scale preset emphasis: key stats get strong weight, others get baseline 1
+      weights[a.id] = preset.weights[a.id] ? preset.weights[a.id] / 4 : 1;
     });
-    // Fit within totalPoints
-    let spent = ATTRIBUTES.reduce((s, a) => s + attrTotalCost(next[a.id] || 0, hasDiscount(a)), 0);
-    const unlocked = ATTRIBUTES.filter((a) => !lockedAttributes.includes(a.id) && !(a.id in preset.weights));
-    let i = 0;
-    while (spent > totalPoints && i < 400 && unlocked.length > 0) {
-      const a = unlocked[i % unlocked.length];
-      if (next[a.id] > 1) {
-        next[a.id] -= 1;
-        spent = ATTRIBUTES.reduce((s, x) => s + attrTotalCost(next[x.id] || 0, hasDiscount(x)), 0);
-      }
-      i += 1;
-    }
-    setLocalAttrs(next);
+    const cNext = distributeCategory(coachingAttrs, coachingBudget, maxCoachingVal, weights, localAttrs);
+    const mNext = distributeCategory(mentalAttrs, mentalBudget, maxMentalVal, weights, localAttrs);
+    setLocalAttrs({ ...cNext, ...mNext });
   };
 
   const bonuses = SPEC_BONUS_ATTRS[spec] || {};
