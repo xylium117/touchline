@@ -155,7 +155,7 @@ function PitchBackground() {
       <rect x={pitchRight - 130} y={165} width={130} height={350} {...lp} />
       <rect x={pitchRight - 50} y={255} width={50} height={170} {...lp} />
       <circle cx={VB_W - 170} cy={hH} r={4.5} fill="rgba(255,255,255,0.7)" />
-      <path d={`M ${VB_W - 170} ${hH - 60} A 70 70 0 1 ${VB_W - 170} ${hH + 60}`} {...lp} />
+      <path d={`M ${VB_W - 170} ${hH - 60} A 70 70 0 0 1 ${VB_W - 170} ${hH + 60}`} {...lp} />
       <rect x={pitchRight - 14} y={hH - 68} width={14} height={136} fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.8)" strokeWidth={1.5} />
       {/* Corner arcs */}
       <path
