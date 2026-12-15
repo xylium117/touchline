@@ -158,7 +158,9 @@ def _resolve_user_fixture(orch: SimulationOrchestrator, fixture_id: Optional[str
     fix = None
     if fixture_id:
         fix = orch.db.fetch_one("SELECT * FROM fixtures WHERE id = ? AND status = 'scheduled'", (fixture_id,))
-    if not fix and meta:
+        if not fix:
+            raise HTTPException(status_code=404, detail=f"Scheduled fixture '{fixture_id}' not found in career database.")
+    elif meta:
         fix = orch.db.fetch_one(
             """SELECT * FROM fixtures
                WHERE (home_club_id = ? OR away_club_id = ?) AND status = 'scheduled' AND date <= ?

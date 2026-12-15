@@ -211,6 +211,9 @@ export default function MatchesPage() {
       if (snap.commentary?.length) {
         setLiveCommentary((prev) => [...snap.commentary.slice().reverse(), ...prev]);
       }
+      if (snap.finished && liveSession.fixtureId) {
+        await useGameStore.getState().actions.simulateMatch(liveSession.fixtureId, snap).catch(() => {});
+      }
     } catch (e: any) {
       setLiveError(e?.message || 'Step failed');
     } finally {
@@ -702,6 +705,30 @@ export default function MatchesPage() {
                       </div>
                     ))}
                   </div>
+                  {liveSession.summary?.events?.length > 0 && (
+                    <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-2">
+                      <p className="font-display font-semibold text-sm">Important Match Events</p>
+                      <div className="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar pr-1">
+                        {liveSession.summary.events
+                          .filter((ev: any) =>
+                            ['goal', 'penalty', 'own_goal', 'yellow_card', 'red_card', 'substitution'].includes(
+                              String(ev.type || '').toLowerCase()
+                            )
+                          )
+                          .map((ev: any, idx: number) => (
+                            <div key={idx} className="flex items-center gap-2.5 text-xs border-b border-white/5 pb-1.5 last:border-0">
+                              <span className="font-num font-bold w-8 shrink-0" style={{ color: 'var(--club-primary)' }}>
+                                {ev.minute}&apos;
+                              </span>
+                              <Badge variant="outline" className="text-[10px] capitalize border-white/15 shrink-0">
+                                {String(ev.type || '').replace(/_/g, ' ')}
+                              </Badge>
+                              <span className="truncate">{ev.description || ev.player || ev.team}</span>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
                   {liveSession.summary?.playerRatings && (
                     <div className="mt-4 grid md:grid-cols-2 gap-4">
                       {(['home', 'away'] as const).map((side) => (
