@@ -91,6 +91,46 @@ export default function DashboardPage() {
     }
   }, [mounted, _hasHydrated, isLoadingDatabase, club, router]);
 
+  // Guarantee SQLite backend career is ALWAYS initialized whenever on the home page
+  const ensuringSqliteRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!mounted || !_hasHydrated || isLoadingDatabase || !club || activeCareerId || ensuringSqliteRef.current) {
+      return;
+    }
+    ensuringSqliteRef.current = true;
+    (async () => {
+      try {
+        const list = await api.listCareers();
+        const careers = list.careers || [];
+        const matched =
+          careers.find((c: any) => String(c.name || '').toLowerCase().includes(club.name.toLowerCase())) ||
+          careers[0];
+        if (matched?.id) {
+          actions.setCareerId(matched.id);
+          return;
+        }
+        const mgr = useGameStore.getState().managerProfile;
+        const created = await api.createCareer({
+          name: `${club.name} Career`,
+          clubName: club.name,
+          managerFirstName: mgr?.firstName || 'Manager',
+          managerLastName: mgr?.lastName || 'One',
+          managerNationality: mgr?.nationality || 'England',
+          preferredFormation: mgr?.preferredFormation || '4-3-3',
+          tacticalStyle: (mgr as any)?.tacticalStyle || 'Balanced',
+          coachingLicense: mgr?.coachingLicense || 'Continental Pro',
+        });
+        if (created?.career_id) {
+          actions.setCareerId(created.career_id);
+        }
+      } catch {
+        // Backend optional fallback
+      } finally {
+        ensuringSqliteRef.current = false;
+      }
+    })();
+  }, [mounted, _hasHydrated, isLoadingDatabase, club, activeCareerId, actions]);
+
   if (!mounted || !_hasHydrated || isLoadingDatabase) {
     return (
       <div className="flex h-[65vh] items-center justify-center">

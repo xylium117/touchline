@@ -105,11 +105,59 @@ export default function OnboardingPage() {
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
   const recentBackend = backendCareers[0];
 
+  const ensureBackendForCurrentClub = async (preferredCareerId?: string) => {
+    const store = useGameStore.getState();
+    const activeClub = store.club;
+    if (preferredCareerId) {
+      await handleLoadBackendCareer(preferredCareerId);
+      return;
+    }
+    if (store.careerId) {
+      await handleLoadBackendCareer(store.careerId);
+      return;
+    }
+    try {
+      const list = await api.listCareers();
+      const careers = list.careers || [];
+      const matched =
+        (activeClub && careers.find((c: any) => String(c.name || '').toLowerCase().includes(activeClub.name.toLowerCase()))) ||
+        careers[0];
+      if (matched?.id) {
+        await handleLoadBackendCareer(matched.id);
+        return;
+      }
+      if (activeClub) {
+        const mgr = store.managerProfile;
+        const created = await api.createCareer({
+          name: `${activeClub.name} Career`,
+          clubName: activeClub.name,
+          managerFirstName: mgr?.firstName || 'Manager',
+          managerLastName: mgr?.lastName || 'One',
+          managerNationality: mgr?.nationality || 'England',
+          preferredFormation: mgr?.preferredFormation || '4-3-3',
+          tacticalStyle: (mgr as any)?.tacticalStyle || 'Balanced',
+          coachingLicense: mgr?.coachingLicense || 'Continental Pro',
+        });
+        if (created?.career_id) {
+          actions.setCareerId(created.career_id);
+        }
+      }
+    } catch {
+      // Backend optional fallback
+    }
+    router.push('/');
+    router.refresh();
+    setShowLoadDialog(false);
+  };
+
   const handleLoadBackendCareer = async (careerId: string) => {
     actions.setCareerId(careerId);
     try {
       const ov = await api.getCareerOverview(careerId);
       const store = useGameStore.getState();
+      if (ov?.meta?.current_date) {
+        actions.setCurrentDate(ov.meta.current_date);
+      }
       if (ov?.club) {
         const matched =
           store.clubs.find((c) => c.id === ov.club.id || c.name.toLowerCase() === String(ov.club.name || '').toLowerCase()) ||
@@ -149,35 +197,32 @@ export default function OnboardingPage() {
   };
 
   const handleRecentClick = async () => {
-    // Prefer live SQLite backend career if available so Continue Career & Load/Import stay unified
     if (recentBackend) {
-      if (recentSave) actions.loadFromSlot(recentSave.index);
       await handleLoadBackendCareer(recentBackend.id);
     } else if (recentSave) {
       actions.loadFromSlot(recentSave.index);
-      router.push('/');
-      router.refresh();
+      await ensureBackendForCurrentClub();
     }
   };
 
-  const handleLoadSlot = (index: number) => {
+  const handleLoadSlot = async (index: number) => {
     actions.loadFromSlot(index);
-    router.push('/');
-    router.refresh();
-    setShowLoadDialog(false);
+    const slotClub = useGameStore.getState().club;
+    const matchedBackend = slotClub
+      ? backendCareers.find((c: any) => String(c.name || '').toLowerCase().includes(slotClub.name.toLowerCase()))
+      : recentBackend;
+    await ensureBackendForCurrentClub(matchedBackend?.id);
   };
 
   const handleImportSave = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
         const data = JSON.parse(event.target?.result as string);
         actions.importSave(data);
-        router.push('/');
-        router.refresh();
-        setShowLoadDialog(false);
+        await ensureBackendForCurrentClub();
       } catch {
         alert('Invalid save file');
       }
