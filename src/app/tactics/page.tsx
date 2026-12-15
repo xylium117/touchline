@@ -222,7 +222,7 @@ export default function TacticsPage() {
           playerId: assigned.startingXI[s.id] || null,
           roleId: (s as any).defaultRole || 'balanced',
           duty: (s as any).defaultDuty || 'support',
-          instructions: {},
+          instructions: { ip: [], oop: [] },
         })),
       },
       hasUnsavedChanges: true,
@@ -293,8 +293,12 @@ export default function TacticsPage() {
         ...prev[phase],
         assignments: prev[phase].assignments.map((a) => {
           if (a.slotId !== slotId) return a;
-          const cur = (a as any).instructions || {};
-          return { ...a, instructions: { ...cur, [instructionId]: !cur[instructionId] } };
+          const cur = (a as any).instructions || { ip: [], oop: [] };
+          const list: string[] = Array.isArray(cur[phase]) ? cur[phase] : [];
+          const nextList = list.includes(instructionId)
+            ? list.filter((x) => x !== instructionId)
+            : [...list, instructionId];
+          return { ...a, instructions: { ...cur, [phase]: nextList } };
         }),
       },
       hasUnsavedChanges: true,
