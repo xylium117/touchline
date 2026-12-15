@@ -645,8 +645,8 @@ export default function SubstitutionsModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose, editingPlan]);
 
-  const currentAssignments = activePhase === 'oop' ? tactics.oop.assignments : tactics.ip.assignments;
-  const currentFormation = getFormation(activePhase === 'oop' ? tactics.oop.formationId : tactics.ip.formationId);
+  const currentAssignments = (activePhase === 'oop' ? tactics?.oop?.assignments : tactics?.ip?.assignments) ?? [];
+  const currentFormation = getFormation((activePhase === 'oop' ? tactics?.oop?.formationId : tactics?.ip?.formationId) ?? '4-3-3');
 
   // Real Starting XI
   const startingXI = React.useMemo(() => {

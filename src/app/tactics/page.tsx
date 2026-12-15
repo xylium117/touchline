@@ -531,6 +531,8 @@ export default function TacticsPage() {
           isOpen: subsModalOpen,
           onClose: () => setSubsModalOpen(false),
           players,
+          tactics,
+          activePhase,
           assignments: currentAssignments,
           subOrder,
           onUpdateSubOrder: setSubOrder,
