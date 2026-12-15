@@ -786,7 +786,10 @@ function PitchOverlays({
   const showLanes =
     visualMode === 'passing_lanes' || showOverlays.includes('passing') || showOverlays.includes('passing_lanes');
   const showZones =
-    visualMode === 'pressing_zones' || showOverlays.includes('zones') || showOverlays.includes('pressing_zones');
+    visualMode === 'pressing_zones' ||
+    showOverlays.includes('zones') ||
+    showOverlays.includes('pressing_zones') ||
+    showOverlays.includes('compactness');
   const showCoverage = visualMode === 'coverage' || showOverlays.includes('coverage');
   const showMovement =
     visualMode === 'movement' || showOverlays.includes('arrows') || showOverlays.includes('movement');

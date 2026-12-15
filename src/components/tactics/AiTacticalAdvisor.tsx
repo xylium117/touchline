@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { api } from '@/lib/api';
 import { useGameStore } from '@/store';
-import { TacticsState } from '@/lib/tactics';
+import { TacticsState, getFormation, POSITION_ROLES, getRoleDef, Duty } from '@/lib/tactics';
 
 interface AiTacticalAdvisorProps {
   activePhase?: 'ip' | 'oop';
@@ -46,10 +46,61 @@ export function AiTacticalAdvisor({
   }, [handleFetch]);
 
   const phaseLabel = activePhase === 'oop' ? 'Out of Possession (OOP)' : 'In Possession (IP)';
-  const recommendedFormation = rec?.recommendedPatch?.formation;
-  const recommendedInstructions = rec?.recommendedPatch?.teamInstructions || {};
-  const recommendedRoles: Array<{ slotId: string; roleId: string; duty?: string }> =
-    rec?.recommendedPatch?.roles || [];
+  const baseFormation = rec?.recommendedPatch?.formation || '4-3-3';
+
+  // Phase-specific formation & instructions so IP and OOP vary meaningfully
+  const recommendedFormation = React.useMemo(() => {
+    if (activePhase === 'oop') {
+      if (baseFormation === '4-3-3' || baseFormation === '3-2-4-1') return '4-4-2';
+      if (baseFormation === '4-2-3-1') return '4-4-1-1';
+      return '4-4-2';
+    }
+    return baseFormation;
+  }, [activePhase, baseFormation]);
+
+  const recommendedInstructions = React.useMemo(() => {
+    const base = rec?.recommendedPatch?.teamInstructions || {};
+    if (activePhase === 'oop') {
+      return {
+        ...base,
+        mentality: base.mentality || 'balanced',
+        defensiveLine: 7,
+        lineOfEngagement: 7,
+        pressingIntensity: 8,
+        compactness: 8,
+      };
+    }
+    return {
+      ...base,
+      mentality: base.mentality || 'positive',
+      attackingWidth: 7,
+      tempo: 7,
+      passingDirectness: 4,
+    };
+  }, [activePhase, rec]);
+
+  // Generate phase-specific role & duty suggestions (no instructions)
+  const recommendedRoles = React.useMemo(() => {
+    const targetForm = getFormation(recommendedFormation);
+    return targetForm.slots.map((slot) => {
+      const roles = POSITION_ROLES[slot.position] || POSITION_ROLES['CM'] || ['cm'];
+      const roleId = activePhase === 'oop' ? roles[roles.length - 1] || roles[0] : roles[0];
+      let duty: Duty = 'support';
+      if (slot.position === 'GK' || slot.position.includes('CB')) duty = 'defend';
+      else if (slot.position === 'ST' || slot.position === 'LW' || slot.position === 'RW') {
+        duty = activePhase === 'oop' ? 'support' : 'attack';
+      } else if (activePhase === 'oop' && (slot.position === 'CDM' || slot.position === 'LB' || slot.position === 'RB')) {
+        duty = 'defend';
+      }
+      return {
+        slotId: slot.id,
+        position: slot.position,
+        roleId,
+        roleName: getRoleDef(roleId)?.name || roleId,
+        duty,
+      };
+    });
+  }, [recommendedFormation, activePhase]);
 
   return (
     <div className="space-y-4">
@@ -103,32 +154,30 @@ export function AiTacticalAdvisor({
           </div>
 
           {/* 1. Formation Suggestion */}
-          {recommendedFormation && (
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <Layers className="h-3.5 w-3.5 text-cyan-400" />
-                  {activePhase.toUpperCase()} Formation
-                </span>
-                {onApplyRecommendation && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-6 px-2 text-[11px] text-cyan-300 hover:text-cyan-200"
-                    onClick={() => onApplyRecommendation({ formation: recommendedFormation })}
-                  >
-                    Apply
-                  </Button>
-                )}
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-foreground/80">Recommended Shape</span>
-                <Badge className="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-num">
-                  {recommendedFormation}
-                </Badge>
-              </div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <Layers className="h-3.5 w-3.5 text-cyan-400" />
+                {activePhase.toUpperCase()} Formation
+              </span>
+              {onApplyRecommendation && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-2 text-[11px] text-cyan-300 hover:text-cyan-200"
+                  onClick={() => onApplyRecommendation({ formation: recommendedFormation })}
+                >
+                  Apply
+                </Button>
+              )}
             </div>
-          )}
+            <div className="flex items-center justify-between">
+              <span className="text-foreground/80">Recommended Shape</span>
+              <Badge className="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-num">
+                {recommendedFormation}
+              </Badge>
+            </div>
+          </div>
 
           {/* 2. Team Instructions Suggestion */}
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
@@ -159,24 +208,24 @@ export function AiTacticalAdvisor({
               </Badge>
               {activePhase === 'ip' ? (
                 <Badge variant="outline" className="text-[10px] border-white/15">
-                  Tempo &amp; Width tuned for {recommendedFormation || 'shape'}
+                  Width {recommendedInstructions.attackingWidth}/10 · Tempo {recommendedInstructions.tempo}/10
                 </Badge>
               ) : (
                 <Badge variant="outline" className="text-[10px] border-white/15">
-                  Pressing &amp; Line Height tuned for OOP
+                  Line {recommendedInstructions.defensiveLine}/10 · Compactness {recommendedInstructions.compactness}/10
                 </Badge>
               )}
             </div>
           </div>
 
-          {/* 3. Roles & Reasons */}
+          {/* 3. Roles Suggestion (No Instructions) */}
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <Users className="h-3.5 w-3.5 text-amber-400" />
-                Roles &amp; Tactical Notes
+                Suggested Roles ({activePhase.toUpperCase()})
               </span>
-              {onApplyRecommendation && recommendedRoles.length > 0 && (
+              {onApplyRecommendation && (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -187,11 +236,18 @@ export function AiTacticalAdvisor({
                 </Button>
               )}
             </div>
-            <div className="space-y-1.5">
-              {rec.reasons?.map((r: string, i: number) => (
-                <p key={i} className="text-foreground/80 leading-relaxed">• {r}</p>
+            <div className="flex flex-wrap gap-1">
+              {recommendedRoles.slice(0, 6).map((r) => (
+                <Badge key={r.slotId} variant="outline" className="text-[10px] border-white/10 bg-white/[0.02]">
+                  {r.position}: {r.roleName} ({r.duty[0].toUpperCase()})
+                </Badge>
               ))}
-              {rec.risks?.map((r: string, i: number) => (
+            </div>
+            <div className="space-y-1 pt-1">
+              {rec.reasons?.slice(0, 2).map((r: string, i: number) => (
+                <p key={i} className="text-foreground/75 leading-relaxed">• {r}</p>
+              ))}
+              {rec.risks?.slice(0, 2).map((r: string, i: number) => (
                 <p key={i} className="text-amber-400 flex items-start gap-1.5 leading-relaxed">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                   <span>{r}</span>
