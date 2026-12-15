@@ -1615,18 +1615,46 @@ function PlayerMarker({
           height={2 * R + 24}
           style={{ pointerEvents: 'all' }}
         >
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              cursor: hasPlayer ? 'grab' : isPoolDragTarget ? 'copy' : 'default',
-            }}
-            draggable={hasPlayer}
-            onDragStart={handleDragStart}
-            onDragOver={isPoolDragTarget ? handlePoolDragOver : handleDragOver}
-            onDragLeave={isPoolDragTarget ? handlePoolDragLeave : handleDragLeave}
-            onDrop={isPoolDragTarget ? handlePoolDrop : handleDrop}
-          />
+            <div
+              data-pitch-slot={slot.id}
+              style={{
+                width: '100%',
+                height: '100%',
+                cursor: hasPlayer ? 'grab' : isPoolDragTarget ? 'copy' : 'default',
+              }}
+              onPointerDown={(e) => {
+                if (!hasPlayer || e.button !== 0) return;
+                const startX = e.clientX;
+                const startY = e.clientY;
+                const onMoveCheck = (ev: PointerEvent) => {
+                  if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) {
+                    window.removeEventListener('pointermove', onMoveCheck);
+                    window.removeEventListener('pointerup', onCancelCheck);
+                    onDragStart();
+                    window.dispatchEvent(
+                      new CustomEvent('touchline:pitch-drag-start', {
+                        detail: {
+                          slotId: slot.id,
+                          label: player?.shortName || player?.lastName || slot.position,
+                          pos: slot.position,
+                          x: ev.clientX,
+                          y: ev.clientY,
+                        },
+                      })
+                    );
+                  }
+                };
+                const onCancelCheck = () => {
+                  window.removeEventListener('pointermove', onMoveCheck);
+                  window.removeEventListener('pointerup', onCancelCheck);
+                };
+                window.addEventListener('pointermove', onMoveCheck);
+                window.addEventListener('pointerup', onCancelCheck);
+              }}
+              onDragOver={isPoolDragTarget ? handlePoolDragOver : handleDragOver}
+              onDragLeave={isPoolDragTarget ? handlePoolDragLeave : handleDragLeave}
+              onDrop={isPoolDragTarget ? handlePoolDrop : handleDrop}
+            />
         </foreignObject>
 
         {isSelectedForSwap && swapMode === 'selecting_first' && (
@@ -1869,6 +1897,50 @@ export default function TacticalPitch({
   onAssignPoolPlayer,
 }: TacticalPitchProps) {
   const [draggingSlotId, setDraggingSlotId] = useState<string | null>(null);
+  const [pointerDrag, setPointerDrag] = useState<{
+    slotId: string;
+    label: string;
+    pos: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [hoveredDropSlotId, setHoveredDropSlotId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onPitchDragStart = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.slotId) setPointerDrag(detail);
+    };
+    window.addEventListener('touchline:pitch-drag-start', onPitchDragStart);
+    return () => window.removeEventListener('touchline:pitch-drag-start', onPitchDragStart);
+  }, []);
+
+  useEffect(() => {
+    if (!pointerDrag) return;
+    const handleMove = (e: PointerEvent) => {
+      setPointerDrag((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : null));
+      const els = document.elementsFromPoint(e.clientX, e.clientY);
+      const hit = els.find((el) => el.getAttribute('data-pitch-slot'));
+      setHoveredDropSlotId(hit ? hit.getAttribute('data-pitch-slot') : null);
+    };
+    const handleUp = (e: PointerEvent) => {
+      const els = document.elementsFromPoint(e.clientX, e.clientY);
+      const hit = els.find((el) => el.getAttribute('data-pitch-slot'));
+      const targetSlotId = hit ? hit.getAttribute('data-pitch-slot') : null;
+      if (targetSlotId && targetSlotId !== pointerDrag.slotId) {
+        onMovePlayer(pointerDrag.slotId, targetSlotId);
+      }
+      setPointerDrag(null);
+      setHoveredDropSlotId(null);
+      setDraggingSlotId(null);
+    };
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+    };
+  }, [pointerDrag?.slotId, onMovePlayer]);
 
   // Transition Animation State & Controls
   const [isTransitionPlaying, setIsTransitionPlaying] = useState(true);
@@ -2183,6 +2255,19 @@ export default function TacticalPitch({
             );
           })}
       </svg>
+
+      {pointerDrag && (
+        <div
+          className="fixed pointer-events-none z-50 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 rounded-full border border-white/30 bg-slate-950/90 px-3 py-1.5 text-xs font-semibold text-white shadow-2xl backdrop-blur-md"
+          style={{ left: pointerDrag.x, top: pointerDrag.y }}
+        >
+          <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold">{pointerDrag.pos}</span>
+          <span>{pointerDrag.label}</span>
+          {hoveredDropSlotId && hoveredDropSlotId !== pointerDrag.slotId && (
+            <span className="text-[10px] text-emerald-400">→ {hoveredDropSlotId}</span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
