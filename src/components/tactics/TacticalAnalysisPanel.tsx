@@ -47,7 +47,13 @@ export default function TacticalAnalysisPanel({
   return (
     <div className="flex flex-col h-full space-y-4">
       {/* ── System Philosophy Pill Banner ── */}
-      <div className="rounded-xl border border-purple-500/30 bg-purple-950/20 p-3 space-y-1.5">
+      <div
+        className="rounded-2xl border backdrop-blur-xl p-3.5 space-y-1.5"
+        style={{
+          borderColor: 'color-mix(in srgb, var(--club-primary) 32%, transparent)',
+          backgroundColor: 'color-mix(in srgb, var(--club-primary) 10%, transparent)',
+        }}
+      >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold tracking-wider uppercase text-purple-400 flex items-center gap-1.5">
             <Sparkles className="h-3 w-3" /> Playing Style
@@ -67,7 +73,7 @@ export default function TacticalAnalysisPanel({
       <ScrollArea className="flex-1 pr-1 custom-scrollbar-sm overflow-y-auto">
         <div className="space-y-4">
           {/* ── 1. Tactical Ratings (The Percentage Sliders) ── */}
-          <div className="rounded-xl border border-white/8 bg-white/[0.02] p-3.5 space-y-3">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md p-3.5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-white/70 uppercase tracking-wider flex items-center gap-1.5">
                 <Activity className="h-3.5 w-3.5 text-primary" /> Tactical Ratings
@@ -102,7 +108,7 @@ export default function TacticalAnalysisPanel({
           </div>
 
           {/* ── 2. Team Familiarity (Percentage Bars) ── */}
-          <div className="rounded-xl border border-white/8 bg-white/[0.02] p-3.5 space-y-2.5">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-white/70 uppercase tracking-wider flex items-center gap-1.5">
                 <Brain className="h-3.5 w-3.5 text-cyan-400" /> Tactic Familiarity
@@ -138,7 +144,7 @@ export default function TacticalAnalysisPanel({
 
           {/* ── 3. Quick Matchup Guide ── */}
           {analysis.effectiveAgainst?.[0] && analysis.vulnerableAgainst?.[0] && (
-            <div className="rounded-xl border border-white/8 bg-white/[0.02] p-3 space-y-2">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md p-3.5 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold text-white/60 uppercase tracking-wider flex items-center gap-1.5">
                   <ArrowRightLeft className="h-3 w-3 text-purple-400" /> Matchup Guide

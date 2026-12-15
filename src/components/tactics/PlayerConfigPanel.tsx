@@ -461,7 +461,13 @@ export default function PlayerConfigPanel({
               >
                 <div className="space-y-2.5">
                   {/* Current Role Card - Compact & Polished */}
-                  <div className="relative rounded-xl border border-emerald-500/20 bg-emerald-500/[0.05] overflow-hidden">
+                  <div
+        className="relative rounded-2xl border backdrop-blur-xl overflow-hidden"
+        style={{
+          borderColor: 'color-mix(in srgb, var(--club-primary) 30%, transparent)',
+          backgroundColor: 'color-mix(in srgb, var(--club-primary) 8%, transparent)',
+        }}
+      >
                     <div className="relative p-3 space-y-2">
                       {/* Role header line */}
                       <div className="flex items-center justify-between gap-2">
@@ -516,7 +522,10 @@ export default function PlayerConfigPanel({
                       e.stopPropagation();
                       onOpenRoleInstructionModal?.();
                     }}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm transition-all border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 hover:border-emerald-400 cursor-pointer shadow-sm"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white transition-all hover:brightness-110 cursor-pointer shadow-lg"
+        style={{
+          background: 'linear-gradient(135deg, var(--club-primary), color-mix(in srgb, var(--club-secondary) 65%, var(--club-primary)))',
+        }}
                     title="Open full role & instruction editor"
                   >
                     <Settings className="h-3.5 w-3.5" />

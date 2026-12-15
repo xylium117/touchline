@@ -1984,7 +1984,7 @@ export default function TacticalPitch({
     <div className={cn('relative w-full h-full flex items-center justify-center select-none')}>
       {/* Bottom-Left Minimal Transition Dock (Only when transition overlay is selected) */}
       {visualMode === 'transition' && (
-        <div className="absolute bottom-3 left-3 z-40 flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950/90 backdrop-blur-md border border-white/20 shadow-2xl select-none">
+        <div className="absolute bottom-3 left-3 z-40 flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-card/85 backdrop-blur-2xl border border-white/15 shadow-2xl select-none">
           {/* Pause / Play Button */}
           <button
             type="button"

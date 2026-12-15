@@ -211,7 +211,7 @@ export default function SquadPanel({
         </div>
 
         {/* Group tabs */}
-        <div className="grid grid-cols-5 gap-1 p-0.5 rounded-lg bg-black/40 border border-white/5">
+        <div className="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10">
           {(['ALL', 'GK', 'DEF', 'MID', 'ATT'] as const).map(grp => {
             const isSelected = filterGroup === grp;
             return (
