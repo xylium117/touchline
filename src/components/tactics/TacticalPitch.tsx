@@ -1602,7 +1602,11 @@ function PlayerMarker({
   };
 
   return (
-    <g transform={`translate(${x}, ${y})`}>
+    <motion.g
+      initial={false}
+      animate={{ x, y }}
+      transition={{ type: 'spring', stiffness: 260, damping: 24, mass: 0.8 }}
+    >
       <g className="cursor-pointer select-none" onClick={handleClick}>
         <foreignObject
           x={-R - 12}
@@ -1830,7 +1834,7 @@ function PlayerMarker({
           </text>
         )}
       </g>
-    </g>
+    </motion.g>
   );
 }
 
